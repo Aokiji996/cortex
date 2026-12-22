@@ -160,6 +160,11 @@ func (w *W) Link(checkout string) (bool, error) {
 	}
 	for _, l := range want {
 		at := filepath.Join(dir, l.name)
+		if in(w.Root, main) && w.stale(at, l.target) {
+			if err := os.Remove(at); err != nil {
+				return false, err
+			}
+		}
 		switch {
 		case leadsTo(at, l.target):
 			w.say("ok", "%s", l.name)

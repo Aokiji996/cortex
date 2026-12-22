@@ -55,7 +55,7 @@ On a machine without systemd, such as a container, keep `cortex run` running ins
 
 | Place | What |
 |---|---|
-| `~/cortex` | Everything of Cortex and your projects. `CORTEX_DIR` names another folder |
+| `~/cortex` | Everything of Cortex and your projects, and all they keep. `CORTEX_DIR` names another folder |
 | `~/.cortex` | A link to it, by which the skills name their files |
 | `~/.local/bin` (on Windows your PATH) | The commands `cortex` and `openspec` |
 | `~/.codex/config.toml` | One entry for each checkout, so that Codex reads its settings |
@@ -65,6 +65,35 @@ The hub listens on this machine only and has no password: every program you run 
 your agents too. That you review is a rule the agents follow, not a lock.
 
 Your own MCP servers go into `mcp.local.json` (see `mcp.local.example.json`); then run `cortex setup`.
+
+## Moving to another device
+
+Everything Cortex and your projects keep lies in the one folder `~/cortex`: the projects with their git
+history, the vault, your keys, the data and the hub's reviews. One command writes it into one file:
+
+```sh
+cortex pack --list                    # what goes along and what does not; writes nothing
+cortex pack /media/disk/cortex.tar.gz # without a name: cortex-<date>.tar.gz in your home folder
+```
+
+It takes along what lies outside too, the worktrees Orca made, with their work that is not committed. It
+runs while you work. `--no-data` leaves out `.data` and `.ckpts`. The file holds your keys: only you can
+read it, and it is not encrypted.
+
+On the new device, in your home folder:
+
+```sh
+tar -xzf cortex.tar.gz
+cortex/.dev/bin/cortex setup
+```
+
+On another system than the old one, run the install line above instead of the second. `cortex setup` puts
+right every link and path that named the old place, so copying the folder yourself, or renaming it, works
+as well: run it once afterwards.
+
+Not in the file: what is downloaded or built again (`node_modules`, conda and uv environments, whose
+packages it lists), and what other programs keep of their own, such as the logins and past sessions of
+Claude Code and Codex, Orca's settings and Zotero's library.
 
 ## More
 

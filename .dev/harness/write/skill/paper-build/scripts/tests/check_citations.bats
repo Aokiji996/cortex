@@ -12,7 +12,7 @@
 CHECK="$(cd "$BATS_TEST_DIRNAME/.." && pwd)/check_citations.sh"
 
 # the keys the checker lists as unresolved, one per line
-unresolved() { sed -n '/^FAIL: Unresolved/,/^$/{s/^  //p}' <<< "$output"; }
+unresolved() { sed -n '/^FAIL: Unresolved/,/^$/{s/^  //p;}' <<< "$output"; }
 
 # append N padding entries — ~36 bytes of key each, so 30000 give ~1 MB of keys
 pad_bib() {
@@ -65,7 +65,7 @@ EOF
   [ "${lines[1]}" = "Paper directory: $PAPER" ]
   [[ "$output" == *"OK: No [TODO:cite] placeholders found."* ]]
   [[ "$output" == *"OK: All 2 citation key(s) resolved in .bib."* ]]
-  [ "${lines[-1]}" = "=== PASSED: All citation checks passed ===" ]
+  [ "${lines[${#lines[@]}-1]}" = "=== PASSED: All citation checks passed ===" ]
 }
 
 @test "an unresolved key is listed under the FAIL line, with FAILED and exit code 1" {
@@ -73,7 +73,7 @@ EOF
   run bash "$CHECK" "$PAPER"
   [ "$status" -eq 1 ]
   [[ "$output" == *$'FAIL: Unresolved citation keys (in \\cite{} but not in .bib):\n  gamma2022\n'* ]]
-  [ "${lines[-1]}" = "=== FAILED: 1 issue(s) found ===" ]
+  [ "${lines[${#lines[@]}-1]}" = "=== FAILED: 1 issue(s) found ===" ]
 }
 
 @test "a [TODO:cite] placeholder fails the check" {
@@ -81,7 +81,7 @@ EOF
   run bash "$CHECK" "$PAPER"
   [ "$status" -eq 1 ]
   [[ "$output" == *"FAIL: Found [TODO:cite] placeholders:"* ]]
-  [ "${lines[-1]}" = "=== FAILED: 1 issue(s) found ===" ]
+  [ "${lines[${#lines[@]}-1]}" = "=== FAILED: 1 issue(s) found ===" ]
 }
 
 @test "no argument is a usage error with exit code 1" {

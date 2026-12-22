@@ -76,6 +76,7 @@
 		} elseif ((Test-Path "$dir\.dev") -and (Test-Path "$dir\.git")) {
 			if ($version) {
 				Write-Host "bringing $dir to $version"
+				git -C $dir config core.fileMode false # a workspace that comes from Linux or macOS says true
 				Run 'git fetch' { git -C $dir fetch -q $source tag $version }
 				Run "git merge (join your own changes with: git -C $dir merge $version, then run this again)" { git -C $dir merge -q --ff-only $version }
 			}

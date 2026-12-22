@@ -147,6 +147,13 @@ func (w *W) New(p Project) error {
 		if err := runIn(dir, openspec, "preset", "add", preset, w.path(".dev", "preset")); err != nil {
 			return err
 		}
+		// OpenSpec wrote this machine's path.
+		if err := w.presetLink(); err != nil {
+			return err
+		}
+		if _, err := w.preset(dir, true); err != nil {
+			return err
+		}
 	}
 	areas := map[string][]string{
 		"project":  {"specs/method", "specs/code", "related", "ideas", "experiments"},

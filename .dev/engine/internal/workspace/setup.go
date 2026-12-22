@@ -47,6 +47,12 @@ func (w *W) Setup(s Setup) error {
 		}
 	}
 	w.say("ok", "the workspace's folders in %s", w.Root)
+	if err := w.presetLink(); err != nil {
+		return err
+	}
+	if err := w.Settle(); err != nil {
+		return err
+	}
 	if err := w.configs(); err != nil {
 		return err
 	}
@@ -86,6 +92,14 @@ func (w *W) home() error {
 	switch {
 	case taken(at) && real(at) == w.Root:
 		w.say("ok", "%s", at)
+	case isLink(at) && isGone(at): // where a workspace lay before it was moved
+		if err := os.Remove(at); err != nil {
+			return err
+		}
+		if err := symlink(w.Root, at); err != nil {
+			return err
+		}
+		w.say("linked", "%s -> %s (it led to a folder that is gone)", at, w.Root)
 	case taken(at):
 		return fmt.Errorf("%s is there and leads to %s, not to this workspace: remove it first if this one is to take its place", at, real(at))
 	default:
@@ -273,6 +287,9 @@ func (w *W) commands() error {
 	for _, c := range []string{"cortex", "openspec"} {
 		target, at := w.path(".dev", "bin", c), filepath.Join(bin, c)
 		found, _ := exec.LookPath(c)
+		if to, err := os.Readlink(at); err == nil && isGone(at) && strings.HasSuffix(filepath.ToSlash(to), "/.dev/bin/"+c) {
+			os.Remove(at) // it led to where the workspace lay before
+		}
 		switch {
 		case !taken(target):
 			fmt.Fprintf(w.Err, "missing  .dev/bin/%s\n", c)

@@ -36,7 +36,7 @@ workspace from its own place.
 | `PAPERS`, `MATH`, `LEARN`, `ARCHIVES` | the vault's `02-papers`, `05-math`, `04-learn`, `04-archives` |
 | `TOPICS` | the vault's `05-math/topics.md` |
 | `TRASH` | the vault's `.trash`, where the merge puts a file whose doc left the project |
-| `PARSE_CACHE` | `~/.cache/cortex-read/parses`: a PDF's text, outside the vault and the project |
+| `PARSE_CACHE` | `~/.cortex/.dev/var/read/parses`: a PDF's text, outside the vault and the project |
 | `ZOTERO_DATA` | Zotero's data, `.zotero` |
 | `ZOTERO_APP` | the Zotero app on this machine, its local API at `http://127.0.0.1:23119/api`, through which the scripts write to Zotero |
 | `ZOTERO_WRITE_KEY` | `~/.config/zotero-mcp/config.json`, where the workspace's Zotero MCP server keeps the key Zotero gave on master's "Always Allow": read there, never copied or printed |
@@ -58,7 +58,7 @@ workspace from its own place.
 
 | Command | Does | Fails when |
 |---|---|---|
-| `$PY $S/parse_pdf.py <pdf> --cache ~/.cache/cortex-read/parses/<citekey>/parsed_output.json --quiet` | The PDF's text, page by page, into the parse cache; a cache of this same PDF is kept | the PDF cannot be opened |
+| `$PY $S/parse_pdf.py <pdf> --cache ~/.cortex/.dev/var/read/parses/<citekey>/parsed_output.json --quiet` | The PDF's text, page by page, into the parse cache; a cache of this same PDF is kept | the PDF cannot be opened |
 | `$PY $S/extract-images.py <pdf> <dir>` | The PDF's figures into a temporary folder, to look at | |
 | `$PY $S/math_index.py --lines` | The chapters and the topics as lines: the vault's, and the chapters of the checkout it is run from | |
 | `$PY $S/write_read.py new --citekey <citekey> --key <KEY> --att-key <ATTKEY> --pages <n> --title "<title>"` | Writes the frame of the read, `openspec/papers/<citekey>.md`, in the worktree it is run from: the frontmatter, the title and the empty sections, with no project page's line, and `## Paper state` as the template's block with its values `no read`, `0`, `0`, `0`, `None`. Answers `made` or `there` (a read that stands is left as it is), the `file` and the `item` | it is run outside a worktree, or in the main checkout; a key holds a space |

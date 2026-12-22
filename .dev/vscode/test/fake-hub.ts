@@ -208,13 +208,14 @@ export class FakeHub {
    */
   private linked(p: Project): Array<{ name: string; path: string; branch: string; head: string }> {
     const known = this.listed.get(p.id);
-    if (known && Date.now() - known.at < 250) return known.list;
+    if (known && Date.now() - known.at < this.listedFor) return known.list;
     const list = this.askGit(p);
     this.listed.set(p.id, { list, at: Date.now() });
     return list;
   }
 
   /** What git lists was asked a moment ago: it is asked at most four times a second, and again at once when the test says a worktree came or went. */
+  listedFor = 250;
   private listed = new Map<string, { list: Array<{ name: string; path: string; branch: string; head: string }>; at: number }>();
 
   /** A worktree of the project came or went (the hub sees it by itself within seconds; this one is told). */

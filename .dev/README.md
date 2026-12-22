@@ -29,6 +29,7 @@ What Cortex itself is made of. Research projects live in `01-projects/`, papers 
 | The papers service | `http://127.0.0.1:46601`; the hub passes `/v1/papers` on to it (`--papers`) | `.dev/bin/cortex-papers serve`, the service `cortex-hub-papers`. Its store is `.dev/var/papers` |
 | The hub's tools for agents | Each CLI starts `.dev/bin/hub mcp --client cc\|cx\|ag` from its own config: `.mcp.json`, `.codex/config.toml`, `.agents/mcp_config.json`, which `cortex setup` writes and git does not keep | The same binary |
 | MCP servers of your own | Where `mcp.local.json` says | `cortex setup` puts them into the three configs |
+| The whole workspace on another device | One file: `cortex pack` | `cortex setup` there puts right the links, git's worktrees and the paths that named the old place |
 
 ## How work flows
 

@@ -76,6 +76,10 @@ setup() {
 	[ "$status" -eq 0 ]
 	p="$ws/01-projects/depth"
 	grep -q 'use: \[research\]' "$p/openspec/config.yaml"
+	# The preset by a path that holds on every machine, in every checkout.
+	grep -q 'path: \.\./\.claude/preset$' "$p/openspec/config.yaml"
+	[ -z "$(grep "$ws" "$p/openspec/config.yaml")" ]
+	[ -d "$p/openspec/../.claude/preset/presets" ]
 	for d in specs/method specs/code related ideas experiments; do [ -f "$p/openspec/$d/.gitkeep" ]; done
 	[ -f "$p/exps/.gitkeep" ] && [ -f "$p/logs/.gitkeep" ] && [ -f "$p/ckpts/.gitkeep" ]
 	[ -L "$p/.data" ] && [ -L "$p/.ckpts" ]

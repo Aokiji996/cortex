@@ -25,6 +25,7 @@ cortex new <name> [--python <version>] [--no-vault] [--no-orca]
 cortex new <name> --paper | --progress [--no-orca]  start a project
 cortex link [<checkout>]                            link a project's checkout or worktree to the workspace
 cortex unlink <folder>                              forget a worktree that is gone
+cortex pack [<file>] [--no-data] [--list]           write the whole workspace into one file, for another device
 cortex service install|start|stop|restart|remove|check|show
 cortex run [--log]                                  run the hub and the papers service here, with no service
 cortex orca <words>                                 run Orca's command line, wherever it lies here
@@ -107,6 +108,17 @@ func cli(args []string, out, errw io.Writer) int {
 				return errors.New("name the folder of the worktree that is gone")
 			}
 			return w.Unlink(words[0])
+		}
+	case "pack":
+		var p workspace.Pack
+		fs.BoolVar(&p.List, "list", false, "")
+		fs.BoolVar(&p.NoData, "no-data", false, "")
+		most = 1
+		act = func(w *workspace.W, words []string) error {
+			if len(words) > 0 {
+				p.File = words[0]
+			}
+			return w.Pack(p)
 		}
 	case "service":
 		most = 1

@@ -86,7 +86,7 @@ jobs:
         run: printf 'TMP=%s\nTEMP=%s\n' "$RUNNER_TEMP" "$RUNNER_TEMP" >> "$GITHUB_ENV"
       - run: go vet ./...
         working-directory: .dev/${{ matrix.module }}
-      - run: ${{ github.workspace }}/.dev/release/gotest.sh ${{ matrix.part || 1 }} ${{ matrix.parts || 1 }}
+      - run: ../release/gotest.sh ${{ matrix.part || 1 }} ${{ matrix.parts || 1 }}
         shell: bash
         working-directory: .dev/${{ matrix.module }}
 
@@ -270,10 +270,11 @@ jobs:
         run: |
           Get-Content -Raw install.ps1 | Invoke-Expression
           & "$HOME\cortex\.dev\bin\cortex.exe" check
-      - name: Take the services away
-        run: ~/cortex/.dev/bin/cortex service remove
+      - name: Move it to another device
+        run: ~/cortex/.dev/release/move.sh ~/cortex
+        shell: bash
       - name: What the services said
         if: failure()
         run: |
-          cat ~/cortex/.dev/var/log/*.log || true
+          cat ~/cortex/.dev/var/log/*.log ~/elsewhere/cortex/.dev/var/log/*.log || true
           if [ "$RUNNER_OS" = Linux ]; then journalctl --user --no-pager -n 100 || true; fi

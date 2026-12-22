@@ -110,11 +110,12 @@ else
 fi
 
 # Check: every @type{key, entry has a matching closing structure
-ENTRY_COUNT=$(grep -cP '^\s*@\w+\{' "$BIB_FILE" 2>/dev/null || echo "0")
+ENTRY='^[[:space:]]*@[[:alnum:]_]+\{'
+ENTRY_COUNT=$(grep -cE "$ENTRY" "$BIB_FILE" || true)
 echo "Entries found: $ENTRY_COUNT"
 
 # Check: entries have required basic structure (@type{key,)
-BAD_ENTRIES=$(grep -nP '^\s*@\w+\{' "$BIB_FILE" | grep -vP '@\w+\{\s*\S+' || true)
+BAD_ENTRIES=$(grep -nE "$ENTRY" "$BIB_FILE" | grep -vE '@[[:alnum:]_]+\{[[:space:]]*[^[:space:]]+' || true)
 if [[ -n "$BAD_ENTRIES" ]]; then
     echo "FAIL: Entries missing citation key:" >&2
     echo "$BAD_ENTRIES" >&2

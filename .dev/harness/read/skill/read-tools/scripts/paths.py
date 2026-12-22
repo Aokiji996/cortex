@@ -31,8 +31,9 @@ CHAPTERS = "openspec/math"
 LESSONS = "openspec/learn"
 RECORD = "vault-merged.json"
 
-# A PDF's text, page by page. It lies outside the vault and outside every project.
-PARSE_CACHE = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "cortex-read/parses"
+# A PDF's text, page by page. It lies outside the vault and outside every project, and in the
+# workspace, as all that Cortex keeps.
+PARSE_CACHE = WORKSPACE / ".dev/var/read/parses"
 
 ZOTERO_DATA = WORKSPACE / ".zotero"
 # The Zotero app on this machine, through which the read scripts write: its local API, and the

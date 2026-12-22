@@ -52,7 +52,7 @@ echo "--- Checking \\cite{} references against .bib entries ---"
 # Collect all bib entry keys from .bib files
 BIB_KEYS=""
 while IFS= read -r -d '' bibfile; do
-    keys=$(grep -oP '^\s*@\w+\{\s*\K[^,\s]+' "$bibfile" 2>/dev/null || true)
+    keys=$(sed -nE 's/^[[:space:]]*@[[:alnum:]_]+\{[[:space:]]*([^,[:space:]]+).*/\1/p' "$bibfile")
     if [[ -n "$keys" ]]; then
         BIB_KEYS+="$keys"$'\n'
     fi
@@ -66,10 +66,10 @@ fi
 CITE_KEYS=""
 while IFS= read -r -d '' texfile; do
     # Extract contents of \cite{...}, \citep{...}, \citet{...}, \citealp{...}, etc.
-    raw=$(grep -oP '\\cite[tp]?\*?\{[^}]+\}' "$texfile" 2>/dev/null || true)
+    raw=$(grep -oE '\\cite[tp]?\*?\{[^}]+\}' "$texfile" || true)
     if [[ -n "$raw" ]]; then
         # Extract just the keys inside braces, split on commas
-        keys=$(echo "$raw" | grep -oP '\{[^}]+\}' | tr -d '{}' | tr ',' '\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
+        keys=$(echo "$raw" | grep -oE '\{[^}]+\}' | tr -d '{}' | tr ',' '\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
         if [[ -n "$keys" ]]; then
             CITE_KEYS+="$keys"$'\n'
         fi
@@ -96,7 +96,7 @@ else
         echo "$UNRESOLVED" >&2
         ISSUES=$((ISSUES + 1))
     else
-        TOTAL=$(echo "$CITE_KEYS_UNIQUE" | wc -l)
+        TOTAL=$(echo "$CITE_KEYS_UNIQUE" | wc -l | tr -d " ")
         echo "OK: All $TOTAL citation key(s) resolved in .bib."
     fi
 fi

@@ -57,7 +57,7 @@ test(`the eight highlight colours are drawn at the page's strong values, in the 
 const bands = async (page: Page, mark: Locator) => {
   await mark.scrollIntoViewIfNeeded();
   const r = (await mark.evaluate((m) => { const b = m.getClientRects()[0]!; return { x: b.left, bottom: b.bottom }; }));
-  const clip = { x: Math.floor(r.x) + 1, y: Math.floor(r.bottom) - 9, width: 4, height: 9 };
+  const clip = { x: Math.floor(r.x) + 1, y: Math.round(r.bottom) - 9, width: 4, height: 9 };
   // (the letters are left out: in some fonts one reaches down to the row above the line)
   const png = (await page.screenshot({ clip, style: '.doc-body * { -webkit-text-fill-color: transparent !important; }' })).toString('base64');
   const rows = await page.evaluate(async (data) => {

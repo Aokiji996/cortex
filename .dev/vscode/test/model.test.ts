@@ -531,6 +531,7 @@ describe('the review model against the stand-in hub', () => {
   });
 
   it('finds its worktree once the hub lists it: a worktree that comes while the window is open', async () => {
+    hub.listedFor = Infinity; // it looks again only when it is told, however long git takes
     const w3 = repo.worktree('w3');
     repo.write('src/q.ts', 'export const q = 1;\n', w3);
     const m = await windowOn([w3]);
@@ -548,6 +549,7 @@ describe('the review model against the stand-in hub', () => {
       expect(m.found).toEqual({ is: 'none' });
       expect(m.items).toEqual([]);
     } finally {
+      hub.listedFor = 250;
       m.dispose();
     }
   });
