@@ -81,10 +81,11 @@ func (w *W) Setup(s Setup) error {
 		fmt.Fprintf(w.Err, "note     %v\n", err)
 		return nil
 	}
-	if err == nil {
-		fmt.Fprintf(w.Out, "\nCortex is ready: %s\n", Page())
+	if err != nil {
+		return err
 	}
-	return err
+	fmt.Fprintf(w.Out, "\nCortex is ready: %s\n", Page())
+	return nil
 }
 
 // home makes ~/.cortex, the link by which every skill and rule names the workspace: it is the same
@@ -123,6 +124,7 @@ type server struct {
 	Command string            `json:"command,omitempty"`
 	Args    []string          `json:"args,omitempty"`
 	Env     map[string]string `json:"env,omitempty"`
+	Run     bool              `json:"run,omitempty"` // Cortex runs it itself, at URL (servers.go)
 }
 
 const localServers = "mcp.local.json"
@@ -210,6 +212,7 @@ func (w *W) configs() error {
 	toml.WriteString("env_vars = [\"HUB_URL\", \"ORCA_TERMINAL_HANDLE\"]\nstartup_timeout_sec = 60\n")
 	for _, n := range names {
 		s := own[n]
+		s.Run = false // ours alone
 		agy[n] = s
 		fmt.Fprintf(&toml, "\n[mcp_servers.%s]\n", quote(n))
 		if s.URL != "" {
@@ -343,19 +346,13 @@ func (w *W) vscode() {
 
 // python makes the environment the read harness's scripts run in.
 func (w *W) python() error {
-	uv := w.path(".uv", "bin", sys.Exe("uv"))
-	if _, err := os.Stat(uv); err != nil {
-		if uv, err = exec.LookPath("uv"); err != nil {
-			return errors.New("uv is not there, and the read harness's Python is made with it: https://docs.astral.sh/uv/")
-		}
-	}
 	env := w.path(".uv", "envs", "read")
-	if !isDir(env) {
-		if err := run(uv, "venv", "--quiet", "--python", "3.12", env); err != nil {
+	if exec.Command(pythonIn(env), "-c", "").Run() != nil { // not there, or made where the workspace lay before
+		if err := w.uv("venv", "--quiet", "--clear", "--python", "3.12", env); err != nil {
 			return err
 		}
 	}
-	if err := run(uv, "pip", "install", "--quiet", "--python", env, "-r", w.path(".dev", "harness", "read", "requirements.txt")); err != nil {
+	if err := w.uv("pip", "install", "--quiet", "--python", env, "-r", w.path(".dev", "harness", "read", "requirements.txt")); err != nil {
 		return err
 	}
 	// The skills name it by one path on every system, .uv/envs/read/bin/python. Windows keeps its
@@ -416,6 +413,12 @@ func (w *W) Check() bool {
 	if err := w.Answering(0); err != nil {
 		fmt.Fprintf(w.Err, "missing  %v\n", err)
 		return false
+	}
+	if servers, err := w.shared(); err != nil {
+		fmt.Fprintf(w.Err, "missing  %v\n", err)
+		ok = false
+	} else if len(servers) > 0 && w.Shared("check", nil) != nil {
+		ok = false
 	}
 	return ok
 }

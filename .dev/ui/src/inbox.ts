@@ -75,7 +75,7 @@ export function waitingInbox(entries: InboxEntry[], codeByProject: ReadonlyMap<s
 export function projectRows(items: Item[], waits: WorktreeWaits = worktreeWaits(items)): Record<State, Row[]> {
   const of = (s: State) => gather(byAt(items.filter((i) => i.state === s && (s !== 'needs_review' || !codeIsBack(i, waits)))
     .map((item) => ({ at: item.at, item }))));
-  return { needs_review: of('needs_review'), commented: of('commented'), approved: of('approved'), evidence: of('evidence') };
+  return { needs_review: of('needs_review'), commented: of('commented'), approved: of('approved'), evidence: of('evidence'), standing: of('standing') };
 }
 
 /** The "things done" notices as rows, in the hub's order. A notice of another kind is passed over: the inbox lists

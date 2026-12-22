@@ -19,8 +19,8 @@ reads again.
 | The settings gear | At the right end of the top bar. **Notify** (off by default): a notification of this browser when an item, a question or "things done" comes to wait, told once each, from the stream; a click on one opens it (a file: its review; a worktree's code: the worktree's page; things done: the inbox); turning it on asks the browser's own permission, and a refusal is said. It is this browser's alone; the away switch is the hub's. **Theme**: Light or Dark. **Keys**: Show `?` opens the list of keys, as `?` does. Esc or a click outside closes the settings. Theme and Notify are kept in this browser |
 | Inbox | What needs master across the projects, in sections (below, "The inbox"): **Questions**, **To review**, **Things done**. Approve a row without opening it (held for the Send), or Reject it (the row stays, "Rejected · waits for Send", with Remove). A worktree's code files are one row, a link that opens VS Code on the worktree |
 | Projects | The projects the hub found, higher priority first (a row says "priority 5" when it has one), each with its folder. A project whose folder is gone (`there: false`) says so and has **Forget**, asked in place: `DELETE /v1/projects/{id}` takes it out of the hub's store. The page makes no project and deletes no folder |
-| A project | Beside its name in the head, `problem 2` while questions of it wait. In the main column: its worktrees (below, "Worktrees"), its questions, its items under Needs review, Commented and Approved (and, in a window under 820 px, where the side menu is a drawer, its merged docs as a tree). On the right, 300 px and sticky: its folders (`repo`, and `docs`, the main checkout's `openspec` folder) and its priority. Under 1,100 px one column, that box on top |
-| A worktree | Its own page at `#/p/<id>/w/<worktree>` (below, "Worktrees"): who holds it, what waits, what master sent that its holder has not read, what of it needs master, its items by state, and its own `openspec` folder as a tree |
+| A project | Beside its name in the head, `problem 2` while questions of it wait. In the main column: first, when it holds a paper, **Paper** (below, "A paper's PDF"); its worktrees (below, "Worktrees"), its questions, its items under Needs review, Commented and Approved (and, in a window under 820 px, where the side menu is a drawer, its merged docs as a tree). On the right, 300 px and sticky: its folders (`repo`, and `docs`, the main checkout's `openspec` folder) and its priority. Under 1,100 px one column, that box on top |
+| A worktree | Its own page at `#/p/<id>/w/<worktree>` (below, "Worktrees"): who holds it, its paper first when it holds one (below, "A paper's PDF"), what waits, what master sent that its holder has not read, what of it needs master, its items by state, and its own `openspec` folder as a tree |
 | A question | One or several options, master's own words, the line of what will be sent, Answer. An answer goes at once |
 | A review | The item by its kind (below), what it says (below, "What an item says"), `problem 2` at the end of the crumb while questions of that project wait, the margin of master's comments not sent yet (below, "Deciding and Send"), Reject (`r`), Approve with a note, Approve (`a`); what is said of the decision ("Approved · not sent yet"). The buttons go back to the list master came from; the keys open the next item waiting |
 | A file not in review | Any file a tree lists, at the same address a review has: the same viewer, read only, a grey "Not in review": no Reject or Approve, no diff (its diff button stands disabled, "No diff"). A file of a worktree's evidence takes comments (below, "What an item says"); a file of the merged docs takes none. A LaTeX source shows beside it the PDF of the document it belongs to, and says when that PDF is older than the source. When the file comes into review the view becomes its review without a reload; when an item leaves review while open, the view becomes read only and says how many unsent comments this browser keeps |
@@ -33,8 +33,8 @@ reads again.
 | `text` | The text as it is, with line numbers, one column, its changes in place |
 | `image` | The picture on its stage, one column, compared with the version approved in Swipe, Blink or Side by side, the regions of its comments not sent yet on it (below, "Pictures") |
 | A file the tree names `type: other` | Read only, never read: "run3.pt is not a text, a PDF or a picture: the page does not draw it. It is 8 B." |
-| `latex` | The source with line numbers and its changes in place, left; right, the PDF of the document it belongs to, named in the pane's head: a section beside the whole paper's PDF (`main.pdf`), opened at the section's place; a source that is a document itself, or has no document above it, beside the PDF of its own name. The PDF is compared with the one kept at the last approval and follows the place read in the source, with "This PDF was built before the last change of the source" when the hub says so (`X-Hub-Compiled-Stale`), or "No PDF beside it"; while the hub builds the document anew, or its build failed, the pane says that in their place (below, "PDFs and every file") |
-| `pdf` | The pages, drawn as they come near the view; zoom; "Comment on a region"; what changed since the last approval marked on the pages, and listed behind **Every change** |
+| `latex` | Both columns, the source alone or the PDF alone, by the switch at the end of the line under the review's head, beside "LaTeX · …", where it costs the decision no room (**Both**, **Source**, **PDF**, a group of pressed buttons) or `l`, which goes round them; kept in this browser (`hub.latex.columns`) for every LaTeX source, both until master picks another (`src/columns.ts`). One alone takes the whole width: the source centred at the reading measure, the PDF fitted at most at 125% of its own size; commenting works in each. In a window under 900 px both stack, the source over the PDF, and one alone fills the pane. An address with lines (`#/p/<id>/i/<name>/L4-5`) opens the source at them, banded for a moment, the PDF following, and shows both columns when master keeps the PDF alone. In both columns: the source with line numbers and its changes in place, left; right, the PDF of the document it belongs to, named in the pane's head: a section beside the whole paper's PDF (`main.pdf`), opened at the section's place; a source that is a document itself, or has no document above it, beside the PDF of its own name. The PDF is compared with the one kept at the last approval and follows the place read in the source, with "This PDF was built before the last change of the source" when the hub says so (`X-Hub-Compiled-Stale`), or "No PDF beside it"; while the hub builds the document anew, or its build failed, the pane says that in their place (below, "PDFs and every file") |
+| `pdf` | The pages, drawn as they come near the view; zoom; "Comment on a region"; what changed since the last approval marked on the pages, and listed behind **Every change**. A paper's PDF is open for comments at any time (below, "A paper's PDF") |
 | `outer` | The link (a new tab) or the command (with Copy); comments are on the whole thing |
 | `code` | Never opened here: "Code is reviewed in VS Code", with the link that opens VS Code on the worktree (below, "Code review") |
 
@@ -195,7 +195,7 @@ docs on a project's page in a window under 820 px ("Merged docs").
 - **What a tree lists.** The hub's `tree`: every plain file of that `openspec` folder, with its
   type (`markdown`, `latex`, `pdf`, `image`, `text`, else `other`); nothing whose name starts with a
   dot, no link. The hub leaves out the files that say nothing of the content (a LaTeX build file
-  beside its `.tex`, `paper.yaml`, OpenSpec's `config.yaml` of the project, what git ignores). A picture, a text that is no doc (a `.csv`, a
+  beside its `.tex`, `paper.yaml`, OpenSpec's `config.yaml` of the project and what lies under its `schemas/`, what git ignores). A picture, a text that is no doc (a `.csv`, a
   `.log`) and a file the page does not draw carry their own mark beside their name, the last greyed;
   each opens, in review or read only. The page joins a worktree's tree with that worktree's items (of
   every kind but code and outer things), so an item in review whose file is gone stands, struck
@@ -280,6 +280,7 @@ The head of a review says, from the hub's facts (`src/facts.ts`, `src/ui/review-
 | Who put it in review | "Marked by Claude Code" (`by` is an agent type), or "No agent marked it: the file changed" (no agent marked it as it is now). An inbox row leaves an empty "by" out: "Markdown · no agent marked it · just now" |
 | `last` | "Changed since you approved it", "Changed since you sent it back" |
 | `gone` | "Deleted · waits for you", Approve the deletion (above); the approval is sent with `hash: "gone"` |
+| A paper's PDF (`standing`) | "Open for comments", and "Waits for no approval"; a line under the head: "Open for your comments at any time; it waits for no approval. Select words or draw a region on a page, then Send: …". No Approve, no Reject; `a` and `r` say "…/main.pdf is open for your comments and waits for no decision: comment on it, and Send." (below, "A paper's PDF") |
 | Evidence | "Read, not decided on": no Approve, no Reject, no diff; `a` and `r` say "…/findings/a.md is evidence: you read it and decide nothing on it."; comments go, and the hub makes an evidence item of the first one sent on an evidence file |
 | `check` | "Checked by Codex · 3 min ago" (a check's `by` is an agent type). A gated document, one under `openspec/experiments/`, with none says "No check stands on it"; any other document says nothing of a missing check |
 | `unchecked` | "Approved without a check" |
@@ -337,7 +338,7 @@ A picture (`.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, kind `image`) is reviewed i
 | A first review, the same bytes, nothing kept | "First review"; "No change since your approval"; "Nothing to compare" (the version approved was not kept) |
 | Comment on a region | The button turns the pointer into a cross on the picture as it is now (in Side by side, or with the comparison hidden): a drag draws a box, a click a point (under 4 screen pixels both ways), Escape stops. The region's menu offers Comment, Explain and Approve (Alt+E, Alt+A). The anchor is the hub's `{rect, size}`; the margin says "The region at the upper left, 30% × 20%". At the Send the hub adds its own words for the agents (`where`): "on changes/add-head/figures/curve.png, the region at the upper left, 30% × 20% (from 10% across and 10% down; the picture is 320 × 200 px: …)"; the page shows them nowhere. The regions not sent yet stand on the picture as boxes and points, their kind's colour; their border keeps its width at any zoom. A region sent is drawn no more (below, "Deciding and Send") |
 | A damaged picture | Its bytes are looked at before they are drawn (`src/pictures.ts`: each chunk of a PNG, the segments and the scan of a JPEG, the blocks of a GIF, the chunks of a WebP; a PNG's picture data unpacked and counted): one cut short or damaged is not drawn, "figures/loss.png is not whole: its header says 400 × 300 px, but it ends inside its picture data, with no end chunk (IEND): it is cut short.", with Open it in a new tab; the button reads **Approve unseen**, and `a` says "loss.png could not be drawn: approve it with the button, unseen, or send it back." One the browser drew as one flat colour (looked at in a worker of the page's own, `src/flat-worker.ts`) says so; the button reads **Approve as drawn**, and `a` does not take it |
-| The lightbox | A click on a drawn doc's picture, or Enter on it, opens it over the page on the same stage; Escape, the close button or a click outside closes it, and the focus goes back to the picture (`src/ui/lightbox.tsx`) |
+| The lightbox | A click on a drawn doc's picture, or Enter on it, opens it over the page on the same stage; Escape, the close button or a click outside closes it, and the focus goes back to the picture (`src/ui/lightbox.tsx`). A progress page's picture opens instead in the component library's own view, the one its export opens (`enlargeInPart` in `src/present.ts`, the part's `enlargePicture`; below, "Progress pages"); the lightbox stands in for it when the part cannot be loaded |
 | A folder's pictures as a grid | `#/p/<id>/g/<worktree>:<folder>` (nothing before the colon for the merged docs): a thumbnail, a name and the mark of each picture in the folder and deeper, by name; a thumbnail is read through `doc` when it comes in sight, one cut short says why in its place; a press opens the picture, in review or read only (`src/ui/grid.tsx`). Opened from the folder's "Pictures · n" in the docs tree |
 | A picture not in review | The same stage, read only: no region, no decision |
 
@@ -349,10 +350,26 @@ A picture (`.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, kind `image`) is reviewed i
 | A large text | "It is 12.3 MB, and the page draws up to 5 MB.", Open it in a new tab; Approve, Reject and `a` stand, bound to the hash its `HEAD` gave |
 | Open in a new tab | On the PDF's bar, and in the words of a PDF the page cannot read: the PDF from the hub (`file?item=`, a latex item's `&compiled=1`, `doc?path=` read only, `vault/doc?path=` in the vault) |
 | PDF comparison | On a PDF reviewed on its own, **Every change** in the PDF's bar, or `i`, opens the list of every changed page with a link ("Page 2 · changed words", "Page 3 of the version you approved · removed", "Page 4 · added", "Page 5 · moved from page 3", "changed: not its words"); a link closes it, shows the changes when they are hidden and brings that change to the top third of the pane, ringed. `i` on a PDF with nothing to list says why. Beside a LaTeX source there is no list and `i` does nothing: the head counts the PDF's changes and the pages show them |
-| A comment on a PDF region follows its words | A comment not sent yet: a sent one is drawn no more (below, "Deciding and Send"). When the PDF is built again and the words under its region moved (the review says "This file changed since it was shown"; after Reload), the region is drawn where they stand now (runs of three words vote for the place, the one nearest its page), keeping its offset from their line as kept in this browser when it was drawn (`hub.pdf.offsets`), else centred on it; its title says "moved with its words". A region whose words are still under it, or are not found, stays as drawn (`src/pdfplaces.ts`) |
+| Words selected on a PDF | A comment on them is drawn as a passage of a text is: each line they cover underlined (`bands` of the anchor, the box of each line as fractions of the page), a broken line while it waits for the Send. A region drawn by "Comment on a region" is a box |
+| A comment on a PDF region follows its words | A comment not sent yet, and on a paper's PDF one sent too (below, "A paper's PDF"): any other sent one is drawn no more (below, "Deciding and Send"). When the PDF is built again and the words under its region moved (the review says "This file changed since it was shown"; after Reload), the region is drawn where they stand now (runs of three words vote for the place, the one nearest its page), keeping its offset from their line as kept in this browser when it was drawn (`hub.pdf.offsets`), else centred on it; its title says "moved with its words". A region whose words are still under it, or are not found, stays as drawn (`src/pdfplaces.ts`) |
 | The build of a LaTeX document | The hub builds a document's PDF by itself whenever a file it is built from changes, and answers the build's state (`GET /v1/projects/{id}/builds?item=<the latex item>`: the build of the document the item belongs to; contract, "Builds"). The page reads it when a latex item in review opens and at each `builds.changed` of its worktree, and says it over the PDF's pane, above what scrolls, so that it stays in sight wherever the PDF is read (a section opens it pages down); the line "This PDF was built before the last change of the source" is not shown beside it: for a document that waits or is being built (`waiting`, `building`), one quiet line, "This PDF is being built anew. The one shown is from before the last change."; for a build that failed, "The build of paper/main.tex failed. The PDF shown is the last good one.", with the error lines of the log under it as text, scrolled inside the note when they are many. A built document gets no word. Where no PDF is there yet, the same stands in the place of "No PDF beside it": "paper/main.pdf is being built. There is no PDF yet.", or "The build of paper/main.tex failed. There is no PDF yet." with the error lines. **When a build ends**, the new PDF is read and shown without a reload of the page, at the page master was reading; while a comment is unsent or being written the review says "This file changed since it was shown" and offers Reload, and the comment is kept. Master's decision is not held back by a build: Approve and Reject stand as before. A hub that knows no builds (it answers 404), or builds none (an empty list), changes nothing and is no error. A source that is not in review shows no build (`src/build.ts`, `readBuild` in `src/store-open.ts`) |
 | A section beside the whole paper's PDF | The hub answers `file?compiled=1` of a LaTeX item with the PDF of the document it belongs to (walking up from the item's folder, the first folder that holds a `.tex` with `\documentclass` and a PDF of its name; of several such documents in one folder the one that names the item, else the first by name) and names it in `X-Hub-Compiled`, a path from the worktree's top; the pane's head names that file (`changes/method/paper/main.pdf`). No PDF is cut out for a section. The pane **opens at the section's place**: scrolled to where the source's first words stand in the PDF, before master does anything, and then follows the place master reads in the source. **The section's span** runs from the page of its first words to the page of its last (to the PDF's end when the last are not found): the head's "1 change in the PDF", and `n` / `p`, count and step through the changes inside the span; a change on another page is drawn where master scrolls to it and is not counted. A place is taken only when a quarter of the words' runs agree on it (`spanOf` in `src/texplace.ts`); where the section's words are not found the PDF opens at its top and one line says "The place of this section was not found in changes/method/paper/main.pdf: it is shown from its top." A comment on a region of the PDF is the section's item's, with the page of the whole PDF. A source that is not in review is shown the same way, the document found from the tree by the hub's rule (`documentPdf` in `src/store-open.ts`): of two documents in one folder, `handout.tex` and `slides.tex`, a part that `slides.tex` takes in (`\input{parts/01-opening}` outside a comment, however the name is spelt in its braces: with or without `.tex`, with spaces around it, a leading `./`, or its folder and its name in two braces, `\import{parts/}{01-opening}`; `namesFile`) stands beside `slides.pdf`, read only as in its review. Where no folder on the way up holds a document, the PDF of the section's own name beside it is shown |
 | The PDF kept at an approval | The PDF beside a section is compared with the PDF kept at master's last approval, or, when that approval kept none (an Approve from the inbox while the PDF was older than its source), with the one kept at the approval before. "No PDF was kept at any of your approvals of this section" only when none ever was. A section never approved whose source stands at the merge base is compared with the PDF beside it there (`file?compiled=1&base=1`, `X-Hub-Base: baseline`): its words say "the PDF at the merge base" where they would say "the version you approved". With none there the PDF is shown whole: "No PDF at the merge base to compare with: it is shown whole." |
+
+## A paper's PDF
+
+The PDF of each LaTeX document of a worktree is open for master's comments at any time: the hub
+keeps it as an item in the state `standing` (contract, "A paper's PDF"), with `paper` (the document,
+the PDF's pages, when it was written). It waits for nobody: no inbox row, no mark in the trees, not
+among what `j` and `k` walk, no Approve or Reject; while it holds master's comments, its worktree is not settled. The writer puts it in
+review at the last gate; then it is decided as any PDF.
+
+| What | The page |
+|---|---|
+| The project page, and a worktree's | First, **Paper**: one row per worktree's document PDF (its path in the `openspec` folder, the worktree (not on its own page), its pages, where its build stands as the hub's `builds` say it: "built 3 min ago" when the build ended, "being built", "its build failed …", the comments with the writer and those not sent), with one line above: "Open for your comments at any time; it waits for no approval. The writer works each comment into its section." A row opens the PDF full width beside the comment margin, with every tool (select words, Comment on a region, zoom). On the project's page, a paper the merged docs hold (a PDF beside a `.tex` of its name) and no worktree does says it in one line: "paper/main.pdf: nobody holds this paper, so it takes no comment. The coordinator opens a change for it; …" (with worktrees that hold none: "no worktree of it holds this paper as a document the hub builds, so none is open to your comments. The main checkout is never reviewed.") (`src/paper.ts`, `src/ui/paper.tsx`) |
+| Its comments | Written, kept and sent as any. Once sent they stay, unlike any other comment: on their words on the pages (a solid line), and in the margin under "1 comment sent: with the writer until it works it in", each card with its kind, its age, its words, "not read yet" or "read by the writer", and where the hub found it in the sources (`source`): "paper/sections/method.tex · lines 4–6 · by SyncTeX" (or "by its words"), a link that opens the source at those lines; or "Not found in the sources: <why>. The page and the words show the place."; "Being looked for in the sources." while the hub makes the SyncTeX data. A sent mark follows its words when the PDF is built again, as an unsent one does |
+| Since your comments | The Send of comments on it keeps the PDF master was shown in this browser's IndexedDB (`hub-ui-commented`, its own store, the last 6 PDFs); once the PDF changed, it is compared with that one: "2 changes since your comments", the pages marked, Every change, `f` (`src/commented.ts`, `pdfBaseOf` in `src/store-open.ts`) |
+| The writer deals with them | `review {need: false}` drops its comments: the cards and the marks go, and the PDF stays open |
 
 ## Deciding and Send
 
@@ -385,7 +402,8 @@ the group moves whole to the line under it, never split.
   never sends them twice; an answer lost on the way is settled by reading the items: a draft the
   hub holds (the same words as it keeps them, kind and anchor) is dropped, the others are unsent
   again. Another tab's Send empties this tab's bar and margin through the browser's storage.
-- **A comment sent is shown no more.** Master: "the comments will be cleaned when it was sent to the
+- **A comment sent is shown no more** (save on a paper's PDF open for comments: above, "A paper's
+  PDF"). Master: "the comments will be cleaned when it was sent to the
   agent", and "no need to keep it until the docs approve". From the moment a Send succeeds, a
   comment it carried is shown to master nowhere on the page: the margin has no group of sent
   comments and no card of one, no mark of it is drawn on the text, on a PDF or on a picture, the
@@ -472,10 +490,12 @@ calls are drawn in place (`src/markdown.ts`, `src/present.ts`, `test/unit/progre
 
 | Part | What master sees |
 |---|---|
-| A call | A line `::chart{…}`, `::svg`, `::html`, `::splat`, `::pointcloud`, `::video`, or a block `:::compare … :::`, drawn by the component library's own component (`.dev/present/components`), which the page loads the first time a page holds a call (`.dev/present/part`, built apart with React: `chunks/present-*.js`; Plotly, three.js and Spark each load when a chart or a scene needs it). Master sees the drawing and, under it, its caption. A changed call is marked whole by its frame, as a diagram is |
+| A call | A line `::chart{…}`, `::svg`, `::html`, `::splat`, `::pointcloud`, `::video`, or a block `:::compare … :::`, drawn by the component library's own component (`.dev/present/components`), which the page loads the first time a page holds a call (`.dev/present/part`, built apart with React: `chunks/present-*.js`; Plotly, three.js and Spark each load when a chart or a scene needs it). Master sees the drawing and, under it, its caption. A call that is new or changed since master was shown it (since the approval, or the text master commented on) is drawn as it is now, framed in the diff's colour, with one quiet word above its top left corner, **New** (green) or **Changed** (amber); one taken out is drawn as it was, faded in a dashed red frame, its caption struck, under **Removed**. No word, no frame and nothing removed with the changes hidden (`h`) |
 | A caption | Every figure of a page has one, and master comments on a figure by its caption: its words are selected like any sentence. A call's caption is the value of `caption="…"` in its braces (for `:::compare`, its label in brackets when it has no `caption`); a Mermaid block's stands after the language (```` ```mermaid caption="…" ````); a picture's is its title, else, for a picture alone in its paragraph, its words in brackets. The page draws the caption itself as the doc's text (`src/markdown.ts`), and the library draws none here. A call's caption is the caption's own characters of the call's source, one element in their place in it: a passage of it is a passage of the call's line, found again as any passage is, and a changed caption is marked in it word by word. A figure without a caption shows one line in its place, "No caption: nothing to comment on.", with where to write one; the check of a page (`.dev/present/scripts/check`) reports it |
-| A call's source | Hidden: only the caption is left of it. It is shown, as one line with the caption in its place, when the call changed since the approval in anything but its caption (what changed is marked in it, and it hides with the changes, key `h`), when the component could not be drawn, when a comment stands on words of it outside the caption (a comment made on a whole call before captions were commented on), on a call that was taken out, and when master presses the source switch |
-| A figure's tools | A small bar of picture buttons in the figure's top right corner (the library's, `Figure.tsx`), shown while the pointer is over the figure or the keyboard is on one of its buttons, always and dimmed on a screen that does not hover: the page's **source** switch (in review only), an enabled 3D scene's **Reset view** and **Disable**, and **Fullscreen**. Each is named by its `aria-label` and its `title`; no button with words stands under a figure |
+| A call's source | Hidden: only the caption is left of it. It is shown, as one line with the caption in its place, when the component could not be drawn, when a comment stands on words of it outside the caption (a comment made on a whole call before captions were commented on), and when master presses the source switch. A call that is new, changed or taken out shows no source by itself: its switch shows it, and there what changed is marked as in any text |
+| A figure's tools | A small bar of picture buttons in the figure's top right corner (the library's, `Figure.tsx`), shown while the pointer is over the figure or the keyboard is on one of its buttons, always and dimmed on a screen that does not hover: a chart's **Zoom in**, **Zoom out**, **Show the whole**, **Select a region to zoom** and **Enlarge**, the page's **source** switch (in review only), an enabled 3D scene's **Reset view** and **Disable**, and **Fullscreen**. Each is named by its `aria-label` and its `title`; no button with words stands under a figure |
+| A figure looked at closely | A picture (the page's own `<img>`, `role="button"`, cursor zoom-in) or an SVG opens on a click, or Enter, as large as the window over the page, in the library's view: the wheel zooms at the pointer down to single pixels, drawn sharp past 1:1; a drag moves it; a double click flips between the whole and 1:1; `+` `-` `0` `1` and the arrows do it from the keys; a line says the zoom and the pixel under the pointer. A chart moves under a drag, zooms under the wheel, shows the values of every series at the pointer's x, and its **Enlarge** opens it over the page with the same tools. The view is a modal dialog: the page's keys and scrolling stop behind it; Escape closes it and the focus goes back. A selection of a caption's words, and a click that ends one, open nothing: the caption is commented on as before (`.dev/present/README.md`, "A figure looked at closely") |
+| A comparison of any number of items | A `:::compare` of two items or more (pictures, charts, SVGs, HTML files, videos, splats, point clouds) is drawn by the library through the part: two pictures of the same proportions or two videos under a divider, anything else in a grid of labelled cells. Zooming one picture zooms them all to the same place; moving or hovering one chart moves or shows all at that x; a drag turns every scene alike (scenes of one place through one camera, others each framed on its own). A click on a cell, its label or the keys 1 to 9 show one alone in the frame; 1 to 9 and ←/→ swap at the same view ("Baseline · 2 of 3"); Escape goes back. The scenes wait behind one Enable and draw in one canvas. The keys a comparison takes (1 to 9; the arrows and Escape while one is alone) stop there and do not reach the hub's own (`.dev/present/README.md`, "A comparison of any number of items") |
 | Its files | A file named `media/<file>` is the file `media/<project>/<file>` of the progress project, read through the hub's `media` request with the worktree looked at. A picture named so is drawn from there; any other picture comes from the doc's folder through `asset`, as in every document. A component's file is always a media file |
 | A 3D scene | A splat and a point cloud start as a short box with the file's name, its size (a `HEAD` request) and **Enable**. Enable loads the viewer and the file, at the height the call gives; **Disable**, among the figure's tools, frees the 3D surface, the scene's worker and its memory and brings the box back. While a scene is enabled, a line at the top of the document says how many are and offers **Disable all** |
 | The rest | A video loads when it is played; a chart, a picture, a diagram, a formula and an SVG are drawn at once. At most eight components run at a time, those nearest the screen. The library's boxes (`:::note`, `tip`, `info`, `warning`, `danger`) are callouts; a `d2` block stays code |
@@ -488,8 +508,8 @@ Under "Read" the side menu has five entries, **Library**, **Math**, **Candidates
 chunk, as pdf.js is: "Loading Library…" meanwhile). They show one project, `library`
 (`01-projects/library`): its merged docs and its worktrees through the hub, and Zotero's index, the
 Console's jobs and the candidates through the papers service (`/v1/papers/…`, which the hub passes
-on). They read nothing of the vault. While the hub lists no project `library` a view says how it
-is made; while no papers service answers, the views that need it say so ("the papers service is
+on). Of the vault only the study graph reads, its folders `05-math`, `04-learn` and `05-wiki` (below,
+"The graphs"). While the hub lists no project `library` a view says how it is made; while no papers service answers, the views that need it say so ("the papers service is
 off").
 
 **What master asks reaches the coordinator as one line.** A Read view starts no agent. A read, a
@@ -560,32 +580,56 @@ review, with a comment). Approving and commenting stay in the item's review.
 **The graphs** (`?view=graph`, `graph.tsx`, `graph-study.tsx`, `graph-data.ts`, `graph-read.ts`,
 `graph-layout.ts`, `graph-draw.ts`). The Library, Math and Learn each show as a list or as a graph: the
 switch **List / Graph** in the head, kept in this browser for each (`cortex-ui-read-view`). There are two
-graphs: the Library's, and one of **Math and Learn** together, which both of them open. The middle of a
-graph is the place the list shows (the Library's `?c=`, `none` for the papers in no collection; Math's
-`?dir=`; Learn's lesson), so the switch keeps the place. In the graph of Math and Learn a place of the
-other one stands in `?at=`, and List leads to the list the place belongs to.
+graphs: the Library's, and the **study graph** of math, lessons and the wiki, which Math and Learn both
+open. The middle of a graph is the place the list shows (the Library's `?c=`, `none` for the papers in no
+collection; Math's `?dir=`; Learn's lesson), so the switch keeps the place. In the study graph a place of
+the other entry, or of the wiki, stands in `?at=` (an area `?at=wiki/vggt`; a page
+`?at=wiki:vggt/overview.md` puts its area in the middle with the page lit), so an address that is kept
+brings the same picture back; List leads to the list the place belongs to, and from a place of the wiki,
+which has no list, to the list of the entry shown.
 
 - A press on a green node puts it in the middle, with the node above it faint beside it (↑) as the way
-  back; a press on any other opens it (with Ctrl in a new tab); a right press on a paper opens its PDF
-  in Zotero. The tree beside it goes along, and lights the node of the row under the pointer.
+  back; a press on any other opens it (with Ctrl in a new tab); in the Library a right press on a paper
+  opens its PDF in Zotero. The tree beside it goes along, and lights the node of the row under the pointer.
 - The colours say the same in both. The legend counts them; a press on one lights it alone. A green node
-  is as large as what lies under it at every level.
+  is as large as what lies under it at every level. A node of the wiki is a square, not a disc, in the
+  graph and in the legend, and a page that is out of date an empty square: the wiki is told apart by its
+  shape as well as its colour.
 
-| Colour | Library | Math and Learn |
+| Colour | Library | Study graph (Math and Learn) |
 |---|---|---|
-| Green | collections | math folders, and lessons |
+| Green | collections | math folders, lessons, and the wiki's areas (squares) |
 | Grey | No read | a math topic with no chapter (opens where one is asked for), a planned chapter of a lesson, a lesson an aim says is still to come |
 | Yellow | | being written: a worktree `math-<topic>`, or `learn-<topic>` whose lesson has no merged doc yet |
 | Orange | Reading | written: a math chapter, a lesson's chapter |
 | Pink | Read | learnt: a lesson's chapter ticked in the vault |
-| Blue | | the papers they rest on |
+| Violet square | | Wiki pages |
+| Red empty square | | Wiki pages out of date: their `stale_after` has passed |
 
-- **Math and Learn** joins the project's merged docs with the vault's `05-math` and `04-learn`, where
-  master's topics (`05-math/topics.md`) and the Learnt boxes live: a file in both is one node and opens
-  as the project's, one in the vault alone opens in the page's vault. Nothing is written to either. A
-  paper is one node whoever rests on it (a chapter's `sources`, a topic's `from`, the Zotero links of a
-  lesson's docs). A lesson is linked to the math chapters its docs name, to the lessons it rests on, and,
-  where its aim says "no lesson yet", to the math topic of that name (`sameSubject`).
+- **Math and lessons.** The study graph joins the project's merged docs with the vault's `05-math` and
+  `04-learn`, where master's topics (`05-math/topics.md`) and the Learnt boxes live: a file in both is one
+  node and opens as the project's, one in the vault alone opens in the page's vault. A lesson is linked to
+  the math chapters its docs name, to the lessons it rests on, and, where its aim says "no lesson yet", to
+  the math topic of that name (`sameSubject`). It holds no paper: a chapter and a lesson say on their own
+  pages which papers they come from, and the graph asks the papers service for nothing.
+- **No project `library`.** While the hub lists none, the study graph reads the vault alone and draws
+  what it holds (its math chapters and topics, its lessons, the wiki), with one line under the search:
+  "The project library is not there: its merged math chapters and lessons are missing, and only what the
+  vault holds is shown." Where the vault holds nothing either, the graph's empty words say the same.
+- **The wiki** is the vault's `05-wiki`, read through the hub's `vault/tree` and `vault/doc` like the
+  vault's math. It has no node of its own: its areas (its folders, `wiki/<folder>`) stand on the graph's
+  root beside the math folders and the lessons, in the graph and in the list beside it, each area with its
+  pages (a page in no folder on the root): every markdown file but the `index.md` a tool writes into each
+  folder. A page is named by its frontmatter's `title` (its file name where it has none), and pointed at
+  shows its `description`; its `tags` are found by the search. Its wiki links (`[[overview]]`, `[[vggt/overview]]`, `[[x#Part|words]]`) link it to the
+  page of that file name (in its own area first) or title. It joins the rest where the texts join them: a
+  wiki link of the page to a math chapter or topic, or to a lesson by its folder or title; a wiki link of
+  a math chapter, a lesson's chapter or a lesson's aim to the page; or the page's title and a chapter's,
+  topic's or lesson's name that say the same subject (`sameSubject`). A joined page lies also under that
+  lesson or math folder, so it shows from there. A press on an area puts it in the middle; a press on a
+  page opens it in the page's vault, read only. A vault with no `05-wiki`, or one with no page, draws
+  nothing of the wiki.
+- Nothing is written to the project or the vault.
 - It is drawn by the rules of Obsidian's graph view (sizes, names, hover, forces); the gear holds its
   settings (`cortex-ui-read-graph`). Its colours are its own in both themes
   (`GROUNDS` in `graph-draw.ts`). A graph of up to 90 nodes keeps every name that has room.
@@ -719,6 +763,7 @@ alone.
 | Settings | The gear: Notify, Theme (light, dark), Layout (the table's width tried live, above "The layout's numbers"), Keys |
 | Drawers | Under 1,100 px the side menu stands behind the menu button and the main column starts at the window's left edge. Under 900 px a review's comments stand behind "Comments 3" (those not sent yet) and the review takes the width to the right edge. A click on the shade, Esc or a change of place closes a drawer |
 | Skip to content | The first Tab shows it; Enter takes the focus to the page's content |
+| A phone's window | One thing at a time, everything by taps (below, "On a phone") |
 | A wide window | Above 120em the page grows by 0.3% of the width beyond it, up to 137.5% (`fitWide` in `src/layout.ts`, the root's zoom). A menu placed at a point of the screen (over selected words, at the end of a drawn region) divides that point by the zoom (`rootZoom`), so it stands where it stands at 1,440 px |
 
 The main body of each view fills the width left by the side menu and any column beside it, with
@@ -850,6 +895,37 @@ browser (`hub-ui-design`) is not read and changes nothing.
 | `away.changed`, `notify.changed` | The away switch and Notify's state |
 | `vault.changed` | The vault's tree and the open file, while the vault is shown |
 
+## On a phone
+
+One page serves every size: nothing asks for the browser's name, and the wide layout does not change.
+A window counts as a phone's upright up to 40em wide, or on its side up to 60em wide and 31.25em
+high (`media.phone` in `src/layout.ts`); the root then carries `data-phone` (`fitPhone`, which follows
+the window: Orca gives a tab the phone's size while it is looked at there and the desk's again after),
+and `src/styles/phone.css` lays its rules over every other.
+
+It is built for Orca's own browser on the phone, which shows a picture of a tab of the desk, and works
+in a phone's browser as well. There a tap is a press on the nearest thing that can be pressed, with no
+place and no press before it, or else a click at the point; a swipe is the wheel; there is no
+selection, no drag and no pinch. So everything has a button of 44 px or more, and nothing needs
+a pointer's hover, a drag or a key.
+
+| Part | On a phone |
+|---|---|
+| One view at a time | The menu, the comments, what a file says, and the text each fill the window under a head with the way back. The bar holds the menu's button (with how many wait), back, the title, and Send |
+| Scroll bars | None: Orca's browser would show the desk's, 15 px wide, beside the text |
+| Away | In the menu, with Notify and Theme; the menu's button is marked while Away warns |
+| A review | The foot holds Reject, the comments, More and Approve. More, or the file's name in the bar, opens the file's own view: what it says, what changed, a note with the approval, a comment on the whole |
+| A comment | A tap on the text takes the block under it (a paragraph, an item, a table's row, a line of a text, a line of a PDF's column), and the foot becomes Comment, Explain and Approve for it. **Pick words** narrows it: a tap on the first word, a tap on the last. Words selected with a phone's own handles come to the same foot (`src/phone-tap.ts`, `src/ui/phone-review.tsx`) |
+| A region | On a PDF or a picture: Region, then a tap on each of two opposite corners; twice on one spot is a point. Until the second tap nothing else is pressed but Stop |
+| A PDF | Fit fits the text, not the page: its margins stand beside the window, reached by a swipe. A LaTeX source and its PDF show one at a time, by the switch in the foot |
+| A picture | Compared in Both (one under the other) or In turn, which a tap turns and which never plays by itself; zoomed by buttons, moved by a swipe |
+| A graph | A tap lights the node it lands on or beside (22 px) and names it at the foot, with Open, Show only this part, and its place in Zotero; a swipe moves the graph, buttons zoom it |
+| A progress page's figures | Their tools stand under them, a comparison shows one item at a time (`../present/README.md`, "On a phone") |
+
+Orca chooses how sharp its picture of the page is, not the page: the page helps with larger words, by
+drawing PDFs and graphs anew when the window's density changes (`watchViewport`), and by repainting
+nothing while nothing moves.
+
 ## Keys
 
 `?` (or the settings' Keys row) lists them.
@@ -868,6 +944,7 @@ browser (`hub-ui-design`) is not read and changes nothing.
 | `i` | a PDF compared, reviewed on its own (a pdf item) | Open or close the list of the PDF's changes ("PDF comparison"), as its button **Every change** does. Beside a LaTeX source there is no list and `i` does nothing |
 | `+` (`=`) / `-` | a PDF (a pdf item, a LaTeX source's PDF), a picture | Zoom in / out by the viewer's steps |
 | `0` / `1` | the same | Fit the width (a picture: the pane) / 100%, the PDF's or the picture's own size |
+| `l` | a LaTeX source | Both columns, the source alone, the PDF alone, in turn; kept in this browser, and said in a notice |
 | `u` | everywhere | Up one level: a file to its worktree's page (a merged file to its project), a worktree or a folder's pictures to its project; a question to the inbox when master came from there, else to its project; a file of the vault to the vault; a project, Projects or the vault to the inbox; on the inbox: "The inbox is the top of the page." |
 | `?` | everywhere | The list of keys; Esc or a click outside closes it |
 | `Esc` | everywhere | Closes the list or the settings; the comment being written and the drawing of a region close by their own Esc |
@@ -1040,7 +1117,7 @@ written (`test/unit/markdown.test.ts`, `math.test.ts`, `turns.test.ts`,
 |---|---|
 | `src/main.tsx` | The entry: the frame guard, the theme, the store, the shell. It exports the store, so a browser test reaches the page's one store by importing the script's own address again; nothing of the page imports it and no global names it |
 | `src/names.ts` | An item's name, `<worktree>:<path from the worktree's top>`: its worktree, its path from the `openspec` folder (what `tree` and `doc` take), the short name the page shows, the key of a tree, the name of a file beside another |
-| `src/route.ts` | The places after `#`: `#/inbox`, `#/projects`, `#/p/<id>`, `#/p/<id>/w/<worktree>`, `#/p/<id>/i/<name>`, `#/p/<id>/g/<worktree>:<folder>`, `#/q/<id>`, `#/vault`, `#/vault/<path>`, `#/progress`, `#/progress/<project>/<page>`, `#/read/<entry>[/<rest>][?<query>]`; an address that does not read is the inbox |
+| `src/route.ts` | The places after `#`: `#/inbox`, `#/projects`, `#/p/<id>`, `#/p/<id>/w/<worktree>`, `#/p/<id>/i/<name>` (with `/L<first>-<last>`: opened at those lines), `#/p/<id>/g/<worktree>:<folder>`, `#/q/<id>`, `#/vault`, `#/vault/<path>`, `#/progress`, `#/progress/<project>/<page>`, `#/read/<entry>[/<rest>][?<query>]`; an address that does not read is the inbox |
 | `src/tune.ts`, `src/ui/tune.tsx` | The layout's numbers tried live: the table's width and fit kept in this browser (`hub-ui-layout`), set on the root over `styles/layout.css`; the gear's Layout part |
 | `src/prefs.ts` | What this browser keeps of master's settings (`hub-ui`): the theme, Notify, the changes shown or hidden, the rows and folders of the trees master unfolded |
 | `src/types.ts` | The hub's answers, the stream's events, and the anchor shapes |
@@ -1053,6 +1130,7 @@ written (`test/unit/markdown.test.ts`, `math.test.ts`, `turns.test.ts`,
 | `src/tree.ts` | One `openspec` folder as a tree: built from `tree` and the worktree's items, its order, the marks (a deletion that waits), a file's type, what waits in a folder, the folders that are pages, the files Approve all takes, the key a fold is kept under, which folders stand unfolded on the way to the place shown (`wayTo`) |
 | `src/inbox.ts` | The rows of the inbox and of a project, and the inbox's sections; code per worktree and the link that opens VS Code; an agent type's name; a "things done" in words; what came to wait since the last read, for this browser's Notify |
 | `src/problems.ts` | A project's problems: its questions not answered, in the inbox's order, for the project or one worktree; the chip's words |
+| `src/paper.ts`, `src/ui/paper.tsx`, `src/columns.ts` | A paper: its rows on the project's page and the worktree's, its build's words, the merged paper nobody holds; a LaTeX source's columns, kept in this browser |
 | `src/facts.ts` | What an item says: who marked it, changed since a decision, a deletion, evidence, a check or none on a gated document, approved without a check |
 | `src/build.ts` | What the review says of a LaTeX document's build: the line for one that waits or is being built, the failure with its error lines, nothing for a built one |
 | `src/compare.ts`, `src/commented.ts` | What a file is compared with (approved, the text at the Send of comments, the merge base, new); that text, kept in IndexedDB |
@@ -1061,7 +1139,8 @@ written (`test/unit/markdown.test.ts`, `math.test.ts`, `turns.test.ts`,
 | `src/away.ts` | The away switch and Notify's state in words: the hub's answer read defensively, the words beside the switch, the panel's sentences, a message that did not leave or may not have arrived as a row |
 | `src/keys.ts`, `src/keyreg.ts`, `src/keys-decide.ts`, `src/keys-pdf.ts` | A press as its key (Caps Lock, an input method), the guards (`gate`), the list of keys, the order `j k [ ]` walk, the words a key says when it cannot act; who a press reaches; `a`, `r`, `s` (`a` takes no picture master could not see); `i` |
 | `src/side.ts` | The side menu's width: by its rows, by hand, and what gives way to the reading column |
-| `src/layout.ts`, `src/paths.ts`, `src/tabs-guard.ts`, `src/parts.ts` | The widths of the drawers and the growth of a wide window; short paths; the guard against too many tabs; a part loaded on first use that is gone after a new build |
+| `src/phone-tap.ts`, `src/ui/phone.tsx`, `src/ui/phone-review.tsx`, `src/styles/phone.css` | A phone's window (above, "On a phone"): what a tap takes, the head of a view that fills the window, the foot of a review and the file's own view, and every rule of its look |
+| `src/layout.ts`, `src/paths.ts`, `src/tabs-guard.ts`, `src/parts.ts` | The widths of the drawers, what counts as a phone's window, and the growth of a wide one; short paths; the guard against too many tabs; a part loaded on first use that is gone after a new build |
 | `src/markdown.ts`, `src/sanitize.ts`, `src/text.ts` | A doc's text as safe markup; the allow-list; words cut short, sizes, and the direction controls |
 | `src/math.ts`, `src/math-guard.ts`, `src/diagram.ts`, `src/diagram-map.ts`, `src/diagram-svg.ts`, `src/pele.ts` | Formulas by KaTeX within their bounds; mermaid diagrams by pele (loaded on first use), their SVG's allow-list, and where the parts of a drawing stand in its source (a comment on a part, its mark, what changed). pele is the git submodule `.dev/vendor/pele`, built by `.dev/vendor/pele.sh`; `package.json` names it as `file:../vendor/pele` |
 | `src/present.ts`, `src/progress.ts` | A progress page's component calls drawn by the component library's part (loaded on first use; `.dev/present/part.sh` builds it and the page's build copies it into `chunks/`), the files they name, the source switch among a figure's tools, Disable all; the merged progress pages by project and date |
@@ -1072,9 +1151,10 @@ written (`test/unit/markdown.test.ts`, `math.test.ts`, `turns.test.ts`,
 | `src/ui/` | The views: `app` (the shell, the side menu, the settings), `away`, `keys` (the page's one keydown listener and the list of keys), `tree` (a project's branch of the side menu: its worktrees, its merged docs, a tree with its marks, the code review's row, Approve all, the legend), `inbox`, `notice` (a "things done" with I know), `projects` (the list with Forget, one project's page with its worktrees and races), `worktree` (a worktree's page), `vault`, `progress` (the merged progress pages and one of them, read only), `priority`, `question`, `review`, `review-head`, `review-decide`, `selmenu`, `comments`, `send`, `writing` (Your words on …), `notices` (New question in …), `mathtext`, `stage`, `lightbox`, `grid`, `problems`, `parts`, `icons` |
 | `src/ui/viewers/` | `index` (which viewer draws a file), `doc` (markdown drawn), `source` (a text with line numbers), `pdf`, `pdfcompare`, `outer`, `picture`, `other` (a file the page does not draw) |
 | `src/styles/` | `layout.css` (the layout's numbers to tune, in one block), `app.css` (the look, its colours, the frame, the review; it imports the rest), `tree.css`, `worktrees.css` (a project's page, the worktrees' cards and races, a worktree's page, the vault), `inbox.css`, `away.css`, `shell.css`, `send.css`, `comments.css`, `guards.css`, `doc.css`, `pdf.css`, `facts.css`, `pictures.css`, `problems.css` |
-| `src/read/` | The Read views (above, "The Read views"): `entries` (the five entries, the frame, the side menu's part, the inbox's section, the keys' list), `api` (the requests to the papers service and the coordinator's line), `coordinator` and `asked` (who the coordinator is in words; what this tab asked for), `library`, `math`, `learn*`, `graph*` (the graph of the Library and the one of Math and Learn: their data, their layout, their drawing), `console*`, `candidate*`, `work-*` (the Console's and Candidates' lists), `rows`, `needs`, `follow*` (the inbox's rows), `views.css` (their look, put into the page when a view loads) |
+| `src/read/` | The Read views (above, "The Read views"): `entries` (the five entries, the frame, the side menu's part, the inbox's section, the keys' list), `api` (the requests to the papers service and the coordinator's line), `coordinator` and `asked` (who the coordinator is in words; what this tab asked for), `library`, `math`, `learn*`, `graph*` (the graph of the Library and the study graph of Math and Learn, with the wiki: their data, their layout, their drawing), `console*`, `candidate*`, `work-*` (the Console's and Candidates' lists), `rows`, `needs`, `follow*` (the inbox's rows), `views.css` (their look, put into the page when a view loads) |
 | `test/read/` | Their tests: `unit/` (the pure parts), `browser/` (each view, the inbox's rows and one run through the real hub), `stack.ts` (the papers service, the stand-in Zotero and the stand-in hub together), `lesson.ts` (a lesson's files) |
 | `test/hub.ts`, `test/harness.ts` | The stand-in hub; what a browser test stands on (above, "Build and test") |
+| `test/phone.ts` | A phone's window in the tests: Orca's tap, words tapped, and what is too small for a finger. The tests that use it are `test/browser/phone*.test.ts` and `test/read/browser/phone-graph.test.ts` |
 | `test/built.mjs` | Runs a command on a build of its own: builds into a scratch folder, names it in `HUB_UI_DIST`, removes it after |
 | `test/demo.ts`, `test/sample.ts`, `test/fixtures/` | The demo; sample documents, PDFs and pictures the tests write |
 | `test/unit/`, `test/browser/` | The unit tests (pure parts and the store against a stand-in `fetch`) and the browser tests, one file per feature; `test/browser/kept.test.ts` is one walk through the whole page |

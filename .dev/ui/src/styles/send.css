@@ -23,11 +23,8 @@
 }
 @media (max-width:800px){ .held-detail{display:none} .held-chip{padding:2px 5px;gap:3px} }
 @media (max-width:760px){ .topbar:has(.held-chip) .brand{display:none} }
-@media (max-width:660px){ .topbar-right:has(.held-chip) .conn{font-size:0;gap:0;padding:0 8px} }
-@media (max-width:420px){ .topbar:has(.held-chip){gap:4px;padding-inline:6px} }
 @media (max-width:80em){ .send-count .more{display:none} }
 @media (max-width:56.25em){ .send-count .w,.send-detail{display:none} }
-@media (max-width:40em){ .send-count{display:none} .send-btn>span{display:none} .send-btn{padding:0 8px} }
 
 .pill.said{background:color-mix(in srgb,var(--info) 14%,var(--surface));color:var(--ink);white-space:normal}
 .pill.said[data-said="unsent"]{background:color-mix(in srgb,var(--warn) 16%,var(--surface))}

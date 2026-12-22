@@ -9,6 +9,7 @@
 // | a project | `#/p/<id>` |
 // | a worktree of it | `#/p/<id>/w/<worktree>` |
 // | a file: an item in review, or a file of an `openspec` folder read only | `#/p/<id>/i/<name>` |
+// | the same, opened at some of its lines (a source a comment on a paper's PDF was found in) | `#/p/<id>/i/<name>/L<first>-<last>` |
 // | the pictures of one folder as a grid | `#/p/<id>/g/<worktree>:<folder>` |
 // | a question | `#/q/<id>` |
 // | the vault, or one file of it | `#/vault`, `#/vault/<path>` |
@@ -23,7 +24,8 @@ export type Route =
   | { view: 'project'; project: string }
   /** One worktree's own page. */
   | { view: 'worktree'; project: string; worktree: string }
-  | { view: 'item'; project: string; item: string }
+  /** `lines`: a text opened at these lines, shown for a moment. */
+  | { view: 'item'; project: string; item: string; lines?: [number, number] }
   /** The pictures of one folder of an `openspec` folder as a grid: `worktree` is '' for the merged docs, `folder` ''
    *  for the folder's top. */
   | { view: 'grid'; project: string; worktree: string; folder: string }
@@ -45,7 +47,7 @@ export function formatRoute(r: Route): string {
     case 'project': return `#/p/${enc(r.project)}`;
     case 'worktree': return `#/p/${enc(r.project)}/w/${enc(r.worktree)}`;
     // the name is one encoded part: it holds `/` and `:`
-    case 'item': return `#/p/${enc(r.project)}/i/${enc(r.item)}`;
+    case 'item': return `#/p/${enc(r.project)}/i/${enc(r.item)}${r.lines ? `/L${r.lines[0]}-${r.lines[1]}` : ''}`;
     case 'grid': return `#/p/${enc(r.project)}/g/${enc(`${r.worktree}:${r.folder}`)}`;
     case 'question': return `#/q/${r.id}`;
     case 'vault': return r.path ? `#/vault/${enc(r.path)}` : '#/vault';
@@ -73,6 +75,10 @@ export function parseRoute(hash: string): Route {
   if (head === 'p' && a) {
     if (mark === undefined) return { view: 'project', project: a };
     if (mark === 'i' && b && !rest.length) return { view: 'item', project: a, item: b };
+    if (mark === 'i' && b && rest.length === 1) {
+      const m = /^L([1-9][0-9]{0,6})-([1-9][0-9]{0,6})$/.exec(rest[0]!);
+      if (m && Number(m[2]) >= Number(m[1])) return { view: 'item', project: a, item: b, lines: [Number(m[1]), Number(m[2])] };
+    }
     if (mark === 'w' && b && !rest.length) return { view: 'worktree', project: a, worktree: b };
     if (mark === 'g' && b !== undefined && !rest.length) {
       const at = b.indexOf(':');

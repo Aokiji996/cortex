@@ -10,6 +10,7 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { fileAddress, useHost } from '../../host/context';
 import { FailureCard } from '../FailureCard';
+import { usePhone } from '../phone';
 import { ToolButton } from '../Figure';
 import { shownWhenIdle, type LiveComponent } from '../live';
 import { Still } from '../Still';
@@ -65,6 +66,7 @@ export function useViewer(spec: ViewerSpec): ViewerParts {
   const stage = useRef<HTMLDivElement>(null);
   const session = useRef<{ viewer: Viewer; scene: LoadedScene; start: Viewpoint }>(undefined);
   const [saving, setSaving] = useState(false);
+  const phone = usePhone();
   const load = useRef(spec.load);
   load.current = spec.load;
 
@@ -152,6 +154,12 @@ export function useViewer(spec: ViewerSpec): ViewerParts {
 
   const actions = spec.switch.enabled ? (
     <>
+      {live.state === 'ready' && phone && (
+        <>
+          <ToolButton label="Zoom in" icon="zoomIn" onClick={() => session.current?.viewer.zoom(1.5)} />
+          <ToolButton label="Zoom out" icon="zoomOut" onClick={() => session.current?.viewer.zoom(1 / 1.5)} />
+        </>
+      )}
       {live.state === 'ready' && <ToolButton label="Reset view" icon="reset" onClick={reset} />}
       {live.state === 'ready' && view && host.saveFile && (
         <ToolButton label="Save this view" icon="save" disabled={saving} onClick={() => void save()} />
@@ -196,7 +204,7 @@ export function ViewerContent({ live, switch: sw, src, still, alt, stage }: View
   if (live.failure?.reason === 'no-3d') {
     // A browser whose 3D is switched off (a launcher's graphics flags) still has the
     // picture the build made; the label says why it does not turn.
-    return <Still still={still} alt={alt} reason="no-3d" label="Still picture: this browser cannot draw 3D" />;
+    return <Still still={still} alt={alt} reason="no-3d" label="Still picture: this browser cannot draw 3D" enlargeable />;
   }
   if (live.failure) return <FailureCard reason={live.failure.reason} detail={live.failure.detail} />;
   return <div ref={stage} className={styles.stage} />;
@@ -232,7 +240,7 @@ function DisabledBox({ src, onEnable }: { src: string; onEnable(): void }) {
 }
 
 /** A file's size as its server tells it, without reading the file; undefined when it tells none. */
-async function fileSize(url: string): Promise<number | undefined> {
+export async function fileSize(url: string): Promise<number | undefined> {
   try {
     const response = await fetch(url, { method: 'HEAD' });
     const told = response.headers.get('content-length');
@@ -244,7 +252,7 @@ async function fileSize(url: string): Promise<number | undefined> {
 }
 
 /** A path's last part, without a query or a fragment, as its name. */
-function nameOf(path: string): string {
+export function nameOf(path: string): string {
   const plain = path.split(/[?#]/)[0];
   const name = plain.slice(plain.lastIndexOf('/') + 1);
   try {

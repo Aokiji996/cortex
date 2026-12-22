@@ -109,6 +109,8 @@ export function markOf(item: Item | undefined): { mark: Mark; words: string; wai
   if (item.gone && item.state === 'needs_review') return { mark: 'review', words: 'deleted: waits for you', waits: true, settled: false };
   if (item.state === 'needs_review') return { mark: 'review', words: 'needs review', waits: true, settled: false };
   if (item.state === 'commented') return { mark: 'commented', words: 'commented: waits for the agent', waits: false, settled: false };
+  // a paper's PDF, open for master's comments: it waits for no decision, so it carries no mark
+  if (item.state === 'standing') return { mark: 'none', words: 'open for your comments: it waits for no decision', waits: false, settled: false };
   const moved = !!item.hash && !!item.base && item.hash !== item.base;
   return { mark: 'approved', words: moved ? 'approved; changed since' : 'approved', waits: false, settled: true };
 }

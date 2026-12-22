@@ -36,7 +36,7 @@ func main() {
 
 const usage = `hub serve [--addr 127.0.0.1:46600] [--var <dir>] [--workspace <dir>] [--settings <dir>] [--ui <dir>] [--notify-after 1m]
           [--notify-soon 5s] [--pickup-after 5m] [--missing-grace 10s] [--vault <dir>] [--papers <address>]
-          [--orca <program>] [--latexmk <program>] [--build-settle 2s] [--build-limit 5m]
+          [--orca <program>] [--latexmk <program>] [--synctex <program>] [--build-settle 2s] [--build-limit 5m]
 hub mcp --client cc|cx|ag [--url <hub>] [--var <dir>]
 hub coordinator --project <id> [--terminal <handle> | --none | --show] [--url <hub>] [--var <dir>]
 hub version`
@@ -142,6 +142,7 @@ func serve(args []string, stderr io.Writer) int {
 	papers := fs.String("papers", "", `the papers service's address, to which /v1/papers is passed ("" for none)`)
 	orca := fs.String("orca", sys.Orca(), `Orca's command line, by which a holder is woken ("" for none)`)
 	latexmk := fs.String("latexmk", "latexmk", `the program that builds LaTeX documents, found on PATH ("" for none)`)
+	synctex := fs.String("synctex", "synctex", `the program that reads a build's SyncTeX data, found on PATH ("" for none)`)
 	buildSettle := fs.Duration("build-settle", 2*time.Second, "how long a document's sources must stand unchanged before it is built")
 	buildLimit := fs.Duration("build-limit", 5*time.Minute, "how long one build of a document may take")
 	if !parse(fs, args, stderr) {
@@ -209,8 +210,20 @@ func serve(args []string, stderr io.Writer) int {
 			logf("start: --latexmk %s is no program on PATH: no LaTeX document is built", *latexmk)
 		}
 	}
+	// A comment on a paper's PDF is found in its sources by SyncTeX: where the program is not
+	// found, by the words under it alone.
+	synctexProgram := ""
+	if *synctex != "" && program != "" {
+		if found, err := exec.LookPath(*synctex); err == nil {
+			if synctexProgram, err = filepath.Abs(found); err != nil {
+				synctexProgram = found
+			}
+		} else {
+			logf("start: --synctex %s is no program on PATH: a comment on a paper's PDF is found in its sources by its words alone", *synctex)
+		}
+	}
 	e, err := core.Open(core.Config{Var: *varDir, Workspace: *workspace, Vault: *vault, Notify: notifier, Log: logf, MissingGrace: *grace,
-		PickupAfter: *pickup, Wake: wake, Latexmk: program, BuildSettle: *buildSettle, BuildLimit: *buildLimit})
+		PickupAfter: *pickup, Wake: wake, Latexmk: program, Synctex: synctexProgram, BuildSettle: *buildSettle, BuildLimit: *buildLimit})
 	if err != nil {
 		logf("start: %v", err)
 		return 1

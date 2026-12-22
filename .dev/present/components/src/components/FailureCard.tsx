@@ -13,7 +13,8 @@ export type FailureReason =
   | 'unreadable'
   | 'no-3d'
   | 'format'
-  | 'items';
+  | 'items'
+  | 'stopped';
 
 /**
  * Returns the card's text for a reason, in plain words.
@@ -26,6 +27,7 @@ export type FailureReason =
  *   no-3d       This browser cannot draw 3D.
  *   format      This video's format does not play in the browser: <detail>
  *   items       <detail> (a comparison whose items do not fit its mode)
+ *   stopped     This figure stopped: <detail> (an error while it was drawn: Stopped.tsx)
  *
  * @param reason - Why.
  * @param detail - The file or the specifics, appended as shown above.
@@ -47,10 +49,11 @@ const TEXTS: Record<FailureReason, string> = {
   'no-3d': 'This browser cannot draw 3D.',
   format: "This video's format does not play in the browser",
   items: "This comparison's items do not fit its mode.",
+  stopped: 'This figure stopped',
 };
 
 /** The reasons whose card names the file or the specifics after a colon. */
-const NAMES_DETAIL: ReadonlySet<FailureReason> = new Set(['not-found', 'too-large', 'unreadable', 'format']);
+const NAMES_DETAIL: ReadonlySet<FailureReason> = new Set(['not-found', 'too-large', 'unreadable', 'format', 'stopped']);
 
 /** Props of FailureCard. */
 export interface FailureCardProps {

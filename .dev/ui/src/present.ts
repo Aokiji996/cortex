@@ -7,9 +7,11 @@
 //
 // What master reads of a call is its drawing and its caption. The caption is the call's own words (markdown.ts): it is
 // selected and commented on like any sentence, and a changed caption is marked in it; the library draws none here.
-// The rest of the source is hidden until there is a reason to show it (doc.css): the call changed in something other
-// than its caption, the component could not be drawn, a comment stands on the source, or master pressed the source
-// switch, a small button the component's figure shows among its own tools, in its top right corner. Browser only.
+// The rest of the source is hidden until there is a reason to show it (doc.css): the component could not be drawn, a
+// comment stands on the source, or master pressed the source switch, a small button the component's figure shows among
+// its own tools, in its top right corner. A call that is new, changed or removed since master was shown it is no such
+// reason: it is drawn (a removed one as it was), with one word above it, "New", "Changed" or "Removed", in the diff's
+// colours and gone with the changes hidden; its switch shows its source, with what changed marked in it. Browser only.
 import { mediaPath, type DocContext } from './markdown.ts';
 import { lostPart } from './parts.ts';
 import { skipped } from './passage.ts';
@@ -24,6 +26,8 @@ interface Part {
   disableAllViewers(): void;
   enabledViewers(): number;
   onViewersChange(listener: () => void): () => void;
+  /** Absent from a part built before it (a tab that loaded an older part). */
+  enlargePicture?(picture: { src: string; alt: string; label: string; theme: Theme; opener: HTMLElement }): () => void;
 }
 
 let part: Promise<Part> | null = null, loaded: Part | null = null;
@@ -48,6 +52,26 @@ const themeNow = (): Theme => (document.body.dataset.theme === 'dark' ? 'dark' :
 export function callFile(ctx: DocContext, written: string): string {
   const media = ctx.present ? mediaPath(written) : null;
   return media !== null ? ctx.present!.mediaUrl(media) : ctx.assetUrl(written);
+}
+
+let closePicture: (() => void) | null = null;
+
+/** Opens a progress page's picture enlarged in the component library's own view (the part's `enlargePicture`), the same
+ *  view an exported page opens a picture in: as large as the window allows, zoomed at the pointer by the wheel, moved by a
+ *  drag, its pixels sharp past 1:1 and the pixel under the pointer named. The label is the picture's caption (the doc's
+ *  own `.doc-caption` beside it), else its words. Answers false when the part cannot be had or has no such view (a part
+ *  built before it): the caller then opens its own lightbox. */
+export async function enlargeInPart(img: HTMLImageElement): Promise<boolean> {
+  let p: Part;
+  try { p = await loadPart(); } catch { return false; }
+  if (!p.enlargePicture || !img.isConnected) return !!p.enlargePicture;
+  const caption = img.closest('.doc-fig')?.querySelector('.doc-caption')?.textContent?.trim();
+  closePicture?.();
+  const close = p.enlargePicture({ src: img.currentSrc || img.src, alt: img.alt, label: caption || img.alt || 'The picture', theme: themeNow(), opener: img });
+  const away = () => { window.removeEventListener('hashchange', away); close(); };
+  window.addEventListener('hashchange', away);              // master went elsewhere (Back, a link): the picture goes too
+  closePicture = away;
+  return true;
 }
 
 /** Disables every 3D viewer enabled on the page: each frees its 3D surface, its workers and its scene. */
@@ -98,12 +122,12 @@ export function drawCalls(root: HTMLElement, ctx: DocContext, onEnabled?: (n: nu
   let closed = false, mounted: Mounted | null = null, unheard: (() => void) | null = null;
   const calls = blocks.map((block) => {
     const pre = block.querySelector<HTMLElement>(':scope > pre')!, stage = document.createElement('div');
-    // a call removed since the approval is drawn as it was, struck with its source: nothing of it is switched
+    // a call removed since the approval is drawn as it was, from its source as it was (all of it struck)
     const gone = block.classList.contains('df-x');
     stage.className = 'doc-call-view';
     stage.dataset.nodiff = '';
     block.prepend(stage);
-    return { block, stage, name: block.dataset.call ?? '', source: gone ? pre.textContent ?? '' : sourceOf(pre), line: Number(/^(\d+)-/.exec(pre.dataset.l ?? '')?.[1] ?? 0), ...(gone ? {} : { tools: toolsOf(block) }) };
+    return { block, stage, name: block.dataset.call ?? '', source: gone ? pre.textContent ?? '' : sourceOf(pre), line: Number(/^(\d+)-/.exec(pre.dataset.l ?? '')?.[1] ?? 0), tools: toolsOf(block) };
   });
   const seen = new MutationObserver(() => mounted?.setTheme(themeNow()));
   seen.observe(document.body, { attributes: true, attributeFilter: ['data-theme'] });

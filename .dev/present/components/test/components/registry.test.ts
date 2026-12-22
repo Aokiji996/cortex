@@ -21,7 +21,7 @@ const TABLE: Record<string, { form: 'leaf' | 'container'; component: string; sti
   video: { form: 'leaf', component: 'Video', still: true, attrs: [['src', P, true, undefined], ['start', N, false, '0'], ['autoplay', B, false, 'false'], ['loop', B, false, 'false'], ['caption', S, false, undefined]] },
   compare: {
     form: 'container', component: 'Compare', still: true,
-    attrs: [['mode', { oneOf: ['slider', 'wipe', 'side', 'grid'] }, false, undefined], ['position', N, false, '50'], ['start', N, false, '0'], ['sync', B, false, 'true'], ['caption', S, false, undefined]],
+    attrs: [['mode', { oneOf: ['slider', 'wipe', 'side', 'grid'] }, false, undefined], ['position', N, false, '50'], ['start', N, false, '0'], ['sync', B, false, 'true'], ['link', B, false, 'true'], ['columns', N, false, undefined], ['height', N, false, undefined], ['caption', S, false, undefined]],
   },
 };
 

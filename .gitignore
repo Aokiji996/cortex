@@ -11,6 +11,8 @@
 # Not synced: running logs, browser logs, checkpoints
 /.logs/
 /.playwright-mcp/
+# What the MCP server paper-search downloads, unless a session names another folder
+/downloads/
 /.ckpts/
 # Tokens and API keys of this machine; never synced
 /.settings/

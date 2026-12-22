@@ -10,6 +10,7 @@
 // | never approved, otherwise | the baseline (`file?base=1` answering `X-Hub-Base: baseline`); 404: a new file, shown whole |
 // | never approved, and the hub says it is not in the baseline (`baseline: false`) | nothing: a new file, shown whole, with no request |
 // | evidence | nothing: read, never decided on, shown whole |
+// | a paper's PDF open for comments (`standing`), with a PDF kept at the Send of comments on it, and another hash now | that PDF: "since your comments" (store-open.ts, `pdfBaseOf`) |
 import { commentedOf } from './commented.ts';
 import type { Item } from './types.ts';
 

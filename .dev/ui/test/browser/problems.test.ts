@@ -277,18 +277,26 @@ test('short of room in a head the crumb wraps: the project, the worktree, the fo
   assert.deepEqual({ word: wide.word, number: wide.number, folder: wide.folder, project: wide.project, worktree: wide.worktree, name: wide.name, scrolls: wide.scrolls, lastButtonIn: wide.lastButtonIn, backBeside: wide.backBeside }, all, 'with room, all of it');
   assert.equal(wide.lines, 1, 'on one line');
   assert.equal(wide.backAt, wide.firstLine, 'Back in the middle of the crumb\'s line');
-  // the window narrows: at every width all of it is whole, and the crumb takes more lines
-  let got = wide, most = 1;
-  for (const width of [1400, 1250, 1150, 1000, 860, 700, 520, 390]) {
+  // the window narrows: at every width all of it is whole
+  let got = wide;
+  for (const width of [1400, 1250, 1150, 1000, 860, 700]) {
     await page.setViewportSize({ width, height: 700 });
     await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(null)))));
     got = await seen();
-    most = Math.max(most, got.lines);
     assert.deepEqual({ word: got.word, number: got.number, folder: got.folder, project: got.project, worktree: got.worktree, name: got.name, scrolls: got.scrolls, lastButtonIn: got.lastButtonIn, backBeside: width > 820 ? got.backBeside : true },
       all, `at ${width} px`);
     if (width > 820) assert.equal(got.backAt, got.firstLine, `at ${width} px Back stands on the crumb's first line`);
   }
-  assert.ok(most > 1, 'short of room the crumb took more than one line');
+  // a phone's window: the head is the file's name, and the file's own view says all of it, whole
+  await page.setViewportSize({ width: 390, height: 700 });
+  await page.locator('.titlerow .ph-name').click();
+  const own = await page.locator('.ph-file .crumb').evaluate((el) => {
+    const box = el.getBoundingClientRect(), all = [...el.querySelectorAll<HTMLElement>('.crumb-link, .crumb-dir, .crumb-name, .problem')];
+    return { n: all.length, wraps: box.height > 2 * parseFloat(getComputedStyle(el).lineHeight), whole: all.every((x) => [...x.getClientRects()].every((b) => b.left >= box.left - 0.5 && b.right <= box.right + 0.5) && getComputedStyle(x).textOverflow !== 'ellipsis') };
+  });
+  assert.deepEqual(own, { n: 5, wraps: true, whole: true });
+  await page.setViewportSize({ width: 700, height: 700 });
+  await page.locator('.titlerow .problem').waitFor();
   assert.deepEqual(await form(page, HEAD), { is: 'words', n: 1, pills: 1 });
   assert.equal(got.title, said(1));
   assert.equal(await page.locator(HEAD).getAttribute('aria-label'), said(1), 'what it says is still told');

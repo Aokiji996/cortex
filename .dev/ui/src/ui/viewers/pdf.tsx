@@ -40,7 +40,9 @@ import { followRegion, rememberRegion } from '../../pdfplaces.ts';
 import { usePdfPanelKey } from '../../keys-pdf.ts';
 import { size } from '../../text.ts';
 import type { PdfBase, Region } from '../../types.ts';
+import { watchViewport } from '../../layout.ts';
 import { Icon } from '../icons.tsx';
+import { usePhone } from '../phone.tsx';
 import type { SourcePlace } from './source.tsx';
 import { opened, pageText, pdfjs, pdfWhy, readPages, useComparison, wrap, type Content, type Lib, type PageText } from './pdfcompare.ts';
 
@@ -82,10 +84,30 @@ export function selectionRegion(range: Range): Region | null {
   if (!rects.length) return null;
   const left = Math.max(box.left, Math.min(...rects.map((r) => r.left))), top = Math.max(box.top, Math.min(...rects.map((r) => r.top)));
   const right = Math.min(box.right, Math.max(...rects.map((r) => r.right))), bottom = Math.min(box.bottom, Math.max(...rects.map((r) => r.bottom)));
-  const quote = range.toString().replace(/\s+/g, ' ').trim().slice(0, QUOTE_MAX);
+  const said = range.cloneContents();
+  for (const end of said.querySelectorAll('br')) end.replaceWith(' ');      // a line's end in the text layer, which a range's own words leave out
+  const quote = (said.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, QUOTE_MAX);
   if (!quote) return null;
   const x = r4((left - box.left) / box.width), y = r4((top - box.top) / box.height);
-  return { page: Number(sheet.dataset.at) + 1, rect: [x, y, r4(Math.min((right - left) / box.width, 1 - x)), r4(Math.min((bottom - top) / box.height, 1 - y))], quote };
+  const r: Region = { page: Number(sheet.dataset.at) + 1, rect: [x, y, r4(Math.min((right - left) / box.width, 1 - x)), r4(Math.min((bottom - top) / box.height, 1 - y))], quote };
+  const lines = linesOf(rects, box);
+  if (lines.length) r.bands = lines;
+  return r;
+}
+
+/** The lines a selection covers on a page, each as one box (fractions of the page), at most 24: its words are
+ *  underlined there, as a passage of a text is. Boxes whose middles stand within half a line of each other are one line. */
+function linesOf(rects: DOMRect[], box: DOMRect): Region['rect'][] {
+  const lines: { top: number; bottom: number; left: number; right: number }[] = [];
+  for (const r of [...rects].sort((a, b) => a.top - b.top || a.left - b.left)) {
+    const mid = (r.top + r.bottom) / 2, at = lines.find((l) => Math.abs((l.top + l.bottom) / 2 - mid) < Math.max(2, (l.bottom - l.top) / 2));
+    if (at) { at.top = Math.min(at.top, r.top); at.bottom = Math.max(at.bottom, r.bottom); at.left = Math.min(at.left, r.left); at.right = Math.max(at.right, r.right); }
+    else lines.push({ top: r.top, bottom: r.bottom, left: r.left, right: r.right });
+  }
+  return lines.slice(0, 24).map((l) => {
+    const x = r4((Math.max(box.left, l.left) - box.left) / box.width), y = r4((Math.max(box.top, l.top) - box.top) / box.height);
+    return [x, y, r4(Math.min((Math.min(box.right, l.right) - Math.max(box.left, l.left)) / box.width, 1 - x)), r4(Math.min((Math.min(box.bottom, l.bottom) - Math.max(box.top, l.top)) / box.height, 1 - y))];
+  });
 }
 
 /** One drawn page's text items, to mark its new words: pdf.js's spans and the text each holds. */
@@ -211,9 +233,29 @@ class Sheets {
 const CSS_PX = 96 / 72;
 const ZOOMS = [0.5, 0.67, 0.8, 1, 1.25, 1.5, 2, 2.5, 3, 4];
 
-/** A region on the PDF to draw: that of a comment master has not sent (`d:<id>`), or of the one being written (`d:`).
- *  A comment master sent is not drawn. */
-export interface RegionMark { id: string; anchor: Region; words: string; kind?: 'explain' | 'approve' }
+/** A region on the PDF to draw: that of a comment master has not sent (`d:<id>`), or of the one being written (`d:`);
+ *  on a paper's PDF open for comments, also that of a comment master sent (`c:<id>`, `sent`), until the writer deals
+ *  with it. A region made by selecting words (`bands`) underlines them; a drawn one is a box. */
+export interface RegionMark { id: string; anchor: Region; words: string; kind?: 'explain' | 'approve'; sent?: boolean }
+
+/** Where a PDF's text begins and ends across its pages, as fractions of a page's width: what a phone's window is fitted to,
+ *  its margins left to a sideways scroll. What stands apart from the text (a page's number, a stamp up the margin) does not
+ *  count. Null when the pages hold too little text to say. */
+async function textAcross(pages: Sheets, sizes: [number, number][]): Promise<[number, number] | null> {
+  const at: { l: number; r: number; n: number }[] = [];
+  for (let p = 0; p < Math.min(sizes.length, 6); p++) for (const x of (await pages.content(p)).items as { str?: string; width?: number; transform?: number[] }[]) {
+    if (!x.str?.trim() || !x.transform || !x.width || Math.abs(x.transform[1] ?? 0) > 0.01) continue;
+    at.push({ l: x.transform[4]! / sizes[p]![0], r: (x.transform[4]! + x.width) / sizes[p]![0], n: x.str.length });
+  }
+  const all = at.reduce((n, x) => n + x.n, 0);
+  if (all < 40) return null;
+  const edge = (by: (x: { l: number; r: number }) => number, dir: 1 | -1) => {      // past the 1% of the letters that stand furthest out
+    let n = 0;
+    for (const x of [...at].sort((a, b) => dir * (by(a) - by(b)))) { n += x.n; if (n > all * 0.01) return by(x); }
+    return dir > 0 ? 0 : 1;
+  };
+  return [Math.max(0, edge((x) => x.l, 1)), Math.min(1, edge((x) => x.r, -1))];
+}
 
 /** Where master stands in the pages: the page at the top of the view, and how far down it, as a fraction. */
 interface Spot { page: number; frac: number }
@@ -246,8 +288,11 @@ const SETTLE_MS = 150;
 /** A page of the PDF as it is drawn among the comparison's: its tag, and what the version approved held there. */
 type Order = { page: number } | { gone: number };
 
-export function PdfView({ bytes, hash, name, regions, onRegion, note, base, diff = true, steps = false, follow, onChanges, href, onShowDiff, onSay }: {
+export function PdfView({ bytes, hash, name, regions, onRegion, note, base, diff = true, steps = false, follow, onChanges, href, onShowDiff, onSay, most }: {
   bytes: ArrayBuffer; name: string; regions: RegionMark[];
+  /** The largest scale Fit gives, in CSS pixels per point: a PDF shown alone across a wide window stays at a size
+   *  that reads, centred, and is not blown up to the window's width. Left out: Fit fills the width. */
+  most?: number;
   /** The hub's address of the PDF, for a new tab. */
   href?: string;
   /** Shows the changes when they are hidden: a link of the comparison's panel goes to a change. */
@@ -330,7 +375,8 @@ export function PdfView({ bytes, hash, name, regions, onRegion, note, base, diff
   const nowText = useMemo(() => (pages && doc && pages.length === doc.sizes.length ? textOf(pages.map((p) => p.items)) : null), [pages, doc]);
   const cmp = useComparison(doc?.m ?? null, nowText ? doc!.pdf : null, nowText, hash, base, () => sheets.current?.nearPages() ?? new Set());
   // what the PDF is compared with: what master approved, or for an item never approved the PDF at the merge base
-  const was = base && 'from' in base && base.from === 'baseline' ? 'the PDF at the merge base' : 'the version you approved';
+  const was = base && 'from' in base && base.from === 'baseline' ? 'the PDF at the merge base'
+    : base && 'from' in base && base.from === 'commented' ? 'the PDF you commented on' : 'the version you approved';
   const noBaseline = !!base && 'none' in base && base.none === 'baseline';
   const words = cmp.words;
   const stepsNow: Step[] = useMemo(() => (words ? withBands(words.steps, cmp.bands) : []), [words, cmp.bands]);
@@ -395,9 +441,11 @@ export function PdfView({ bytes, hash, name, regions, onRegion, note, base, diff
     if (spot && root) goTo(root, spot);
   }, [flow]);
 
+  const phone = usePhone(), corner = useRef<{ page: number; at: { fx: number; fy: number } } | null>(null);      // a phone's window: the first corner tapped
   const cancelDrawing = () => {
     const g = grab.current;
     grab.current = null;
+    corner.current = null;
     if (g?.el.hasPointerCapture(g.id)) g.el.releasePointerCapture(g.id);
     setDrawing(null); setMarking(false);
   };
@@ -417,6 +465,11 @@ export function PdfView({ bytes, hash, name, regions, onRegion, note, base, diff
     if (!g || e.pointerId !== g.id) return;
     const rect = rectFrom(g.from, pointOn(g.el, e), g.el.clientWidth, g.el.clientHeight);
     if (!done) { setDrawing({ page: g.page, rect }); return; }
+    if (phone && isPoint(rect) && !corner.current) {     // two taps draw a box, one on each corner; twice on one spot is a point
+      grab.current = null;
+      corner.current = { page: g.page, at: g.from };
+      return;
+    }
     const layer = sheets.current?.layer(g.page), quote = layer ? wordsIn(layer, g.el, rect) : '';
     cancelDrawing();
     const r: Region = { page: g.page + 1, rect, ...(quote ? { quote } : {}) };
@@ -433,8 +486,23 @@ export function PdfView({ bytes, hash, name, regions, onRegion, note, base, diff
     return () => seen.disconnect();
   }, [doc]);
   const widest = doc ? Math.max(...doc.sizes.map(([w]) => w)) : 612;
-  const fit = width > 0 ? Math.max(0.2, (width - 24) / widest) : 1, scale = zoom === 'fit' ? fit : zoom;
+  // a phone's window is fitted to the text, at most half as large again as the page would be
+  const [across, setAcross] = useState<[number, number] | null>(null);
+  useEffect(() => {
+    if (!phone || !doc || !sheets.current) return;
+    let live = true;
+    void textAcross(sheets.current, doc.sizes).then((x) => { if (live) setAcross(x); }, () => undefined);
+    return () => { live = false; };
+  }, [phone, doc]);
+  const by = phone && across ? Math.min(1.5, 1 / Math.min(1, across[1] - across[0] + 0.05)) : 1;
+  const fit = width > 0 ? Math.min(most ?? Infinity, Math.max(0.2, (width - (phone ? 0 : 24)) / widest * by)) : 1, scale = zoom === 'fit' ? fit : zoom;
+  const scaleNow = useRef(scale);
+  scaleNow.current = scale;
   useLayoutEffect(() => { sheets.current?.zoom(scale); }, [scale, doc]);
+  useEffect(() => watchViewport(() => sheets.current?.zoom(scaleNow.current)), []);      // another density alone: the pages are drawn anew in it
+  useLayoutEffect(() => {                                // fitted to the text, it begins at the text
+    if (zoom === 'fit' && by > 1 && pagesEl.current) pagesEl.current.scrollLeft = (across![0] - 0.025) * widest * scale;
+  }, [scale, by, doc]);
   useLayoutEffect(() => {                                // master's place in the PDF that was shown before this one
     const spot = keep.current, root = pagesEl.current;
     keep.current = null;
@@ -599,10 +667,13 @@ export function PdfView({ bytes, hash, name, regions, onRegion, note, base, diff
   const noPlace = whole && span === null ? `The place of this section was not found in ${name}: it is shown from its top.` : '';
   const pct = Math.round((scale / CSS_PX) * 100);
   // each region on its page, or where its words stand now when the PDF was built again and they moved
-  const byPage = new Map<number, { r: RegionMark; rect: Rect; moved: boolean }[]>();
+  const byPage = new Map<number, { r: RegionMark; rect: Rect; moved: boolean; bands: Rect[] }[]>();
   for (const r of regions) {
     const moved = followRegion(r.anchor, allWords), page = moved ? moved.page : r.anchor.page - 1;
-    byPage.set(page, [...(byPage.get(page) ?? []), { r, rect: moved ? moved.rect : r.anchor.rect, moved: !!moved }]);
+    // the words' lines move with the region's box
+    const dy = moved ? moved.rect[1] - r.anchor.rect[1] : 0;
+    const bands = (r.anchor.bands ?? []).map(([x, y, w, h]) => [x, r4(y + dy), w, h] as Rect);
+    byPage.set(page, [...(byPage.get(page) ?? []), { r, rect: moved ? moved.rect : r.anchor.rect, moved: !!moved, bands }]);
   }
   const togglePanel = () => setPanel((x) => !x);
   usePdfPanelKey(() => {
@@ -632,8 +703,9 @@ export function PdfView({ bytes, hash, name, regions, onRegion, note, base, diff
 
   return <div class="pdf-wrap" data-pages={n} data-scale={scale.toFixed(4)} data-diff={diff ? 'on' : 'off'} data-cmp={cmp.status}
     data-section={span ? `${from + 1}-${to + 1}` : span === null ? 'none' : undefined}
-    data-ms={cmp.status === 'done' ? Math.round(cmp.ms) : undefined} ref={wrapEl}>
+    data-ms={cmp.status === 'done' ? Math.round(cmp.ms) : undefined} data-marking={marking ? '' : undefined} ref={wrapEl}>
     <div class="pdf-bar">
+      {phone && marking && <span class="ph-says" role="status">{drawing ? 'Now tap the opposite corner' : 'Tap one corner of the place, then the opposite one'}</span>}
       <Icon n="pdf" /><span class="pdf-name">{name}</span><span class="cap muted pdf-size">{size(bytes.byteLength)}</span>
       <span class="spacer" />
       {doc && <span class="cap pdf-where" aria-live="polite">Page {at} of {n}</span>}
@@ -646,9 +718,9 @@ export function PdfView({ bytes, hash, name, regions, onRegion, note, base, diff
       {href && <a class="btn btn-ghost btn-sm pdf-open" href={href} target="_blank" rel="noopener noreferrer" title="Open the PDF in a new tab of the browser"><Icon n="external" />Open in a new tab</a>}
       {/* a PDF reviewed on its own: the one way to its list of changes; beside a LaTeX source there is none */}
       {differs && words && !follow && <button type="button" class="btn btn-ghost btn-sm pdf-more" aria-expanded={panel} aria-controls="pdfPanel" title="The PDF's changes, page by page  (i)"
-        onClick={togglePanel}><Icon n="list" />{panel ? 'Close the list' : 'Every change'}<kbd>i</kbd></button>}
+        onClick={togglePanel}><Icon n="list" /><span class="mark-words">{panel ? 'Close the list' : 'Every change'}</span><kbd>i</kbd></button>}
       {doc && onRegion && <button type="button" class="btn btn-ghost btn-sm pdf-mark" aria-pressed={marking} title="Draw a box on a page, or click a point; Escape leaves"
-        onClick={() => { if (marking) cancelDrawing(); else { getSelection()?.removeAllRanges(); setMarking(true); } }}><Icon n="region" />Comment on a region</button>}
+        onClick={() => { if (marking) cancelDrawing(); else { getSelection()?.removeAllRanges(); setMarking(true); } }}><Icon n={phone && marking ? 'x' : 'region'} /><span class="mark-words">{phone && marking ? 'Stop' : 'Comment on a region'}</span></button>}
     </div>
     {/* the lines come and go while the pages stay: each has its key, so the pages are never built anew when a line leaves */}
     {line && !failed && <div class="pdf-line-row" key="line"><p class="cap pdf-line" role="status">{line}</p></div>}
@@ -688,7 +760,8 @@ export function PdfView({ bytes, hash, name, regions, onRegion, note, base, diff
               e.preventDefault();
               const el = e.currentTarget;
               el.setPointerCapture(e.pointerId);
-              grab.current = { id: e.pointerId, page: p, el, from: pointOn(el, e) };
+              grab.current = { id: e.pointerId, page: p, el, from: corner.current?.page === p ? corner.current.at : pointOn(el, e) };
+              if (corner.current?.page !== p) corner.current = null;
               drag(e);
             } : undefined}
             onPointerMove={marking ? (e) => drag(e) : undefined}
@@ -698,14 +771,20 @@ export function PdfView({ bytes, hash, name, regions, onRegion, note, base, diff
             {bands.map((b) => <div key={`${b.x},${b.y},${b.w},${b.h}`} class="pdf-band" data-stop={mine ? '' : undefined} style={bandStyle(b)} />)}
             {here?.page === p && <span class="pdf-here" style={`top:${here.top * 100}%;height:${Math.max(0.01, here.bottom - here.top) * 100}%`} />}
             {flipped?.page === p && <canvas class="pdf-was" />}
-            {(byPage.get(p) ?? []).map(({ r, rect, moved }) => <span key={r.id} class="pic-region pdf-region" data-comment={r.id} data-draft="" data-kind={r.kind}
-              data-point={isPoint(rect) ? '' : undefined} data-moved={moved ? '' : undefined} title={moved ? `${r.words} · moved with its words` : r.words} style={boxStyle(rect)} />)}
+            {(byPage.get(p) ?? []).map(({ r, rect, moved, bands }) => {
+              const title = moved ? `${r.words} · moved with its words` : r.words;
+              // words selected: each of their lines underlined, as a passage of a text is; a drawn region: its box
+              if (bands.length) return <span key={r.id} class="pdf-words" data-comment={r.id} data-draft={r.sent ? undefined : ''} data-sent={r.sent ? '' : undefined} data-kind={r.kind}
+                data-moved={moved ? '' : undefined} title={title}>{bands.map((b, i) => <span key={i} class="pdf-word-line" style={boxStyle(b)} />)}</span>;
+              return <span key={r.id} class="pic-region pdf-region" data-comment={r.id} data-draft={r.sent ? undefined : ''} data-sent={r.sent ? '' : undefined} data-kind={r.kind}
+                data-point={isPoint(rect) ? '' : undefined} data-moved={moved ? '' : undefined} title={title} style={boxStyle(rect)} />;
+            })}
             {drawing?.page === p && <span class="pic-region pdf-region is-drawing" data-point={isPoint(drawing.rect) ? '' : undefined} style={boxStyle(drawing.rect)} />}
           </div>
         </figure>;
       })}
     </div>
-    {marking && <p class="cap muted pdf-hint" role="status">Drag a box on a page, or click a point. Escape leaves.</p>}
+    {marking && !phone && <p class="cap muted pdf-hint" role="status">Drag a box on a page, or click a point. Escape leaves.</p>}
   </div>;
 }
 

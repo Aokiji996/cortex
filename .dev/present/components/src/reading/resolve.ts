@@ -3,7 +3,7 @@
  * table of component names.
  */
 import type { Root } from 'mdast';
-import { checkItems, compareSyncProblem, isVideoPath, PASTED_ITEMS, readAttributes, type ComponentSpec } from '../registry';
+import { checkItems, COMPARE_CALLS, compareSyncProblem, isVideoPath, PASTED_ITEMS, readAttributes, type CompareKind, type ComponentSpec } from '../registry';
 import { BLOCKS, BOXES, type Warning } from './index';
 import { pastedAddresses } from '../links';
 import { isTalkImage, isWebAddress, staysInTalks } from './media';
@@ -36,9 +36,10 @@ interface CallData {
  * @param tree - The talk parsed with talkSyntax.
  * @param context - The source text, the file and the table.
  * @returns The warnings, in tree order — among them, on a comparison's line, the card it shows
- *   in place of its items (an item not written as an image line of the talk's files, or items
- *   that do not fit its mode: checkItems), else its `sync=false` that cannot hold
- *   (compareSyncProblem: under the divider, or on items that are not all videos).
+ *   in place of its items (an item that is neither an image line nor a call of a component a
+ *   comparison takes, naming a file of the talk's, or items that do not fit its mode:
+ *   checkItems), else its `sync=false` that cannot hold (compareSyncProblem: under the divider,
+ *   or with no video among the items).
  */
 export function resolveCalls(tree: Root, context: ResolveContext): Warning[] {
   const { source, file, registry } = context;
@@ -84,15 +85,15 @@ export function resolveCalls(tree: Root, context: ResolveContext): Warning[] {
           const mode = values.mode as 'slider' | 'wipe' | 'side' | 'grid' | undefined;
           const items = compareItems(node);
           // The card the comparison shows in place of its items (CC-16, D27, D28): an item not
-          // written as an image line of the talk's files is never drawn. A mode written outside
-          // the choices is reported already, and its card follows from that.
+          // written as an image line or a call of the talk's files is never drawn. A mode written
+          // outside the choices is reported already, and its card follows from that.
           const card = items.some((i) => i.pasted)
             ? PASTED_ITEMS
-            : !problems.some((p) => p.attribute === 'mode')
-              ? checkItems(items.map((i) => ({ kind: isVideoPath(i.url) ? ('video' as const) : ('image' as const) })), mode)
+            : !problems.some((p) => p.attribute === 'mode' || p.attribute === 'columns')
+              ? checkItems(items, mode, values.columns as number | undefined)
               : undefined;
           // A card is all the comparison shows, so its sync is moot then.
-          const problem = card ? undefined : compareSyncProblem(values.sync !== false, mode, items.map((i) => i.url));
+          const problem = card ? undefined : compareSyncProblem(values.sync !== false, mode, items.map((i) => i.kind));
           if (card) warn(node, `this comparison shows a card instead of its items: ${card}`);
           if (problem) warn(node, problem);
         }
@@ -215,19 +216,24 @@ export function checkAttributes(
 
 /**
  * A block's items as the comparison takes them, in order: every element it receives with an
- * address. An image line naming a file of the talk under `talks/` is its own (isTalkImage);
- * pasted is every other: an image line naming a web address or a file outside `talks/` (the
- * reading rules leave it a plain picture), a component call with an address (a packed data
- * file excepted, which reaches the component as data), every `src` of pasted HTML.
+ * address. An image line naming a file of the talk under `talks/` is its own (isTalkImage), a
+ * picture or a video by its file's ending; so is a call of a component a comparison takes
+ * (COMPARE_CALLS: `::chart[Ours]{src=…}`) naming a file of the talk. Pasted is every other: an
+ * image line naming a web address or a file outside `talks/` (the reading rules leave it a plain
+ * picture), a call naming one, a call of any other component, every `src` of pasted HTML.
  */
-function compareItems(node: AnyNode): { url: string; pasted: boolean }[] {
-  if (node.type === 'image') return [{ url: node.url as string, pasted: !isTalkImage(node.url as string) }];
-  if (node.type === 'html') return pastedSources(node).map((url) => ({ url, pasted: true }));
+function compareItems(node: AnyNode): { kind: CompareKind; url: string; pasted: boolean }[] {
+  if (node.type === 'image') {
+    const url = node.url as string;
+    return [{ kind: isVideoPath(url) ? 'video' : 'image', url, pasted: !isTalkImage(url) }];
+  }
+  if (node.type === 'html') return pastedSources(node).map((url) => ({ kind: 'image' as const, url, pasted: true }));
   const call = node.data?.call as CallData | undefined;
-  const src = call?.attributes.src;
-  if (call && src !== undefined) {
-    const type = call.spec.attributes.find((a) => a.name === 'src')?.type;
-    if (!(type === 'data' && !isWebAddress(src) && staysInTalks(src))) return [{ url: src, pasted: true }];
+  if (call) {
+    const src = call.attributes.src;
+    const kind = call.name as CompareKind;
+    const own = COMPARE_CALLS.includes(kind) && src !== undefined && !isWebAddress(src) && staysInTalks(src);
+    return [{ kind: own ? kind : 'image', url: src ?? call.name, pasted: !own }];
   }
   return (node.children ?? []).flatMap(compareItems);
 }

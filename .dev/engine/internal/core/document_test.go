@@ -228,7 +228,7 @@ func TestSectionBaselineIsTheDocumentsPDF(t *testing.T) {
 		t.Fatalf("the changed section does not wait: %+v", it)
 	}
 	// The document's PDF changed with it and waits for no one by itself: it is main.tex's.
-	if it := f.get(f.item(docMainPdf)); it != nil {
+	if it := f.get(f.item(docMainPdf)); it != nil && it.State != "standing" {
 		t.Fatalf("the document's PDF waits by itself: %+v", it)
 	}
 	s, err := f.e.Serve(f.p.ID, f.item(docSection), true, true)
@@ -262,7 +262,7 @@ func TestCompiledStaleAgainstTheSection(t *testing.T) {
 func TestDocumentsPDFIsItsOwnItemWhenMarked(t *testing.T) {
 	f := docPaper(t, cmpPDF("whole"))
 	f.look()
-	if it := f.get(f.item(docMainPdf)); it != nil {
+	if it := f.get(f.item(docMainPdf)); it != nil && it.State != "standing" {
 		t.Fatalf("the PDF built from main.tex waits by itself: %+v", it)
 	}
 	f.mark(docMainPdf)

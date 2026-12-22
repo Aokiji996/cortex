@@ -180,7 +180,8 @@ func TestDocsE2ECompiledKeptAtApproval(t *testing.T) {
 		}
 	}
 	var raw []map[string]any
-	if err := json.Unmarshal(e.do(t, "GET", "/v1/projects/kept/items", nil).body, &raw); err != nil || len(raw) != 3 {
+	// The three approved, and the paper's PDF standing open for comments.
+	if err := json.Unmarshal(e.do(t, "GET", "/v1/projects/kept/items", nil).body, &raw); err != nil || len(raw) != 4 {
 		t.Fatalf("the items: %v %v", raw, err)
 	}
 }

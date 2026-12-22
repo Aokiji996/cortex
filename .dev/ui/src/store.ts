@@ -98,6 +98,9 @@ export interface State {
   notices: NoticeEntry[];
   /** A project's worktrees, each with its holder, what waits and what its holder has not read, once read. */
   worktrees: Record<string, Worktree[]>;
+  /** A project's builds of its LaTeX documents (`GET …/builds`), read while its page or one of its worktrees' is shown:
+   *  a paper's row says when its build ended. */
+  builds: Record<string, Build[]>;
   /** The worktree's page shown (`#/p/<id>/w/<worktree>`), once read. */
   worktreePage: WorktreePage | null;
   /** The worktree (`<project>/<worktree>`) whose page the hub answered 404 for: it is gone, or was never there. */
@@ -124,11 +127,12 @@ export interface State {
   tabsOpen: number;
   /** A newer page is served than this tab runs. */
   newer: boolean;
-  /** In a narrow window, the drawer open: the side menu or the margin of comments. */
-  drawer: '' | 'side' | 'margin';
+  /** In a narrow window, the drawer open: the side menu or the margin of comments. In a phone's window each fills it, and
+   *  so does what the open file says and offers (`file`, ui/phone.tsx). */
+  drawer: '' | 'side' | 'margin' | 'file';
 }
 
-type Read = 'projects' | 'inbox' | 'health' | 'notify' | 'vault' | `items:${string}` | `tree:${string}` | `worktrees:${string}` | `worktree:${string}`;
+type Read = 'projects' | 'inbox' | 'health' | 'notify' | 'vault' | `items:${string}` | `tree:${string}` | `worktrees:${string}` | `worktree:${string}` | `builds:${string}`;
 
 /** The inbox's entries: items and questions, and beside them the notices; any other type is passed over. */
 export function splitInbox(all: readonly AnyEntry[]): { inbox: InboxEntry[]; notices: NoticeEntry[] } {
@@ -174,7 +178,7 @@ export class Store {
       refused: {}, busy: {}, notice: null, theme: prefs.theme, draftsAt: 0, composing: false,
       trees: {}, treeFailed: {}, unfolded: prefs.open, dirs: prefs.dirs, shut: {},
       notify: prefs.notify && notifyGranted(), notifyBlocked: false, pop: '', diff: prefs.diff,
-      notices: [], worktrees: {}, worktreePage: null, worktreeAbsent: '', vault: { root: keptVaultRoot(), tree: null, failed: '' }, vaultAt: 0,
+      notices: [], worktrees: {}, builds: {}, worktreePage: null, worktreeAbsent: '', vault: { root: keptVaultRoot(), tree: null, failed: '' }, vaultAt: 0,
       notifyState: null, away: null, sendBusy: {}, sendAsIs: '',
       listsFailed: false, streamPaused: false, tabsOpen: 1, newer: false, drawer: '',
     };
@@ -286,6 +290,8 @@ export class Store {
         // the build of a LaTeX document changed its state: the open item's, when it lies in that worktree
         const o = this.state.open, wt = (d as { worktree?: unknown }).worktree;
         if (o && o.kind === 'latex' && !o.ro && o.project === project && (typeof wt !== 'string' || wt === worktreeOf(o.item))) void this.readBuild(true);
+        const r = this.state.route;      // a paper's row on the page shown says when its build ended
+        if (project && (r.view === 'project' || r.view === 'worktree') && r.project === project) this.want(`builds:${project}`);
         return;
       }
       case 'inbox.changed':
@@ -353,7 +359,7 @@ export class Store {
   private async flush(): Promise<void> {
     const what = [...this.pending];
     this.pending.clear();
-    const ofProject = (w: Read) => /^(items|tree|worktrees|worktree):/.test(w);
+    const ofProject = (w: Read) => /^(items|tree|worktrees|worktree|builds):/.test(w);
     const mine = what.filter(ofProject), rest = what.filter((w) => !ofProject(w));
     const projects = rest.includes('projects') || (mine.length && !this.projectsRead) ? this.read('projects') : null;
     for (const w of rest) if (w !== 'projects') void this.read(w);
@@ -405,6 +411,14 @@ export class Store {
         await this.readVault(mine);
       } else if (w.startsWith('tree:')) {
         await this.readTree(w.slice('tree:'.length), mine);
+      } else if (w.startsWith('builds:')) {
+        const project = w.slice('builds:'.length);
+        if (!this.known(project)) return;
+        // a hub that knows no builds (404) or builds none leaves the paper's row with the PDF's own time
+        const list = await this.api.builds(project).catch(() => [] as Build[]);
+        if (!mine()) return;
+        const next = Array.isArray(list) ? list : [];
+        if (JSON.stringify(this.state.builds[project]) !== JSON.stringify(next)) this.set({ builds: { ...this.state.builds, [project]: next } });
       } else if (w.startsWith('worktrees:')) {
         const project = w.slice('worktrees:'.length);
         if (!this.known(project)) return;                  // a project gone meanwhile: its lists go with it
@@ -510,6 +524,7 @@ export class Store {
   private wantRoute(r: Route): void {
     const p = projectOf(r);
     if (p) { this.want(`items:${p}`, `worktrees:${p}`); this.wantTrees(); }
+    if (p && (r.view === 'project' || r.view === 'worktree')) this.want(`builds:${p}`);
     if (r.view === 'worktree') {
       const had = this.state.worktreePage;
       if (had && (had.project !== r.project || had.worktree.name !== r.worktree)) this.set({ worktreePage: null });

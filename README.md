@@ -66,6 +66,16 @@ your agents too. That you review is a rule the agents follow, not a lock.
 
 Your own MCP servers go into `mcp.local.json` (see `mcp.local.example.json`); then run `cortex setup`.
 
+Four servers Cortex can run itself, once for all sessions: your Zotero library, paper search, a browser and
+the documentation of libraries.
+
+```sh
+cortex servers                             # which there are, and which run
+cortex servers install zotero paper-search # both need uv, https://docs.astral.sh/uv/
+```
+
+[More about them](.dev/servers/README.md)
+
 ## Moving to another device
 
 Everything Cortex and your projects keep lies in the one folder `~/cortex`: the projects with their git

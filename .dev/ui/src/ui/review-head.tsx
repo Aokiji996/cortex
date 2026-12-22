@@ -2,6 +2,7 @@
 // while questions of the project wait for master's answer), the steps to the other files of its tree
 // (`FileNav`), what the item is (`ItemFacts`: its state, kind, agent and time, or "Not in review"),
 // and what changed since the approval (`DiffBox`, with the keys h, n, p and f).
+import type { ComponentChildren } from 'preact';
 import { flipOpen, NO_BASE, NOTHING, OUT_OF_DATE, stepOpen } from '../changes.ts';
 import { keepPlace, placeBlocks } from '../diff.ts';
 import { factsOf, byWords, unmarked } from '../facts.ts';
@@ -52,13 +53,14 @@ export function ItemFacts({ it, ro }: { it: Item; ro: boolean }) {
  *  changed") and when; then its facts (src/facts.ts): changed since master's decision, evidence, the check standing on it,
  *  approved without a check. `said`: the head already says the decision ("Approved without a check · not sent yet"), so
  *  that fact is not said twice. */
-export function FactsLine({ it, s, store, said }: { it: Item; s: State; store: Store; said: string }) {
+export function FactsLine({ it, s, store, said, children }: { it: Item; s: State; store: Store; said: string; children?: ComponentChildren }) {
   const by = byWords(it);
   const facts = factsOf(it).filter((f) => f.mark !== 'gone' && !(f.mark === 'unchecked' && said));
   return <div class="rv-facts">
     <FileNav it={it} s={s} store={store} />
     <span class="cap muted rv-meta" data-marked={unmarked(it) ? 'no' : undefined}>{kindName(it.kind)}{by ? ` · ${by}` : ''} · {ago(it.at)}</span>
     {facts.map((f) => <span key={f.mark} class="pill fact" data-fact={f.mark} title={f.long ?? f.words}>{f.mark === 'nocheck' && <Icon n="alert" />}{f.words}</span>)}
+    {children && <><span class="spacer" />{children}</>}
   </div>;
 }
 

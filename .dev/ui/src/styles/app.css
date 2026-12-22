@@ -18,6 +18,7 @@
 @import "./worktrees.css";
 @import "./away.css";
 @import "./problems.css";
+@import "./phone.css";                                   /* a phone's window: over all of the page's rules by weight (one root, `data-phone`) */
 /* ==========================================================================
    1. TOKENS
    The page's one look, Bean: a document's text lies on a sheet of its own, white in the light theme, and the menus
@@ -367,7 +368,7 @@ svg.ic.down{transform:rotate(90deg)}
 .cmt{cursor:pointer;border:0;background:var(--surface-pop);box-shadow:var(--card-shadow)}
 .cmt[data-lost]{box-shadow:var(--card-shadow),inset 3px 0 0 var(--warn)}
 .composer{border-color:var(--focus);box-shadow:0 0 0 1px var(--focus)}
-.cmt-where{display:flex;align-items:center;gap:6px;color:var(--ink-3);min-width:0}
+.cmt-where{display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px;color:var(--ink-3);min-width:0}
 .cmt-pill{font-size:11px;padding:0 6px}
 .cmt-quote{margin:0;padding:2px 0 2px 10px;border-left:3px solid var(--hl-comment-line);color:var(--ink-2);font-size:13px;overflow-wrap:anywhere}
 .cmt-text{color:var(--ink);font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -378,6 +379,18 @@ svg.ic.down{transform:rotate(90deg)}
   .rv-split[data-layout="latex"]{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr)}
   .rv-split[data-layout="latex"] .rv-pane+.rv-pane{border-left:0;border-top:1px solid var(--line)}
 }
+/* a LaTeX source's columns (src/columns.ts): one alone fills the pane, in a narrow window too; the source alone is read
+   at the reading measure, centred, the PDF alone at a size that reads (pdf.tsx, `most`) */
+.rv-split[data-cols="source"],.rv-split[data-cols="pdf"]{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+.rv-split[data-cols="source"] .rv-pdf,.rv-split[data-cols="pdf"] .rv-src{display:none}
+.rv-split[data-cols="pdf"] .rv-pane+.rv-pane{border:0}
+.rv-split[data-cols="source"] .src-doc{max-width:max(var(--read-measure),calc(100vw * var(--read-share) / var(--wide,1)));margin-left:auto;margin-right:auto}
+.rv-cols{flex:none}
+/* under the head of a paper's PDF open for comments: what it is, in one line that stays (a .line floats as a notice) */
+.rv-standing{display:flex;align-items:center;gap:8px;padding:6px var(--s-4);border-bottom:1px solid var(--line);font-size:13px;line-height:1.45;
+  background:color-mix(in srgb,var(--accent) 8%,var(--bg));color:var(--ink)}
+.rv-standing>svg.ic{flex:none;color:var(--accent-text)}
+.rv-standing b{font-weight:600}
 
 /* ==========================================================================
    5. NARROW WINDOWS: the side menu and the comments are drawers (shell.css)
@@ -400,8 +413,4 @@ svg.ic.down{transform:rotate(90deg)}
   .review .rv-meta{display:none}
   .diffbox .dfn,.diffbox kbd{display:none}
 }
-@media (max-width:560px){
-  .topbar-right{gap:4px}
-  .brand{font-size:0;gap:0}
-  .conn{font-size:0;gap:0;padding:0 8px}
-}
+

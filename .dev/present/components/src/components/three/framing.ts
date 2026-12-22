@@ -96,6 +96,47 @@ export function frameBounds(bounds: Bounds, fovDeg: number, aspect: number, up: 
   };
 }
 
+/** The smallest box holding all the boxes given. */
+export function unionBounds(all: readonly Bounds[]): Bounds {
+  const at = (a: 0 | 1 | 2, f: (...v: number[]) => number, k: 'min' | 'max') => f(...all.map((b) => b[k][a]));
+  return {
+    min: [at(0, Math.min, 'min'), at(1, Math.min, 'min'), at(2, Math.min, 'min')],
+    max: [at(0, Math.max, 'max'), at(1, Math.max, 'max'), at(2, Math.max, 'max')],
+  };
+}
+
+/** How much of the smaller of two boxes lies inside the other, from 0 to 1. */
+export function overlapOf(a: Bounds, b: Bounds): number {
+  // A flat or thin box (a scan of a floor) is thickened to a hundredth of its diagonal on each
+  // axis, so it has a volume to compare.
+  const pad = (x: Bounds): Bounds => {
+    const d = Math.hypot(x.max[0] - x.min[0], x.max[1] - x.min[1], x.max[2] - x.min[2]) || 1;
+    const grow = (k: number) => Math.max(0, d / 100 - (x.max[k]! - x.min[k]!)) / 2;
+    return {
+      min: [x.min[0] - grow(0), x.min[1] - grow(1), x.min[2] - grow(2)],
+      max: [x.max[0] + grow(0), x.max[1] + grow(1), x.max[2] + grow(2)],
+    };
+  };
+  const p = pad(a);
+  const q = pad(b);
+  const volume = (x: Bounds) => (x.max[0] - x.min[0]) * (x.max[1] - x.min[1]) * (x.max[2] - x.min[2]);
+  let shared = 1;
+  for (let k = 0; k < 3; k++) shared *= Math.max(0, Math.min(p.max[k]!, q.max[k]!) - Math.max(p.min[k]!, q.min[k]!));
+  const smaller = Math.min(volume(p), volume(q));
+  return smaller > 0 ? Math.min(1, shared / smaller) : 0;
+}
+
+/**
+ * Whether scenes show one place: every two of them overlap for the most part (half of the smaller
+ * box or more inside the other). Reconstructions of one place do, also when one carries far
+ * floaters; files in coordinates of their own (a splat at the origin, a scan in its map's frame)
+ * do not.
+ */
+export function sharePlace(all: readonly Bounds[]): boolean {
+  for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) if (overlapOf(all[i]!, all[j]!) < 0.5) return false;
+  return true;
+}
+
 /**
  * Returns the stride that thins `count` points to at most `cap`.
  *

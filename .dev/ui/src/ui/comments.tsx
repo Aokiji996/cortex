@@ -3,6 +3,11 @@
 // the page any more: the hub keeps it for the agents until it is dealt with. Every text is set as
 // text. A click on a comment shows where it points.
 //
+// But for a paper's PDF open for comments (state `standing`): the comments master sent on it stay,
+// as cards under "Sent", until the writer deals with them: whether the writer read each, and where
+// the hub found it in the document's sources, a link that opens the source at those lines (or why it
+// was not found).
+//
 // A comment card (46) says its kind (Comment, Explain, Approve), its age ("3 min ago", the date and
 // time on hover), two lines of its passage with the whole on hover, and "Show the passage" when it is
 // longer. It has Edit (not a reject, nor an Approve on a passage) and Remove; a Remove offers Undo
@@ -14,9 +19,13 @@ import { compositionKey } from '../keys.ts';
 import { entryOf, type Draft } from '../send.ts';
 import type { State, Store } from '../store.ts';
 import { ago, plural } from '../text.ts';
-import type { Anchor, Item } from '../types.ts';
+import { holds } from '../layout.ts';
+import { docPathOf, fileName } from '../names.ts';
+import { readAnchor } from '../anchor.ts';
+import type { Anchor, Comment, Item, Source } from '../types.ts';
 import { Icon } from './icons.tsx';
-import { Words } from './parts.tsx';
+import { href, Words } from './parts.tsx';
+import { PhoneHead, usePhone } from './phone.tsx';
 
 /** What the composer is writing: a new comment on a place (or on the whole item), or an unsent one being changed.
  *  `kind`: an Explain of the passage, whose words may be left out. */
@@ -41,10 +50,10 @@ function showComment(id: string): void {
   window.setTimeout(() => { for (const m of marks) m.classList.remove('is-active'); }, 1500);
 }
 
-function Composer({ c, kind, onDone, onCancel, onWords }: { c: Compose; kind: Item['kind']; onDone(text: string): void; onCancel(): void; onWords(text: string): void }) {
+function Composer({ c, kind, shown, onDone, onCancel, onWords }: { shown: boolean; c: Compose; kind: Item['kind']; onDone(text: string): void; onCancel(): void; onWords(text: string): void }) {
   const [text, setText] = useState(c.text ?? '');
   const box = useRef<HTMLTextAreaElement>(null);
-  useEffect(() => { const b = box.current; if (b) { b.focus(); grow(b); } }, []);
+  useEffect(() => { const b = box.current; if (b && shown) { b.focus(); grow(b); } }, [shown]);      // also when the drawer it stands in is opened again
   const quote = quoteOf(c.anchor), explain = c.kind === 'explain';
   const add = () => { if (text.trim() || explain) onDone(text.trim()); };
   return <div class="composer" role="form" aria-label={explain ? 'Explain this passage' : 'Your comment'} data-kind={explain ? 'explain' : 'comment'}>
@@ -93,10 +102,12 @@ function kindOfDraft(d: Draft): 'comment' | 'explain' | 'approve' | 'reject' {
   return d.reject ? 'reject' : d.kind ?? 'comment';
 }
 
-export function Margin({ it, s, store, compose, setCompose, onWords }: {
+export function Margin({ it, s, store, compose, setCompose, onWords, onShow }: {
+  /** In a phone's window, before the place a comment points at is shown: a LaTeX source shows the pane it lies in. */
+  onShow?(a: Anchor): void;
   it: Item; s: State; store: Store; compose: Compose | null; setCompose(c: Compose | null): void; onWords(text: string): void;
 }) {
-  const unsent = s.drafts;
+  const unsent = s.drafts, phone = usePhone(), open = s.drawer === 'margin';
   void s.draftsAt;
   const changed = unsent.length > 0 && !!entryOf(it.project, it.item).changed;
   const whole = it.kind === 'outer' ? 'Comment on the whole thing' : it.kind === 'pdf' ? 'Comment on the whole PDF' : it.kind === 'image' ? 'Comment on the whole picture' : 'Comment on the whole doc';
@@ -104,20 +115,32 @@ export function Margin({ it, s, store, compose, setCompose, onWords }: {
     if (!compose) return;
     if (compose.edit) store.editDraft(compose.edit, text); else store.addDraft(compose.anchor, text, compose.kind);
     getSelection()?.removeAllRanges();
+    // in a phone's window a comment on a place leads back to it, where master goes on reading
+    if (phone && !compose.edit && compose.anchor) { store.setDrawer(''); store.notify('ok', 'Added: it waits for the Send.'); }
     setCompose(null);
   };
-  return <aside class="margin" id="margin" aria-label="Comments" data-open={s.drawer === 'margin' ? '' : undefined}>
+  const cancel = () => { if (phone && compose && !compose.edit && compose.anchor) store.setDrawer(''); setCompose(null); };
+  /** Shows where a comment points; in a phone's window the text comes back over the comments first. */
+  const show = (id: string, a: Anchor | null) => {
+    if (!phone) { showComment(id); return; }
+    if (!a) return;
+    onShow?.(a);
+    store.setDrawer('');
+    requestAnimationFrame(() => requestAnimationFrame(() => showComment(id)));
+  };
+  return <aside class="margin" id="margin" aria-label="Comments" data-open={open ? '' : undefined}>
+    {phone && <PhoneHead title="Comments" sub={fileName(it.item)} label="Back to the text" onBack={() => store.setDrawer('')} />}
     <div class="margin-head">
-      <h2 class="eyebrow">Comments</h2>
+      {!phone && <h2 class="eyebrow">Comments</h2>}
       {!compose && <button type="button" class="btn btn-ghost btn-sm" onClick={() => setCompose({ anchor: null, quote: '' })}><Icon n="comment" />{whole}</button>}
     </div>
-    {compose && <Composer key={(compose.edit ?? JSON.stringify(compose.anchor)) + (compose.kind ?? '')} c={compose} kind={it.kind} onDone={done} onCancel={() => setCompose(null)} onWords={onWords} />}
+    {compose && <Composer key={(compose.edit ?? JSON.stringify(compose.anchor)) + (compose.kind ?? '')} c={compose} kind={it.kind} shown={open || !holds('cards-drawer')} onDone={done} onCancel={cancel} onWords={onWords} />}
     {unsent.length > 0 && <section class="cmt-group" data-group="unsent">
       <h3 class="cap muted">{unsent.length === 1 && unsent[0]!.reject ? 'A reject' : plural(unsent.length, 'comment')} not sent: {unsent.length === 1 ? 'it waits' : 'they wait'} for Send the feedback</h3>
       {changed && <p class="cap warn-text" role="note">The file changed since these were written: look again, then Send.</p>}
       {unsent.map((d) => {
         const k = kindOfDraft(d), q = quoteOf(d.anchor);
-        return <article key={d.id} class="cmt" data-draft={d.id} data-kind={k} data-lost={d.lost ? '' : undefined} data-changed={changed ? '' : undefined} onClick={() => showComment(`d:${d.id}`)}>
+        return <article key={d.id} class="cmt" data-draft={d.id} data-kind={k} data-lost={d.lost ? '' : undefined} data-changed={changed ? '' : undefined} onClick={() => show(`d:${d.id}`, d.anchor)}>
           <div class="cmt-where cap"><span class="cmt-kind" data-kind={k}>{k === 'reject' ? 'Reject' : KIND_WORDS[k]}</span>{anchorWords(d.anchor, it.kind)}
             <span class="pill cmt-pill">{changed ? 'the file changed' : 'not sent'}</span><span class="spacer" />{d.at ? <Age at={new Date(d.at).toISOString()} /> : null}</div>
           <Passage quote={q} />
@@ -130,7 +153,42 @@ export function Margin({ it, s, store, compose, setCompose, onWords }: {
         </article>;
       })}
     </section>}
-    {!compose && !unsent.length && it.kind === 'image' && <p class="cap muted">Press Comment on a region and draw a box on the picture, or click a point: Comment, Explain (Alt+E) or Approve (Alt+A).</p>}
-    {!compose && !unsent.length && it.kind !== 'image' && <p class="cap muted">Select words to comment on them{it.kind === 'pdf' || it.kind === 'latex' ? ', or draw a region on the PDF' : it.kind === 'markdown' ? ', or click a part of a drawn diagram' : ''}: Comment, Explain (Alt+E) or Approve (Alt+A).</p>}
+    {it.state === 'standing' && (it.comments?.length ?? 0) > 0 && <SentGroup it={it} show={show} />}
+    {phone && !compose && !unsent.length && <p class="cap muted">{it.kind === 'image' ? 'Press Region under the picture, then tap two corners of the place' : `Tap a paragraph${it.kind === 'latex' || it.kind === 'text' ? ' or a line' : ''} to comment on it, or on the words you pick in it`}: Comment, Explain or Approve.</p>}
+    {!phone && !compose && !unsent.length && it.kind === 'image' && <p class="cap muted">Press Comment on a region and draw a box on the picture, or click a point: Comment, Explain (Alt+E) or Approve (Alt+A).</p>}
+    {!phone && !compose && !unsent.length && it.kind !== 'image' && <p class="cap muted">Select words to comment on them{it.kind === 'pdf' || it.kind === 'latex' ? ', or draw a region on the PDF' : it.kind === 'markdown' ? ', or click a part of a drawn diagram' : ''}: Comment, Explain (Alt+E) or Approve (Alt+A).</p>}
   </aside>;
+}
+
+/** The comments master sent on a paper's PDF open for comments, until the writer deals with them. */
+function SentGroup({ it, show }: { it: Item; show(id: string, a: Anchor | null): void }) {
+  const sent = it.comments ?? [];
+  return <section class="cmt-group" data-group="sent">
+    <h3 class="cap muted">{plural(sent.length, 'comment')} sent: with the writer until it works {sent.length === 1 ? 'it' : 'them'} in</h3>
+    {sent.map((c) => <SentCard key={c.id} it={it} c={c} show={show} />)}
+  </section>;
+}
+
+function SentCard({ it, c, show }: { it: Item; c: Comment; show(id: string, a: Anchor | null): void }) {
+  const a = readAnchor(c.anchor), k = c.kind ?? 'comment';
+  return <article class="cmt" data-sent={c.id} data-kind={k} data-read={c.read ? '' : undefined} onClick={() => show(`c:${c.id}`, a)}>
+    <div class="cmt-where cap"><span class="cmt-kind" data-kind={k}>{KIND_WORDS[k]}</span>{anchorWords(a, it.kind)}
+      <span class="pill cmt-pill" data-read={c.read ? '' : undefined}>{c.read ? 'read by the writer' : 'not read yet'}</span><span class="spacer" /><Age at={c.at} /></div>
+    <Passage quote={quoteOf(a)} />
+    <p class="cmt-text"><Words text={c.text} /></p>
+    <SourceLine it={it} source={c.source} />
+  </article>;
+}
+
+/** Where the hub found a comment in the document's sources: a link to those lines, or why they were not found. */
+function SourceLine({ it, source }: { it: Item; source: Source | undefined }) {
+  // the hub is still making the SyncTeX data of that PDF: it says the place once it is made
+  if (!source || (!source.file && /being (found|made)/.test(source.unresolved ?? ''))) return <p class="cap muted cmt-source" data-source="looking">Being looked for in the sources.</p>;
+  if (!source.file || !source.lines) return <p class="cap cmt-source" data-source="unresolved"><Icon n="alert" />Not found in the sources: {source.unresolved ?? 'no reason given'}. The page and the words show the place.</p>;
+  const [a, b] = source.lines, lines = a === b ? `line ${a}` : `lines ${a}–${b}`, shown = docPathOf(`${it.worktree}:${source.file}`) ?? source.file;
+  const to = docPathOf(`${it.worktree}:${source.file}`) ? href({ view: 'item', project: it.project, item: `${it.worktree}:${source.file}`, lines: source.lines }) : '';
+  const by = source.by === 'synctex' ? 'by SyncTeX' : 'by its words';
+  return <p class="cap cmt-source" data-source={source.by ?? 'found'}>
+    {to ? <a class="btn-link" data-act="source" href={to} onClick={(e) => e.stopPropagation()}><Icon n="text" />{shown} · {lines}</a> : <span>{shown} · {lines}</span>}
+    <span class="muted"> · {by}</span></p>;
 }

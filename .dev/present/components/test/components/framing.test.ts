@@ -1,6 +1,6 @@
 // CC-15: the arithmetic of the 3D viewers.
 import { describe, expect, test } from 'vitest';
-import { decimate, frameBounds, moveViewpoint, pointSize, strideFor, viewpointFromFile, type Bounds, type Viewpoint } from '../../src/components/three/framing';
+import { decimate, frameBounds, moveViewpoint, overlapOf, pointSize, sharePlace, strideFor, unionBounds, viewpointFromFile, type Bounds, type Viewpoint } from '../../src/components/three/framing';
 
 type V = [number, number, number];
 const sub = (a: readonly number[], b: readonly number[]): V => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -126,5 +126,29 @@ describe('a viewpoint file', () => {
     expect(viewpointFromFile({ position: [0, 0], target: [0, 0, 0] }, [0, 1, 0])).toBeUndefined();
     expect(viewpointFromFile('<html>', [0, 1, 0])).toBeUndefined();
     expect(viewpointFromFile({ position: [0, 0, 1], target: [0, 0, 0], fov: 400 }, [0, 1, 0])?.fov).toBe(50);
+  });
+});
+
+describe('whether the scenes of a comparison show one place', () => {
+  const box = (min: V, max: V): Bounds => ({ min, max });
+  test('two copies of one scene, and a scene inside a larger one, share the place', () => {
+    const a = box([-1, -1, -1], [1, 1, 1]);
+    expect(overlapOf(a, a)).toBe(1);
+    expect(sharePlace([a, a])).toBe(true);
+    // the same place with floaters far out: the smaller lies inside the larger
+    expect(sharePlace([a, box([-40, -40, -40], [40, 40, 40]), box([-0.8, -1, -0.9], [1.1, 0.9, 1])])).toBe(true);
+  });
+  test('scenes in coordinates of their own do not: one pair apart is enough', () => {
+    const a = box([-1, -1, -1], [1, 1, 1]);
+    expect(overlapOf(a, box([5, 5, 5], [7, 7, 7]))).toBe(0);
+    expect(sharePlace([a, a, box([5, 5, 5], [7, 7, 7])])).toBe(false);
+    // half shifted: a quarter of the smaller overlaps
+    expect(overlapOf(a, box([0, 0, -1], [2, 2, 1]))).toBeCloseTo(0.25);
+    expect(sharePlace([a, box([0, 0, -1], [2, 2, 1])])).toBe(false);
+  });
+  test('a flat scan has a volume to compare, and the union holds all', () => {
+    const floor = box([-1, 0, -1], [1, 0, 1]);
+    expect(overlapOf(floor, box([-1, -0.5, -1], [1, 0.5, 1]))).toBe(1);
+    expect(unionBounds([floor, box([3, -2, 0], [4, 1, 5])])).toEqual({ min: [-1, -2, -1], max: [4, 1, 5] });
   });
 });

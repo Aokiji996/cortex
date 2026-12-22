@@ -4,7 +4,8 @@ package core
 // such a file never waits for master, cannot be put in review and is not listed by tree: a LaTeX
 // build file (a name that is a .tex file's stem beside it with a build ending: main.aux beside
 // main.tex), any file named paper.yaml, OpenSpec's own configuration of the project
-// (openspec/config.yaml, or config.yml), and any file git ignores. A .log with no .tex of its stem
+// (openspec/config.yaml, or config.yml), the project's own OpenSpec schemas (everything under
+// openspec/schemas/), and any file git ignores. A .log with no .tex of its stem
 // beside it is no build file: a run's log is kept. The PDF built from a .tex stays: it is the
 // content. Such a file is still merged with its worktree like any other: it is only not reviewed.
 
@@ -28,6 +29,10 @@ const settingsFile = "paper.yaml"
 // project: written by the project script and by OpenSpec's tooling, never a document.
 var openspecConfig = map[string]bool{docsFolder + "/config.yaml": true, docsFolder + "/config.yml": true}
 
+// openspecSchemas is the folder, from a checkout's top, of the project's own OpenSpec schemas: the
+// form a change's files take and their templates, read by OpenSpec's tooling, never a document.
+const openspecSchemas = docsFolder + "/schemas/"
+
 // buildOf answers the .tex file a path is a build file of: the file of its stem beside it, where
 // there says that file is there; "" for none.
 func buildOf(rel string, there func(tex string) bool) string {
@@ -44,11 +49,14 @@ func buildOf(rel string, there func(tex string) bool) string {
 }
 
 // leftOutWhy says why a file under openspec/ (rel from the checkout's top) is left out by its name
-// alone: OpenSpec's configuration, a settings file, or a build file of the .tex beside it; "" for
-// none.
+// alone: OpenSpec's configuration, a file of the project's OpenSpec schemas, a settings file, or a
+// build file of the .tex beside it; "" for none.
 func leftOutWhy(rel string, there func(tex string) bool) string {
 	if openspecConfig[rel] {
 		return "OpenSpec's configuration of the project holds settings, not content"
+	}
+	if strings.HasPrefix(rel, openspecSchemas) {
+		return "an OpenSpec schema of the project holds the form of its changes, not content"
 	}
 	if path.Base(rel) == settingsFile {
 		return "a " + settingsFile + " holds settings, not content"

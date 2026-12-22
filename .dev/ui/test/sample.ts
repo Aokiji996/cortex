@@ -5,12 +5,23 @@
  *  a link to that address over the first line of the first page. `boxes[i]`: filled rectangles drawn on page i, each
  *  [x, y, w, h, grey] in points from the lower left with grey from 0 (black) to 1, a change of the picture alone. */
 export function pdfOf(pages: string[][], link?: string, boxes: [number, number, number, number, number][][] = []): Buffer {
-  const esc = (t: string) => t.replace(/[\\()]/g, (c) => `\\${c}`);
+  return drawnPdf(pages.map((lines, i) => `${(boxes[i] ?? []).map(([x, y, w, h, g]) => `${g} g ${x} ${y} ${w} ${h} re f `).join('')}0 g BT /F1 12 Tf 72 720 Td 18 TL ${lines.map((l) => `(${esc(l)}) Tj T*`).join(' ')} ET`), link);
+}
+
+/** A page of two columns, as a paper has them: the lines of the left one, then the right one's, 8 points apart where the
+ *  left one's are 230 points wide. */
+export const twoColumns = (left: string[], right: string[]): Buffer => {
+  const column = (x: number, lines: string[]) => `BT /F1 10 Tf ${x} 700 Td 12 TL ${lines.map((l) => `(${esc(l)}) Tj T*`).join(' ')} ET`;
+  return drawnPdf([`0 g ${column(72, left)} ${column(310, right)}`]);
+};
+
+const esc = (t: string) => t.replace(/[\\()]/g, (c) => `\\${c}`);
+/** A PDF of what draws each of its pages. */
+function drawnPdf(pages: string[], link?: string): Buffer {
   const objs: string[] = [];
   const kids = pages.map((_, i) => `${4 + i * 2} 0 R`).join(' '), annot = 4 + pages.length * 2;
   objs.push('<< /Type /Catalog /Pages 2 0 R >>', `<< /Type /Pages /Kids [${kids}] /Count ${pages.length} >>`, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');
-  for (const [i, lines] of pages.entries()) {
-    const text = `${(boxes[i] ?? []).map(([x, y, w, h, g]) => `${g} g ${x} ${y} ${w} ${h} re f `).join('')}0 g BT /F1 12 Tf 72 720 Td 18 TL ${lines.map((l) => `(${esc(l)}) Tj T*`).join(' ')} ET`;
+  for (const [i, text] of pages.entries()) {
     objs.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents ${5 + i * 2} 0 R${link && i === 0 ? ` /Annots [${annot} 0 R]` : ''} >>`, `<< /Length ${text.length} >>\nstream\n${text}\nendstream`);
   }
   if (link) objs.push(`<< /Type /Annot /Subtype /Link /Rect [66 710 420 736] /Border [0 0 0] /A << /S /URI /URI (${esc(link)}) >> >>`);

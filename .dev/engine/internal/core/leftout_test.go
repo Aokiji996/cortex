@@ -201,6 +201,41 @@ func TestOpenSpecConfigNeverWaits(t *testing.T) {
 	}
 }
 
+func TestOpenSpecSchemasNeverWait(t *testing.T) {
+	f := newFx(t)
+	loWrite(t, f, "schemas/research/schema.yaml", "schemas/research/templates/proposal.md")
+	f.merge()
+	f.look()
+	// The worktree changes the project's own schema, its template, and adds a file to it.
+	f.write("openspec/schemas/research/schema.yaml", "name: research\nversion: 2\n")
+	f.write("openspec/schemas/research/templates/proposal.md", "# Proposal\n\n## Why\n")
+	loWrite(t, f, "schemas/research/templates/design.md")
+	f.look()
+	if got := loNames(f); len(got) != 0 {
+		t.Fatalf("the items: %v, want none", got)
+	}
+	if st := f.state(); st.Waits != 0 || st.Settled {
+		t.Fatalf("a worktree that changed only openspec/schemas/: %+v, want nothing waiting and not settled", st)
+	}
+	_, paths := loTree(t, f)
+	for _, p := range paths {
+		if strings.HasPrefix(p, "schemas/") {
+			t.Fatalf("the tree lists a file of the project's OpenSpec schemas: %v", paths)
+		}
+	}
+	item := f.doc("schemas/research/templates/proposal.md")
+	_, err := f.e.Review(f.agent, item, "markdown", true, "")
+	loWant(t, "a mark on a schema's template", err, http.StatusBadRequest, "invalid", item+": an OpenSpec schema of the project holds the form of its changes, not content: master does not review it")
+	_, err = f.e.Check(f.checker, f.p.ID, f.wt, []CheckIn{{Item: item, Hash: f.hash("openspec/schemas/research/templates/proposal.md")}})
+	loWant(t, "a check of a schema's template", err, http.StatusBadRequest, "invalid", item, "an OpenSpec schema")
+	// A folder named schemas deeper in openspec/ is a folder like any other: its files wait.
+	loWrite(t, f, "changes/c/schemas/notes.md")
+	f.look()
+	if got := loNames(f); !slices.Equal(got, []string{"changes/c/schemas/notes.md"}) {
+		t.Fatalf("the items after a schemas folder in a change: %v, want its file alone", got)
+	}
+}
+
 func TestSettledWithOpenSpecConfigChanged(t *testing.T) {
 	f := newFx(t)
 	loWrite(t, f, "config.yaml")

@@ -186,23 +186,34 @@ describe('CC-17 a comparison\'s sync', () => {
     for (const call of [`:::compare{sync=false}\n${VIDEOS}\n:::`, `:::compare{mode=wipe sync=false}\n${VIDEOS}\n:::`]) {
       const src = talk(`## A\n\n${call}`);
       const { warnings } = parseTalk(src, FILE, { registry: LIBRARY });
-      expect(warnings, call).toEqual([expect.objectContaining({ line: lineOf(src, ':::compare'), message: expect.stringContaining('side or grid') })]);
+      expect(warnings, call).toEqual([expect.objectContaining({ line: lineOf(src, ':::compare'), message: expect.stringContaining('side by side or in a grid') })]);
     }
   });
 
   it('CC-16 items that do not fit the mode are reported on the block\'s line, with the card\'s words', () => {
     const cases: [string, string][] = [
-      [`:::compare{mode=grid}\n${VIDEOS}\n:::`, 'A grid compares three or four items; this one has two.'],
-      [`:::compare{mode=grid sync=false}\n${VIDEOS}\n:::`, 'A grid compares three or four items; this one has two.'],
-      [':::compare\n![A](a.png)\n![B](b.png)\n![C](c.png)\n:::', 'A slider compares exactly two items; this one has three.'],
-      [':::compare\n![A](a.png)\n![B](b.mp4)\n:::', 'A comparison holds images or videos, not both.'],
+      [`:::compare{mode=slider}\n${VIDEOS}\n![C](c.mp4)\n:::`, 'A divider compares two pictures or two videos; this one has three videos. Write mode=grid, or leave the mode out.'],
+      [':::compare{mode=wipe}\n![A](a.png)\n![B](b.mp4)\n:::', 'A divider compares two pictures or two videos; this one has a picture and a video. Write mode=grid, or leave the mode out.'],
+      [':::compare{mode=wipe}\n![A](a.png)\n::chart[B]{src="b.json"}\n:::', 'A divider compares two pictures or two videos; this one has a picture and a chart. Write mode=grid, or leave the mode out.'],
+      [':::compare\n![A](a.png)\n:::', 'A comparison needs two items or more; this one has one.'],
+      [':::compare{columns=0}\n![A](a.png)\n![B](b.png)\n![C](c.png)\n:::', '"columns" is a whole number from 1 up; this one is 0.'],
     ];
     for (const [call, card] of cases) {
       const src = talk(`## A\n\n${call}`);
       const messages = parseTalk(src, FILE, { registry: LIBRARY }).warnings.filter((w) => w.line === lineOf(src, ':::compare')).map((w) => w.message);
       expect(messages, call).toContain(`this comparison shows a card instead of its items: ${card}`);
     }
-    expect(parseTalk(talk(`## A\n\n:::compare\n${VIDEOS}\n:::`), FILE, { registry: LIBRARY }).warnings).toEqual([]);
+    // What today's rules took draws as it did, and what they refused is a grid now: any number, any mix.
+    for (const fine of [
+      `:::compare\n${VIDEOS}\n:::`,
+      `:::compare{mode=grid}\n${VIDEOS}\n:::`,
+      ':::compare\n![A](a.png)\n![B](b.png)\n![C](c.png)\n![D](d.png)\n![E](e.png)\n![F](f.png)\n![G](g.png)\n:::',
+      ':::compare{mode=side}\n![A](a.png)\n![B](b.mp4)\n:::',
+      ':::compare{columns=3}\n::chart[Ours]{src="a.json"}\n::chart[Baseline]{src="b.json"}\n::svg[Arrow]{src="c.svg"}\n![Photo](d.png)\n:::',
+      ':::compare\n::splat[30k]{src="a.ply"}\n::splat[60k]{src="b.ply"}\n::pointcloud[LiDAR]{src="c.pcd"}\n::html[Widget]{src="w.html"}\n:::',
+    ]) {
+      expect(parseTalk(talk(`## A\n\n${fine}`), FILE, { registry: LIBRARY }).warnings, fine).toEqual([]);
+    }
   });
 
   it('CC-16 pasted items in a comparison are reported in the card\'s words, quoted or not', () => {
@@ -221,19 +232,22 @@ describe('CC-17 a comparison\'s sync', () => {
     expect(parseTalk(two, FILE, { registry: LIBRARY }).warnings.map((w) => w.message)).toEqual([PASTED]);
   });
 
-  it('CC-16 every item the comparison takes for one not written as an image line of the talk\'s files gets the card\'s words', () => {
+  it('CC-16 every item the comparison takes for one not written as an image line or a call of the talk\'s files gets the card\'s words', () => {
     const CARD = `this comparison shows a card instead of its items: ${PASTED_ITEMS}`;
     for (const items of [
       // An image line naming a web address, or a file outside talks/: the reading rules leave it a plain picture.
       '![A](https://e.org/a.png)\n![B](b.png)',
       '![A](../../a.png)\n![B](b.png)',
-      // A component call with an address.
-      '::video{src="a.mp4"}\n::video{src="b.mp4"}',
+      // A call naming a web address, or a file outside talks/.
+      '::video[A]{src="https://e.org/a.mp4"}\n::video[B]{src="b.mp4"}',
+      '::chart[A]{src="../../a.json"}\n::chart[B]{src="b.json"}',
     ]) {
       const src = talk(`## A\n\n:::compare\n${items}\n:::`);
       const messages = parseTalk(src, FILE, { registry: LIBRARY }).warnings.filter((w) => w.line === lineOf(src, ':::compare'));
       expect(messages.map((w) => w.message), items).toEqual([CARD]);
     }
+    // The calls a comparison takes, naming files of the talk, are its own items.
+    expect(parseTalk(talk('## A\n\n:::compare\n::video[A]{src="a.mp4"}\n::video[B]{src="b.mp4"}\n:::'), FILE, { registry: LIBRARY }).warnings).toEqual([]);
     // The card names each of them.
     expect(PASTED_ITEMS).toMatch(/web address/);
     expect(PASTED_ITEMS).toMatch(/component/);
@@ -250,9 +264,9 @@ describe('CC-17 a comparison\'s sync', () => {
   it('CC-16 pictures written by reference are the comparison\'s own items, as image lines are', () => {
     const src = talk('## A\n\n:::compare\n![A][a]\n![B][b]\n:::\n\n[a]: a.png\n[b]: b.png');
     expect(parseTalk(src, FILE, { registry: LIBRARY }).warnings).toEqual([]);
-    const three = talk('## A\n\n:::compare\n![A][a]\n![B][a]\n![C][a]\n:::\n\n[a]: a.png');
+    const three = talk('## A\n\n:::compare{mode=slider}\n![A][a]\n![B][a]\n![C][a]\n:::\n\n[a]: a.png');
     expect(parseTalk(three, FILE, { registry: LIBRARY }).warnings.map((w) => w.message)).toEqual([
-      'this comparison shows a card instead of its items: A slider compares exactly two items; this one has three.',
+      'this comparison shows a card instead of its items: A divider compares two pictures or two videos; this one has three pictures. Write mode=grid, or leave the mode out.',
     ]);
   });
 
@@ -266,16 +280,14 @@ describe('CC-17 a comparison\'s sync', () => {
     expect(parseTalk(src, FILE, { registry: LIBRARY }).warnings).toEqual([]);
   });
 
-  it('CC-17 sync=false on a comparison that is not all videos is reported as applying to videos only', () => {
+  it('CC-17 sync=false on a comparison without a video is reported as applying to videos only', () => {
     const src = talk(`## A\n\n:::compare{sync=false}\n![A](a.png)\n![B](b.png)\n:::`);
     expect(parseTalk(src, FILE, { registry: LIBRARY }).warnings).toEqual([
-      expect.objectContaining({ line: lineOf(src, ':::compare'), message: 'sync applies to videos only: these items are not all videos, so sync=false changes nothing' }),
+      expect.objectContaining({ line: lineOf(src, ':::compare'), message: 'sync applies to videos only: this comparison holds none, so sync=false changes nothing' }),
     ]);
-    // Pictures and videos mixed show their card (D28), and the deck shows nothing else: no sync line.
+    // A picture and a video side by side: the video plays on its own, nothing to report.
     const mixed = talk(`## A\n\n:::compare{mode=side sync=false}\n![A](a.mp4)\n![B](b.png)\n:::`);
-    expect(parseTalk(mixed, FILE, { registry: LIBRARY }).warnings.map((w) => w.message)).toEqual([
-      'this comparison shows a card instead of its items: A comparison holds images or videos, not both.',
-    ]);
+    expect(parseTalk(mixed, FILE, { registry: LIBRARY }).warnings).toEqual([]);
   });
 
   it('CC-17/15 sync=false side by side or in a grid is no problem', () => {

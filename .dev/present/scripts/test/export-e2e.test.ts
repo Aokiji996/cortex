@@ -159,6 +159,25 @@ describe('a real export', () => {
     expect(existsSync(join(dir, '26-12-28'))).toBe(false);
   });
 
+  test('a picture of a page opens enlarged over it, zooms under the wheel, and closes on Escape with the focus back', async () => {
+    const { page, trouble } = await openPage('/26-12-14/');
+    const picture = page.locator('article [data-component="image"] button[aria-label="Enlarge the picture: before"]');
+    await picture.click();
+    const port = page.locator('dialog[open] [aria-roledescription="zoomable picture"][data-pp-shown]');
+    await port.waitFor({ timeout: 10_000 });
+    const zoom = () => page.locator('dialog[open] [data-pp-zoom]').innerText();
+    const fit = await zoom();
+    const box = (await port.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.wheel(0, -400);
+    await expect.poll(zoom, { timeout: 5_000 }).not.toBe(fit);
+    await page.keyboard.press('Escape');
+    await page.locator('dialog[open]').waitFor({ state: 'detached' });
+    expect(await picture.evaluate((b) => b === document.activeElement)).toBe(true);
+    expect(trouble).toEqual([]);
+    await page.close();
+  }, TIMEOUT);
+
   test('served by its own server, the home page lists the pages, the newest first, under the project\'s title', async () => {
     const { page, trouble } = await openPage('/');
     expect(await page.title()).toContain('demo: progress');
@@ -190,10 +209,19 @@ describe('a real export', () => {
     expect(await article.locator('[data-component="compare"] figcaption').innerText()).toBe('Before and after');
     expect(await article.locator('[data-component="diagram"] figcaption').innerText()).toBe('From data to depth');
     // A figure's tools are picture buttons in its corner, not a row of words under it.
+    // A live chart's are its zoom tools, Enlarge and Fullscreen.
     const tools = article.locator('[data-component="chart"] [data-pp-tools] button');
-    expect(await tools.count()).toBe(1);
-    expect(await tools.getAttribute('aria-label')).toBe('Fullscreen');
-    expect(await tools.innerText()).toBe('');
+    await expect.poll(() => tools.count(), { timeout: 20_000 }).toBe(6);
+    expect(await tools.evaluateAll((bs) => bs.map((b) => b.getAttribute('aria-label')))).toEqual([
+      'Zoom in',
+      'Zoom out',
+      'Show the whole (double click)',
+      'Select a region to zoom',
+      'Enlarge',
+      'Fullscreen',
+    ]);
+    expect(await tools.evaluateAll((bs) => bs.map((b) => (b as HTMLElement).innerText).join(''))).toBe('');
+
     const video = article.locator('[data-component="video"] video');
     await video.scrollIntoViewIfNeeded();
     await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.readyState >= 1 && v.videoWidth > 0), { timeout: 20_000 }).toBe(true);

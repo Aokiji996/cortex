@@ -40,6 +40,18 @@ body[data-theme="dark"] :is(.pdf-canvas,.pdf-was){filter:brightness(.94)}
 .pic-region[data-point]{width:16px;height:16px;transform:translate(-50%,-50%);border-radius:50%;border:2px solid #ffffff;background:var(--hl-comment-line);box-shadow:0 0 0 1px rgba(0,0,0,.45)}
 .pic-region[data-point][data-draft],.pic-region[data-point].is-drawing{border-style:solid;background:var(--focus)}
 .pic-region.is-active{outline:2px solid var(--focus);outline-offset:2px;z-index:3}
+/* a comment on words selected on a page: each line they cover underlined as a passage of a text is (doc.css, mark.hl):
+   a 3 px line in the comment's colour over an edge of the sheet's colour, a see-through tint over the words; the line is
+   broken while the comment waits for the Send */
+.pdf-words{position:absolute;inset:0;z-index:2;pointer-events:none}
+.pdf-word-line{position:absolute;box-sizing:content-box;padding-bottom:5px;border-radius:2px 2px 0 0;--cm-dash:100%;--cm-gap:0px;
+  background:repeating-linear-gradient(to right,var(--hl-comment-mark) 0 var(--cm-dash),transparent 0 calc(var(--cm-dash) + var(--cm-gap))) left bottom/100% 3px no-repeat,
+    linear-gradient(#ffffff,#ffffff) left bottom 3px/100% 2px no-repeat,
+    linear-gradient(color-mix(in srgb,var(--hl-comment-line) 15%,transparent),color-mix(in srgb,var(--hl-comment-line) 15%,transparent));}
+.pdf-words[data-draft] .pdf-word-line{--cm-dash:6px;--cm-gap:4px}
+.pdf-words[data-kind="explain"] .pdf-word-line{--hl-comment-mark:var(--hl-explain-line)}
+.pdf-words[data-kind="approve"] .pdf-word-line{--hl-comment-mark:var(--ok)}
+.pdf-words.is-active .pdf-word-line{outline:2px solid var(--focus);outline-offset:2px;background-color:color-mix(in srgb,var(--hl-comment-line) 26%,transparent)}
 
 /* pdf.js's text layer: each run of text placed over its glyphs, transparent, scaled to their width */
 .textLayer{position:absolute;text-align:initial;inset:0;overflow:clip;opacity:1;line-height:1;letter-spacing:normal;word-spacing:normal;

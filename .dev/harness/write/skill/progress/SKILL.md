@@ -52,7 +52,10 @@ on" in its place.
 ```
 
 PNG, JPEG, WebP, GIF, AVIF or SVG. The words in brackets are the picture's caption, drawn
-under it. A picture inside a sentence or a table is no figure and needs none.
+under it. A picture inside a sentence or a table is no figure and needs none. A click on a
+picture (or an `::svg`) opens it as large as the window allows, where the reader zooms in down
+to single pixels and reads the pixel under the pointer: give the picture at its full resolution
+and do not enlarge a detail into a second picture.
 
 ### 2. A diagram
 
@@ -74,7 +77,12 @@ drawn in an export only: the hub shows its text, so a page uses Mermaid.
 
 The file is a Plotly figure: JSON with `data` and `layout`, as `fig.write_json("loss.json")`
 writes it in Python. Give the axes their names and units in the figure itself. `height` is in
-pixels, 420 when absent. The chart can be zoomed and its values read.
+pixels, 420 when absent. A drag moves the chart, the wheel zooms it, a double click shows the
+whole, and the pointer shows the values: of every series at one x when the series are lines or
+bars over one shared x axis, else of the nearest point. Its tools zoom, select a region and
+open it enlarged. Name each series (`name`) and give `hovertemplate` units where a bare number
+would not say what it is. A `dragmode` or `hovermode` set in the figure's `layout` is kept; a 3D
+chart, a map or a pie keeps Plotly's own drag.
 
 ### 4. A formula
 
@@ -121,10 +129,40 @@ again at its end. A video loads only when it is played.
 :::
 ```
 
-Two pictures of the same size are compared under a divider the reader drags. The words in
-brackets label each side; the block's caption stands under the whole comparison. Two to four
-videos compare too: two under the divider, or side by side with `mode="side"`; three or four
-in a grid. They play on one time.
+A comparison holds two items or more, as many as the point needs. The words in brackets label
+each item; the block's caption stands under the whole, and is the one caption the comparison
+needs. Two pictures of the same size, or two videos, are compared under a divider the reader
+drags; anything else stands in a grid, each item labelled, and the reader zooms, moves and turns
+them together and shows one alone with a click or the keys 1 to 9.
+
+Pictures are image lines; every other item is a call with its label in brackets and its file
+from `media/`: `::chart[…]{src=…}`, `::svg`, `::html`, `::video`, `::splat`, `::pointcloud`.
+
+```
+:::compare{caption="Depth maps of frame 12 from three models: only ours keeps the far wall flat"}
+![Ours](media/depth-ours.png)
+![Baseline](media/depth-base.png)
+![Ground truth](media/depth-truth.png)
+:::
+
+:::compare{caption="The loss of three seeds falls alike until step 3k" columns="3" height="260"}
+::chart[Seed 1]{src="media/loss-seed1.json"}
+::chart[Seed 2]{src="media/loss-seed2.json"}
+::chart[Seed 3]{src="media/loss-seed3.json"}
+:::
+
+:::compare{caption="The splat at 30k and 60k steps: the hedge fills in"}
+::splat[30k steps]{src="media/garden-30k.spz"}
+::splat[60k steps]{src="media/garden-60k.spz"}
+:::
+```
+
+`columns` sets the grid's columns (left out, they follow the number of items and the width),
+`height` the height of a chart's or a scene's cell. The views are linked: the pictures show the
+same place, the charts the same ranges and the values at the same x, the videos play on one
+time, and a drag turns every scene alike: scenes of one place are seen through one camera,
+scenes in coordinates of their own each about its own centre. `link="false"` frees them.
+Scenes in a comparison wait behind one Enable for all of them.
 
 ### 8. A 3D scene
 

@@ -129,6 +129,12 @@ func (e *Engine) Read(ctx context.Context, id string) (*ReadResult, error) {
 	res.Next = "Nothing waits for you."
 	if len(res.Comments)+len(res.Approved)+len(res.Answers) > 0 {
 		res.Next = "An item with comments: work from them, then put it in review again (review need: true), which drops its comments; a comment of kind explain asks you to explain that passage, one of kind approve approves that passage alone. An item that master approved and that also holds comments got them with or after the approval: work them in and put it in review again, for master to see the change. An approved item with a note: master asks for that small change with no new review: make it, then call review with settle: true. items lists every comment that still stands, read or not."
+		for _, rc := range res.Comments {
+			if rc.State == "standing" {
+				res.Next += " A comment on a paper's PDF (state standing) can come at any time: its source names the file and lines it lies in (or says why none was found; then its where and the words of its anchor stand). Work it into that section; a comment that changes what the paper claims goes into the proposal or the spec it touches first, and you tell master so. Once the PDF is built again, take the PDF out (review need: false): its comments are dealt with, and it stays open for master's comments."
+				break
+			}
+		}
 	}
 	if res.Settled {
 		res.Next += " The worktree is settled: every item of it is approved and sent, none holds comments and no note waits. Tell the coordinator: it is merged without another word of master's."
@@ -137,7 +143,7 @@ func (e *Engine) Read(ctx context.Context, id string) (*ReadResult, error) {
 }
 
 // States are the states of an item in review.
-var States = map[string]bool{"needs_review": true, "commented": true, "approved": true, "evidence": true}
+var States = map[string]bool{"needs_review": true, "commented": true, "approved": true, "evidence": true, "standing": true}
 
 // StandIn is the items call as it is given: a project (and a worktree, or all), or the caller's
 // agent id in their place; a kind and a state, or all.
@@ -197,7 +203,7 @@ func (e *Engine) Stand(in StandIn) (*StandResult, error) {
 	}
 	if in.State != "" {
 		if !States[in.State] {
-			return nil, invalid("state is needs_review, commented, approved or evidence; %q is none", in.State)
+			return nil, invalid("state is needs_review, commented, approved, evidence or standing; %q is none", in.State)
 		}
 		where, args = where+` AND state = ?`, append(args, in.State)
 	}

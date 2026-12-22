@@ -7,6 +7,7 @@
  * a React host needs.
  */
 import { frameBounds, type Bounds, type Viewpoint } from './framing';
+import { takeSwipes, turnBy, zoomBy } from './swipe';
 
 /** Raised when the browser cannot make a 3D surface. */
 export class No3DError extends Error {}
@@ -33,6 +34,8 @@ export interface Viewer {
   getViewpoint(): Viewpoint;
   /** Moves the camera to a viewpoint in scene coordinates and draws. */
   setViewpoint(v: Viewpoint): void;
+  /** Zooms about the target: above 1 closer, below 1 farther. */
+  zoom(by: number): void;
   /**
    * Disposes the controls, the scene's geometries and materials and the renderer, calls
    * forceContextLoss so the browser's surface slot is free at once, and removes the canvas.
@@ -70,6 +73,7 @@ export async function createViewer(container: HTMLElement, options: ViewerOption
   // A viewer takes no keys (listenToKeyEvents is never called): the arrows stay the deck's.
   const controls = new OrbitControls(camera, canvas);
   controls.enableDamping = false;
+  const swipes = takeSwipes(container, (dx, dy) => turnBy(controls, container.clientHeight, dx, dy));
 
   // The buffer follows the layout size times the deck's zoom, so it matches what is shown.
   let width = 0;
@@ -162,9 +166,11 @@ export async function createViewer(container: HTMLElement, options: ViewerOption
       };
     },
     setViewpoint,
+    zoom: (by) => zoomBy(controls, by),
     dispose() {
       if (disposed) return;
       disposed = true;
+      swipes();
       resize.disconnect();
       controls.removeEventListener('change', requestDraw);
       controls.dispose();

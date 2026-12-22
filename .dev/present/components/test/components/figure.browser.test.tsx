@@ -3,13 +3,14 @@
 // own tools join that bar once it is enabled; a host may put tools of its own into it, and may
 // draw the captions itself.
 import { act } from 'react';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { FailureCard } from '../../src/components/FailureCard';
 import { FigureTools } from '../../src/components/Figure';
 import { Html } from '../../src/components/Html';
 import { Image } from '../../src/components/Image';
 import { Splat } from '../../src/components/Splat';
+import { Stopped } from '../../src/components/Stopped';
 import { Svg } from '../../src/components/Svg';
 import { area, fig, makeHost, renderIn, until } from './harness';
 import aPng from './fixtures/a.png?url';
@@ -51,6 +52,9 @@ describe('the tools of a figure', () => {
     // Where nothing hovers the bar stays, dimmed; elsewhere it is hidden and takes no click.
     expect(getComputedStyle(tools()).opacity).toBe(hoverless ? '0.65' : '0');
     if (!hoverless) expect(getComputedStyle(tools()).pointerEvents).toBe('none');
+    // The first stop is the drawing itself, which enlarges it; the next is the bar's first button.
+    await userEvent.tab();
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Enlarge the drawing');
     await userEvent.tab();
     expect(document.activeElement).toBe(tools().querySelector('button'));
     await until(() => getComputedStyle(tools()).opacity === '1', 2000, 'the bar shown for the keyboard');
@@ -162,5 +166,36 @@ describe('a card in place of a drawing', () => {
     await renderIn(t, <FailureCard reason="not-found" detail="media/gone.png" />);
     const card = document.querySelector<HTMLElement>('[role="note"]')!;
     expect(card.dataset.ppFailure).toBe('not-found');
+  });
+});
+
+describe('a figure that throws', () => {
+  test('says so in its own place, leaves the others, and is drawn again when asked', async () => {
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => {});
+    let faulty = true;
+    const Figure = () => {
+      if (faulty) throw new Error('No size. And more');
+      return <p id="drawn">Drawn</p>;
+    };
+    const { screen } = await renderIn(
+      makeHost(),
+      <>
+        <Stopped>
+          <Figure />
+        </Stopped>
+        <Stopped>
+          <p id="other">Another</p>
+        </Stopped>
+      </>,
+    );
+    const { container } = screen;
+    const card = () => container.querySelector('[data-pp-failure="stopped"]');
+    expect(card()?.textContent).toBe('This figure stopped: No size.');
+    expect(container.querySelector('#other')).not.toBeNull();
+    faulty = false;
+    await act(async () => container.querySelector('button')!.click());
+    expect(card()).toBeNull();
+    expect(container.querySelector('#drawn')).not.toBeNull();
+    quiet.mockRestore();
   });
 });

@@ -24,3 +24,9 @@ mark.hl[data-draft][data-kind="approve"]{border-bottom-style:double}
 .sel-menu[data-region]{transform:none}
 /* a card shown from the part of a diagram that carries its comment (src/diagram.ts) */
 .cmt.is-active{outline:2px solid var(--focus);outline-offset:1px}
+/* a comment sent on a paper's PDF open for comments: where the hub found it in the sources, or why not */
+.cmt-source{display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin:0;color:var(--ink-2)}
+.cmt-source .btn-link{display:inline-flex;align-items:center;gap:4px;overflow-wrap:anywhere}
+.cmt-source[data-source="unresolved"]{color:var(--ink)}
+.cmt-source[data-source="unresolved"] svg{color:var(--warn)}
+.cmt[data-sent] .cmt-pill[data-read]{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ink)}

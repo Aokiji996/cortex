@@ -388,7 +388,7 @@ func (k *packer) describe(extra, user string) {
 	each := func(dir string, program string, args func(env string) []string, to string) {
 		list, _ := os.ReadDir(dir)
 		for _, d := range list {
-			if !d.IsDir() || k.tar == nil {
+			if !d.IsDir() || k.tar == nil || taken(filepath.Join(dir, d.Name(), made)) { // cortex setup makes its servers' again
 				continue
 			}
 			out, err := exec.Command(program, args(filepath.Join(dir, d.Name()))...).Output()
@@ -399,15 +399,19 @@ func (k *packer) describe(extra, user string) {
 			keep(fmt.Sprintf(to, d.Name()), out)
 		}
 	}
-	// A server at an address of this machine is started by something else than Cortex.
+	// Cortex's own MCP servers are made and started again by cortex setup. Another one at an address
+	// of this machine is started by something else.
 	var own map[string]server
+	ours := k.w.Services()
 	if taken(k.w.path(localServers)) { // else servers would write it
 		own, _ = k.w.servers()
+		servers, _ := k.w.shared()
+		ours = append(ours, servers...)
 	}
 	if len(own) > 0 {
 		here := []string{}
 		for name, s := range own {
-			if u, err := url.Parse(s.URL); err == nil && (u.Hostname() == "127.0.0.1" || u.Hostname() == "localhost" || u.Hostname() == "::1") {
+			if u, err := url.Parse(s.URL); err == nil && !s.Run && (u.Hostname() == "127.0.0.1" || u.Hostname() == "localhost" || u.Hostname() == "::1") {
 				here = append(here, name)
 			}
 		}
@@ -431,7 +435,7 @@ func (k *packer) describe(extra, user string) {
 	for _, u := range units {
 		b, err := os.ReadFile(u)
 		own := false
-		for _, s := range k.w.Services() {
+		for _, s := range ours {
 			own = own || filepath.Base(u) == s.Name+".service"
 		}
 		if err == nil && !own && strings.Contains(string(b), k.w.Root+"/") {

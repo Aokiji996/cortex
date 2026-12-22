@@ -35,6 +35,23 @@ if [ -f "$stamp" ] && [ "$(cat "$stamp")" = "$head" ] && [ -f "$part/dist/manife
 fi
 
 command -v npm >/dev/null 2>&1 || { echo "part.sh: npm is not found; the component part is built with it" >&2; exit 1; }
+# npm ci empties node_modules before it installs. Where that folder is a link, or lies outside this
+# checkout (a worktree whose part/ or part/node_modules leads into the main checkout), it would
+# empty another checkout's install: nothing is installed then.
+real_root="$(cd "$root" && pwd -P)"
+modules="$part/node_modules"
+if [ -L "$modules" ]; then
+	echo "part.sh: $modules is a link to $(readlink "$modules"); npm ci would empty what it leads to, so nothing is installed: remove the link and run part.sh again" >&2
+	exit 1
+fi
+if [ -d "$modules" ]; then real_modules="$(cd "$modules" && pwd -P)"; else real_modules="$(cd "$part" && pwd -P)/node_modules"; fi
+case "$real_modules" in
+"$real_root"/*) ;;
+*)
+	echo "part.sh: $modules lies at $real_modules, outside this checkout ($real_root); npm ci would empty it, so nothing is installed" >&2
+	exit 1
+	;;
+esac
 (cd "$part" && npm ci --no-audit --no-fund --ignore-scripts --silent && node build.mjs >/dev/null)
 [ -f "$part/dist/manifest.json" ] || { echo "part.sh: the build wrote no dist/manifest.json" >&2; exit 1; }
 case "$head" in *+changes) ;; *) printf '%s\n' "$head" > "$stamp" ;; esac

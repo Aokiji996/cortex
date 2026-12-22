@@ -440,7 +440,7 @@ test('? opens the list naming every key; j does nothing while it is open; Esc cl
   await page.keyboard.press('?');
   await list.waitFor();
   assert.deepEqual(await list.locator('dt kbd').allTextContents(),
-    ['a', 'r', 's', 'Alt+A', 'Alt+E', 'j / k', '] / [', 'h', 'n / p', 'f', 'i', '+ / −', '0', '1', 'u', '?', 'Esc', 'Ctrl+Enter', 'A B… 1–9']);
+    ['a', 'r', 's', 'Alt+A', 'Alt+E', 'j / k', '] / [', 'h', 'n / p', 'f', 'i', '+ / −', '0', '1', 'l', 'u', '?', 'Esc', 'Ctrl+Enter', 'A B… 1–9']);
   // the rows of the moving keys say what they do among worktrees
   const said = async (keys: string) => flat(await list.locator('dl > div', { has: page.locator('kbd', { hasText: new RegExp(`^${keys.replace(/[[\]/]/g, '\\$&')}$`) }) }).locator('dd').textContent());
   assert.equal(await said('j / k'), 'The next / previous item of this project that waits for you; from a worktree’s page, the worktree’s first / last');

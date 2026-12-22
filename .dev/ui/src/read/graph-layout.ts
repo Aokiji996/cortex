@@ -2,15 +2,17 @@
 // hubs start from, and the forces that move it, by the rules of Obsidian's graph view. No DOM, so unit-tested
 // (test/read/unit/graph.test.ts).
 //
-// A graph holds hubs (a collection, a folder, a topic, a paper that several topics rest on) and leaves (a paper, a
-// chapter), each leaf on one hub or on several. A hub is as large as what lies under it at every level. A graph of
+// A graph holds hubs (a collection, a folder, a lesson, a wiki's area) and leaves (a paper, a chapter, a wiki page),
+// each leaf on one hub or on several. A hub is as large as what lies under it at every level. A graph of
 // forces started anywhere ends tangled, so each hub is first a disc with room for its leaves, several orders of the
 // branches are tried, and the one with the fewest crossed links is handed to the forces.
 
 /** What a node is, by its colour: a place to go on from (`hub`), a leaf by how far it is (`none`, `begun`, `under`,
- *  `done`), or what it rests on (`source`). */
-export type Tone = 'hub' | 'none' | 'begun' | 'under' | 'done' | 'source';
-export const TONES: readonly Tone[] = ['hub', 'none', 'begun', 'under', 'done', 'source'];
+ *  `done`), or a page of the vault's wiki (`wiki`; `stale` once the date it is good until has passed). */
+export type Tone = 'hub' | 'none' | 'begun' | 'under' | 'done' | 'wiki' | 'stale';
+export const TONES: readonly Tone[] = ['hub', 'none', 'begun', 'under', 'done', 'wiki', 'stale'];
+/** The tones that only some graphs or places hold: in the legend only while the part shown holds one. */
+export const SOMETIMES: ReadonlySet<Tone> = new Set(['hub', 'wiki', 'stale']);
 
 export interface GraphNode {
   id: string; name: string; tone: Tone; hub: boolean;
@@ -26,6 +28,8 @@ export interface GraphNode {
   href?: string;
   /** Where a right press leads (Zotero). */
   aside?: string;
+  /** Drawn as a square, not a disc: a node of the wiki, told from the math and the lessons by its shape as well. */
+  square?: boolean;
 }
 /** A graph whole: its nodes by id, the hub at its top, and the links beside those of the hubs and their leaves. */
 export interface Graph { nodes: ReadonlyMap<string, GraphNode>; top: string; links?: readonly (readonly [string, string])[] }

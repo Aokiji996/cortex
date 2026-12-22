@@ -40,7 +40,10 @@ type Config struct {
 	// how long one build may take (0: five minutes).
 	Latexmk     string
 	BuildSettle time.Duration
-	BuildLimit  time.Duration
+	// Synctex is the program that reads a build's SyncTeX data (synctex), by which a comment on a
+	// region of a document's PDF is found in its sources; "" for none: then by its words alone.
+	Synctex    string
+	BuildLimit time.Duration
 }
 
 // The default of Config.PickupAfter.

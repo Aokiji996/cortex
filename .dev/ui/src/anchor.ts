@@ -41,7 +41,7 @@ export function regionWords(rect: Region['rect']): string {
   return `box at ${placeWords(x + w / 2, y + h / 2)}, ${pc(w)} × ${pc(h)} of the page`;
 }
 
-const linesWords = (l: [number, number]): string => (l[0] === l[1] ? `Line ${l[0]}` : `Lines ${l[0]}–${l[1]}`);
+export const linesWords = (l: [number, number]): string => (l[0] === l[1] ? `Line ${l[0]}` : `Lines ${l[0]}–${l[1]}`);
 
 export const isRegion = (a: Anchor): a is Region => 'page' in a;
 /** A region of a picture: a rectangle and the picture's size, no page. */
@@ -68,7 +68,9 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export function anchorWords(anchor: Anchor | null, kind: Kind): string {
   if (!anchor) return kind === 'outer' ? 'The whole thing' : kind === 'pdf' ? 'The whole PDF' : kind === 'image' ? 'The whole picture' : 'The whole doc';
   if (isPictureRegion(anchor)) return cap(pictureWords(anchor.rect));
-  if (isRegion(anchor)) return `Page ${anchor.page} · ${regionWords(anchor.rect)}${anchor.lines ? ` · ${linesWords(anchor.lines).toLowerCase()} of the source` : ''}`;
+  // words selected on a page: the lines they cover; a drawn region: its box or its point
+  const what = (r: Region) => (r.bands?.length ? `words on ${r.bands.length === 1 ? 'one line' : `${r.bands.length} lines`}` : regionWords(r.rect));
+  if (isRegion(anchor)) return `Page ${anchor.page} · ${what(anchor)}${anchor.lines ? ` · ${linesWords(anchor.lines).toLowerCase()} of the source` : ''}`;
   return linesWords((anchor as Passage).lines);
 }
 
@@ -92,6 +94,10 @@ export function readAnchor(raw: unknown): Anchor | null {
     const quote = str(a.quote), lines = lineRange(a.lines);
     if (quote) r.quote = quote;
     if (lines) r.lines = lines;
+    if (Array.isArray(a.bands)) {
+      const bands = a.bands.filter((b): b is number[] => Array.isArray(b) && b.length === 4 && b.every(num)).slice(0, 24).map((b) => b.map(unit) as Region['rect']);
+      if (bands.length) r.bands = bands;
+    }
     return r;
   }
   const lines = lineRange(a.lines);

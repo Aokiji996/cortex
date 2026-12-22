@@ -3,9 +3,12 @@
 // waits in each and, unfolded, their worktrees and merged docs, the legend), the route's view, and
 // the notices.
 import { useEffect, useState } from 'preact/hooks';
+import { awayLine } from '../away.ts';
 import { rootZoom } from '../layout.ts';
+import { PhoneHead, usePhone } from './phone.tsx';
 import { SideWidth } from '../side.ts';
 import { allRows, waitingByProject } from '../inbox.ts';
+import { plural } from '../text.ts';
 import { ReadEntry, ReadSide, readRowCount, startRead } from '../read/entries.tsx';
 import type { State, Store } from '../store.ts';
 import { Icon } from './icons.tsx';
@@ -48,29 +51,30 @@ export function App({ store }: { store: Store }) {
     return () => w.stop();
   }, []);
   useEffect(() => { if (s.projectsListed) width?.ready(); }, [width, s.projectsListed]);
-  const unfolded = s.projects.some((p) => s.unfolded[p.id]);
+  const phone = usePhone(), unfolded = s.projects.some((p) => s.unfolded[p.id]);
   return <div class="app" data-conn={s.conn} data-drawer={s.drawer || undefined}>
     <a class="skip" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus(); }}>Skip to content</a>
     <header class="topbar">
-      <button type="button" class="icon-btn menu-btn" aria-label="Menu" title="The side menu" aria-expanded={s.drawer === 'side'} aria-controls="side"
-        onClick={() => store.setDrawer(s.drawer === 'side' ? '' : 'side')}><Icon n="menu" /></button>
-      <div class="brand"><span class="brand-mark"><Icon n="hub" /></span>Cortex</div>
+      <button type="button" class="icon-btn menu-btn" aria-label="Menu" title="The side menu" data-warn={phone && s.notifyState && awayLine(s.notifyState).tone === 'warn' ? '' : undefined} aria-expanded={s.drawer === 'side'} aria-controls="side"
+        onClick={() => store.setDrawer(s.drawer === 'side' ? '' : 'side')}><Icon n="menu" />{phone && total > 0 && <span class="need menu-need" title={`${plural(total, 'thing')} wait${total === 1 ? 's' : ''} for you`}>{total}</span>}</button>
+      {!phone && <div class="brand"><span class="brand-mark"><Icon n="hub" /></span>Cortex</div>}
       <span class="spacer" />
       <div class="topbar-right">
         <SendBar s={s} store={store} />
-        <AwayBar s={s} store={store} />
-        <span class="conn" data-conn={s.conn} role="status"><span class="dot" />{CONN[s.conn]}</span>
-        <div class="pop-wrap">
+        {!phone && <AwayBar s={s} store={store} />}
+        {/* in a phone's window the away switch, the connection and the settings stand in the menu */}
+        {!phone && <span class="conn" data-conn={s.conn} role="status"><span class="dot" />{CONN[s.conn]}</span>}
+        {!phone && <div class="pop-wrap">
           <button type="button" class="icon-btn" id="settingsBtn" aria-label="Settings" title="Settings" aria-expanded={s.pop === 'settings'} aria-controls="settingsPop"
             onClick={() => store.setPop(s.pop === 'settings' ? '' : 'settings')}><Icon n="gear" /></button>
           {s.pop === 'settings' && <Settings s={s} store={store} />}
-        </div>
+        </div>}
       </div>
     </header>
     <WritingRow s={s} store={store} />
-    <Side s={s} rows={total} waiting={waiting} unfolded={unfolded} store={store} />
+    <Side s={s} rows={total} waiting={waiting} unfolded={unfolded} store={store} phone={phone} />
     {width && <SideEdge width={width} />}
-    {s.drawer && <div class="scrim" aria-hidden="true" onClick={() => store.setDrawer('')} />}
+    {s.drawer && !phone && <div class="scrim" aria-hidden="true" onClick={() => store.setDrawer('')} />}
     <main class="main" id="main" tabIndex={-1}>
       {s.conn === 'connecting' && <div class="line line-connecting" role="status"><Icon n="hub" />Connecting to the hub</div>}
       {s.conn === 'lost' && (s.tabsOpen >= 6
@@ -92,9 +96,11 @@ export function App({ store }: { store: Store }) {
   </div>;
 }
 
-/** The settings panel under the gear: Notify, Theme, the Layout tried, Keys. Kept in this browser. */
-function Settings({ s, store }: { s: State; store: Store }) {
-  return <div class="pop" id="settingsPop" role="dialog" aria-label="Settings">
+/** The settings panel under the gear: Notify, Theme, the Layout tried, Keys. Kept in this browser. In a phone's window it
+ *  is the menu's last part (`inMenu`), without what the phone's page has not: the keys, and the tables' width, which there
+ *  is the window's. */
+function Settings({ s, store, inMenu = false }: { s: State; store: Store; inMenu?: boolean }) {
+  return <div class={inMenu ? 'menu-settings' : 'pop'} id="settingsPop" role={inMenu ? 'group' : 'dialog'} aria-label="Settings">
     <AwayRow s={s} store={store} />
     <div class="pop-row">
       <Icon n="bell" />
@@ -112,12 +118,12 @@ function Settings({ s, store }: { s: State; store: Store }) {
       </div>
     </div>
     <div class="pop-sep" />
-    <LayoutRow />
-    <div class="pop-row">
+    {!inMenu && <LayoutRow />}
+    {!inMenu && <div class="pop-row">
       <Icon n="code" />
       <span class="lbl"><b>Keys</b><span class="cap muted">Review without the mouse</span></span>
       <button type="button" class="btn btn-ghost btn-sm" data-act="keys" aria-label="Keys: the list of every key" onClick={() => store.setPop('keys')}>Show <kbd>?</kbd></button>
-    </div>
+    </div>}
   </div>;
 }
 
@@ -161,9 +167,11 @@ function SideEdge({ width }: { width: SideWidth }) {
 
 /** The side menu: the inbox, the vault, the projects (each unfolds into its worktrees and its merged docs), the legend
  *  of the marks. */
-function Side({ s, store, rows, waiting, unfolded }: { s: State; store: Store; rows: number; waiting: Record<string, number>; unfolded: boolean }) {
+function Side({ s, store, rows, waiting, unfolded, phone }: { s: State; store: Store; rows: number; waiting: Record<string, number>; unfolded: boolean; phone: boolean }) {
   const r = s.route;
-  return <nav class="side" id="side" aria-label="Places" data-open={s.drawer === 'side' ? '' : undefined}>
+  return <nav class="side" id="side" aria-label="Places" data-open={s.drawer === 'side' ? '' : undefined}
+    onClick={phone ? (e) => { if ((e.target as Element).closest('a[href]')) store.setDrawer(''); } : undefined}>
+    {phone && <PhoneHead title="Cortex" sub={CONN[s.conn]} icon="x" label="Close the menu" onBack={() => store.setDrawer('')} />}
     <a class="tree-item needs-link" href={href({ view: 'inbox' })} aria-current={r.view === 'inbox'}>
       <Icon n="inbox" /><span class="nm">Inbox</span>{rows ? <span class="need">{rows}</span> : null}</a>
     <a class="tree-item side-entry" data-entry="vault" href={href({ view: 'vault' })} aria-current={r.view === 'vault' ? 'true' : undefined}><Icon n="book" /><span class="nm">Vault</span></a>
@@ -172,6 +180,7 @@ function Side({ s, store, rows, waiting, unfolded }: { s: State; store: Store; r
     <a class="tree-label eyebrow" href={href({ view: 'projects' })} aria-current={r.view === 'projects'}>Projects · {s.projects.length}</a>
     {s.projects.map((p) => <ProjectBranch key={p.id} p={p} need={waiting[p.id] ?? 0} s={s} store={store} />)}
     {unfolded && <TreeLegend />}
+    {phone && <><h2 class="tree-label eyebrow">Settings</h2><Settings s={s} store={store} inMenu /></>}
   </nav>;
 }
 
@@ -182,7 +191,7 @@ function Route({ s, store }: { s: State; store: Store }) {
     case 'projects': return <ProjectsView s={s} store={store} />;
     case 'project': return <ProjectView project={r.project} s={s} store={store} />;
     case 'worktree': return <WorktreeView project={r.project} worktree={r.worktree} s={s} store={store} />;
-    case 'item': return <ReviewView project={r.project} item={r.item} s={s} store={store} />;
+    case 'item': return <ReviewView project={r.project} item={r.item} s={s} store={store} {...(r.lines ? { lines: r.lines } : {})} />;
     case 'grid': return <GridView project={r.project} worktree={r.worktree} folder={r.folder} s={s} store={store} />;
     case 'question': return <QuestionView id={r.id} s={s} store={store} />;
     case 'vault': return <VaultView path={r.path ?? ''} s={s} store={store} />;

@@ -19,6 +19,7 @@ Check the files the prompt names. When it names none: every file of the worktree
 - **The citations and the bibliography:** run the two checks of the skill `~/.cortex/.dev/harness/write/skill/paper-build/SKILL.md` again.
 - **The build:** `items {project, worktree}` must show the paper's build as `built`, with no `undefined` line. A build that is `failed`, or a PDF that is not committed as the hub built it, is a point.
 - **The pages:** make one image per page from the paper's PDF with `pdf_review.sh`, into a folder outside the project, and look at each image. What overlaps, overflows, stands at the wrong place or shows `[?]`, and a figure that does not render right, is a point.
+- **A `.tex` file changed for a comment on the paper's PDF:** `items {project, worktree}` shows the comment and its `source` until the writer takes the PDF out. It is worked in at the place `source` names (or, where that is `unresolved`, at the place its page and words show), and changes no claim the design does not hold.
 - **A figure's script** is code: check it as the menu `code` says.
 
 You may build apart for your own look (`compile.sh --outdir <a folder outside the project>`). You never build inside the project and never put a PDF there.

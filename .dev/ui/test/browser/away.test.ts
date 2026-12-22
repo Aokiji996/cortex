@@ -9,6 +9,7 @@
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { closeChrome, flat, Hub, open, until, withPage } from '../harness.ts';
+import { onPhone, PHONE, tap, tapAt } from '../phone.ts';
 
 /** A moment as the page says it: the clock, with the day before it when it is not today's. */
 const CLOCK = String.raw`(?:\d{4}-\d\d-\d\d )?\d\d:\d\d`;
@@ -161,7 +162,7 @@ test('messages: one taken, one QQ holds for review, one that may not have arrive
   } finally { await h.stop(); }
 });
 
-test('a window 390 px wide: the bar holds no switch; it is the first row of the settings, and its words open the panel', async () => {
+test('a phone\'s window: the bar holds no switch; it is the first row of the settings, in the menu, and its words open the panel over the whole window', async () => {
   const h = await hubWith(NOT_READY);
   try {
     // a wide window keeps the switch in the bar, and the settings show no row for it
@@ -171,36 +172,35 @@ test('a window 390 px wide: the bar holds no switch; it is the first row of the 
       await o.page.locator('#settingsPop').waitFor();
       assert.equal(await o.page.locator('#settingsPop .away-row').count(), 0);
     });
-    await withPage(h, ['#/inbox', { width: 390, height: 800 }] as const, async (o) => {
+    await onPhone(h, '#/inbox', async (o) => {
       const page = o.page;
-      await page.locator('#settingsBtn').waitFor();
-      await until(async () => (await page.locator('#away').count()) === 1, 'Notify\'s state was read');
-      assert.equal(await page.locator('#awaySwitch').isVisible(), false, 'no switch in the bar');
-      assert.equal(await page.locator('#awayState').isVisible(), false, 'nor its words');
-      const gear = (await page.locator('#settingsBtn').boundingBox())!;
-      assert.ok(gear.x + gear.width <= 390, `the gear stays in the window: ${gear.x + gear.width}`);
-      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'no page-wide side scroll');
-      await page.locator('#settingsBtn').click();
-      const row = page.locator('#settingsPop .pop-row.away-row');
+      await tap(page, '.menu-btn');
+      const row = page.locator('.side #settingsPop .pop-row.away-row');
       await row.waitFor();
-      assert.deepEqual(await page.locator('#settingsPop .pop-row .lbl b').allTextContents(), ['Away', 'Notify', 'Theme', 'Layout', 'Keys'], 'the first row');
+      assert.equal(await page.locator('#awaySwitch, #awayState').count(), 0, 'no switch in the bar, nor its words');
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'no page-wide side scroll');
+      assert.deepEqual(await page.locator('#settingsPop .pop-row .lbl b').allTextContents(), ['Away', 'Notify', 'Theme'], 'the first row');
       assert.equal(flat(await row.locator('.away-row-state').textContent()), 'off');
       const sw = row.locator('[role="switch"]');
       assert.equal(await sw.getAttribute('aria-checked'), 'false');
-      await sw.click();
+      await tap(page, '.away-row [role="switch"]');
       await until(async () => (await sw.getAttribute('aria-checked')) === 'true', 'the switch is on');
       assert.equal((await h.http<{ away: boolean }>('GET', '/v1/away')).away, true, 'the hub keeps it');
       await until(async () => flat(await row.locator('.away-row-state').textContent()) === 'nothing can be sent', 'its words say how it goes');
       assert.equal(await row.getAttribute('data-tone'), 'warn');
-      // its words open the same panel, which fits the window
-      await row.locator('.away-row-state').click();
+      assert.equal(await page.locator('.menu-btn').getAttribute('data-warn'), '', 'the menu\'s button carries a mark of it');
+      // its words open the same panel, over the whole window, and its button leads back to the menu
+      await tap(page, '.away-row-state');
       const pop = page.locator('#awayPop');
       await pop.waitFor();
       assert.match(flat(await pop.locator('.away-says').textContent()), new RegExp(`^On since ${CLOCK}: the hub would tell you by QQ what needs you, but QQ is not ready, so nothing is sent\\.$`));
       const box = (await pop.boundingBox())!;
-      assert.ok(box.x >= 0 && box.x + box.width <= 390, 'the panel fits the window');
-      await page.keyboard.press('Escape');
+      assert.deepEqual([box.x, box.y, box.width, box.height], [0, 0, PHONE.width, PHONE.height], 'the panel fills the window');
+      await tapAt(page, 200, 500);
+      assert.equal(await pop.count(), 1, 'a tap on its words leaves it open');
+      await tap(page, '#awayPop .ph-back');
       await pop.waitFor({ state: 'detached' });
+      assert.equal(await row.isVisible(), true, 'the menu stands where it stood');
     });
   } finally { await h.stop(); }
 });

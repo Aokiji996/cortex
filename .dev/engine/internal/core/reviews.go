@@ -308,6 +308,11 @@ func (e *Engine) Review(agentID, item, kind string, need bool, open string) (*Re
 		if kind != "" && Kinds[kind] != Kinds[it.Kind] {
 			return nil, notFound("%s is not in review as %s in %s (it is in review as %s)", item, kind, p.ID, it.Kind)
 		}
+		if it.Kind == "pdf" && (it.State == "standing" || paperDocument(pl) != "") {
+			// The PDF of a document goes back to standing: its comments are dealt with, and it
+			// stays open for master's comments.
+			return e.standLocked(p, it)
+		}
 		if it.State != "evidence" && watchedPlace(pl) {
 			if err := e.mayTakeOutLocked(p, pl, it); err != nil {
 				return nil, err
@@ -406,6 +411,33 @@ func (e *Engine) Review(agentID, item, kind string, need bool, open string) (*Re
 	}
 	e.worktreesChangedLocked(p.ID)
 	return &ReviewResult{Item: pl.item, Kind: kind, State: "needs_review"}, nil
+}
+
+// standLocked takes a document's PDF out of review: it stands open for master's comments again,
+// its comments and any approval waiting for the Send dropped, the base master last approved kept.
+func (e *Engine) standLocked(p *Project, it *Item) (*ReviewResult, error) {
+	var held bool
+	e.db.QueryRow(`SELECT held FROM reviews WHERE project = ? AND item = ?`, p.ID, it.Item).Scan(&held)
+	err := e.tx(func(tx *sql.Tx) error {
+		if _, err := tx.Exec(`UPDATE reviews SET state = 'standing', "by" = '', marked = '', held = 0, news = 0, note = '', note_done = 0, unchecked = 0, at = ?
+			WHERE project = ? AND item = ?`, now(), p.ID, it.Item); err != nil {
+			return err
+		}
+		_, err := tx.Exec(`DELETE FROM comments WHERE project = ? AND item = ?`, p.ID, it.Item)
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	if e.cfg.Notify != nil {
+		e.cfg.Notify.Removed(itemKey(p.ID, it.Item))
+	}
+	e.changedLocked(p.ID, it.Item)
+	if held {
+		e.heldChangedLocked(p.ID)
+	}
+	e.worktreesChangedLocked(p.ID)
+	return &ReviewResult{Item: it.Item, Kind: it.Kind, State: "standing"}, nil
 }
 
 // kindOfFile answers the kind a file is reviewed as, by where it lies, its ending and its first
@@ -850,6 +882,7 @@ func (e *Engine) itemsLocked(withHash bool, where string, args ...any) ([]Item, 
 		for j := range it.Comments {
 			it.Comments[j].Where = regionWhere(it, it.Comments[j].Anchor)
 		}
+		e.settleSourcesLocked(it)
 		// A check stands only while its checker's type is not the type of the worktree's holder.
 		hs, ok := holders[it.Project]
 		if !ok {
@@ -891,9 +924,12 @@ func (e *Engine) itemsLocked(withHash bool, where string, args ...any) ([]Item, 
 // factsLocked fills in an item's hash and the facts that rest on its file: whether an agent marked
 // it as it is now, whether it is a deletion, and whether it stands in what it is compared with.
 func (e *Engine) factsLocked(p *Project, pl *place, it *Item) {
-	var err error
-	if _, it.Hash, err = pl.read(); err != nil && e.deletionLocked(p, pl, it) {
+	content, hash, err := pl.read()
+	if it.Hash = hash; err != nil && e.deletionLocked(p, pl, it) {
 		it.Hash, it.Gone = goneHash, true
+	}
+	if it.Kind == "pdf" && err == nil {
+		it.Paper = paperOf(pl, hash, content)
 	}
 	it.Marked = it.marked != "" && it.marked == it.Hash && !it.Gone
 	it.Check = it.standingCheck(it.holder)
@@ -907,7 +943,7 @@ func (e *Engine) factsLocked(p *Project, pl *place, it *Item) {
 }
 
 func (e *Engine) commentsLocked(project, item string) ([]Comment, error) {
-	rows, err := e.db.Query(`SELECT id, kind, anchor, text, at, read FROM comments WHERE project = ? AND item = ? ORDER BY id`, project, item)
+	rows, err := e.db.Query(`SELECT id, kind, anchor, text, at, read, source FROM comments WHERE project = ? AND item = ? ORDER BY id`, project, item)
 	if err != nil {
 		return nil, err
 	}
@@ -915,10 +951,11 @@ func (e *Engine) commentsLocked(project, item string) ([]Comment, error) {
 	out := []Comment{}
 	for rows.Next() {
 		var c Comment
-		var anchor string
-		if err := rows.Scan(&c.ID, &c.Kind, &anchor, &c.Text, &c.At, &c.Read); err != nil {
+		var anchor, source string
+		if err := rows.Scan(&c.ID, &c.Kind, &anchor, &c.Text, &c.At, &c.Read, &source); err != nil {
 			return nil, err
 		}
+		c.Source = readSource(source)
 		if anchor != "" {
 			c.Anchor = json.RawMessage(anchor)
 		}

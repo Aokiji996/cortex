@@ -79,6 +79,28 @@ describe('CC-4 the page\'s live budget', () => {
     expect(p.granted.filter((g, i) => g && i !== 0).length).toBe(2);
   });
 
+  test('CC-4/5 one that runs is let go only beyond a wider band, 500 px, than it was granted in', async () => {
+    const p = page(500);
+    ask(createLiveBudget({ root: p.area }), p, [0]);
+    await until(() => p.granted[0], 5000, 'box 0 live');
+    p.area.scrollTop = 250 + 480; // its lower edge 480 px over the area
+    await settle();
+    expect(p.granted[0]).toBe(true);
+    p.area.scrollTop = 250 + 520;
+    await until(() => !p.granted[0], 5000, 'box 0 let go');
+    p.area.scrollTop = 250 + 480; // inside the wider band is not near enough to be granted
+    await settle();
+    expect(p.granted[0]).toBe(false);
+  });
+
+  test('CC-4/6 near counts from an area that scrolls inside the window too', async () => {
+    const p = page(300);
+    ask(createLiveBudget(), p, [...Array(24).keys()]);
+    await until(() => p.live().length === 2, 5000, 'the one in sight and the one 200 px under it');
+    await settle();
+    expect(p.live()).toEqual([0, 1]);
+  });
+
   test('CC-4 the cap is 8 by default', async () => {
     const p = page(8000);
     const budget = createLiveBudget({ root: p.area });

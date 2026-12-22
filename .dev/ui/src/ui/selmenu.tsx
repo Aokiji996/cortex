@@ -5,12 +5,14 @@
 // (src/keys-comment.ts). A region drawn on a PDF opens the same menu where the drawing ended.
 import { anchorWords } from '../anchor.ts';
 import { rootZoom } from '../layout.ts';
+import type { Block } from '../phone-tap.ts';
 import type { Anchor, Kind } from '../types.ts';
 import { Icon } from './icons.tsx';
 
 /** Words selected, a region drawn, or a part of a drawn diagram clicked (`part`: its words in the diagram's source):
- *  where on the screen, and their anchor. */
-export interface Picked { anchor: Anchor; x: number; y: number; region?: boolean; part?: boolean }
+ *  where on the screen, and their anchor. `tap`: picked by taps in a phone's window (ui/phone-review.tsx): the block, or
+ *  the words. */
+export interface Picked { anchor: Anchor; x: number; y: number; region?: boolean; part?: boolean; tap?: Block }
 
 /** The menu at a selection of words or a drawn region. `sel` is in the screen's px; above 120em the root is
  *  zoomed (src/layout.ts), so the menu's place, and the window it keeps inside, are divided by that zoom. */

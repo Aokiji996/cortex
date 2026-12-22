@@ -50,7 +50,7 @@ export interface Worktree {
   settled: boolean;
 }
 
-/** The state of an item of kind `code`. (The hub's fourth state, `evidence`, is of documents under `openspec/` alone: no code item has it.) */
+/** The state of an item of kind `code`. (The hub's other states, `evidence` and `standing` (a LaTeX document's PDF, open for comments), are of documents under `openspec/` alone: no code item has them, and this extension asks for code alone.) */
 export type State = 'needs_review' | 'commented' | 'approved';
 
 /** A comment's kind: a comment, master asking for the passage to be explained, or master approving that passage alone. */

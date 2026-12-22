@@ -179,3 +179,16 @@ export function lineAt(root: HTMLElement, node: Node, offset: number): number | 
   const lines = f.full.split('\n').length - (f.full.endsWith('\n') ? 1 : 0);
   return Math.max(1, Math.min(f.full.slice(0, pos).split('\n').length, Math.max(1, lines)));
 }
+
+/** One line of a plain text (a `<pre>`), from 1, as the file has it now; null where it has no words. */
+export function lineRange(root: HTMLElement, line: number): Range | null {
+  const f = flatten(root), rows = f.full.split('\n');
+  const text = rows[line - 1];
+  if (!text?.trim()) return null;
+  const from = rows.slice(0, line - 1).reduce((n, r) => n + r.length + 1, 0), to = from + text.trimEnd().length;
+  const place = (at: number, end: boolean) => { let i = f.starts.length - 1; while (i > 0 && (end ? f.starts[i]! >= at : f.starts[i]! > at)) i--; return { node: f.nodes[i]!, offset: at - f.starts[i]! }; };
+  const a = place(from + text.length - text.trimStart().length, false), b = place(to, true), range = document.createRange();
+  range.setStart(a.node, a.offset);
+  range.setEnd(b.node, b.offset);
+  return range;
+}

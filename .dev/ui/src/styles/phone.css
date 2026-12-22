@@ -1,0 +1,413 @@
+/* A phone's window (`phone` in src/layout.ts, marked on the root as `data-phone`): one view at a time, each as large as
+   the window. The menu, the comments, what a file says and the text never stand beside or over one another: the one that
+   is open covers the window, and its first button leads back to the text. Everything pressed is 44 px high at least; what
+   the desk shows under the pointer is always shown; nothing asks for a drag, a hover or a key. Nothing moves by itself:
+   the phone may look at a picture of the page that is sent anew at each change, soft while the page moves (ui/phone.tsx).
+   The rules stand under one root, so they weigh more than the page's own wherever those stand. */
+html[data-phone]{
+  --topbar-h:52px;--title-h:52px;--bar:52px;--tap:44px;
+  --send-w:76px;                                         /* the room Send takes at the head's end */
+  --sheet-pad:18px;--table-share:1!important;--table-col-least:112px;
+
+  body{--ui-size:16px;--cap:14px;--mono-size:15px;--fl:44px;--btn-h:46px;--h1:700 28px/1.25 var(--font-ui);--h2:700 21px/1.35 var(--font-ui);height:100dvh;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+  *{scrollbar-gutter:auto!important;scrollbar-width:none!important}      /* Orca's browser shows the desk's bars, 15 px of a phone's width each */
+  &:has(.send-btn[data-n]){--send-w:98px}
+  &:has(.send-btn[data-as-is]){--send-w:120px}
+  &:has(.held-chip){--send-w:132px}
+  &:has(.held-chip):has(.send-btn[data-n]){--send-w:150px}
+  &:has(.held-chip):has(.send-btn[data-as-is]){--send-w:178px}
+
+  /* ---------- what is pressed ---------- */
+  .btn,.btn-sm{height:auto;min-height:var(--tap);padding:0 14px;font-size:15px;border-radius:12px;line-height:1.2}
+  .btn svg.ic{width:18px;height:18px}
+  .icon-btn{width:var(--tap);height:var(--tap);border-radius:12px}
+  .icon-btn svg.ic{width:22px;height:22px}
+  .btn-link{display:inline-flex;align-items:center;min-height:var(--tap);font-size:15px;text-align:start}
+  .tab,.tabs-sm .tab{min-height:var(--tap);padding:0 14px;font-size:15px}
+  .input,textarea,select,input:not([type="checkbox"],[type="radio"],[type="range"]){font-size:16px;min-height:var(--tap)}      /* 16 px: a phone's browser zooms the page into a smaller box */
+  .switch{width:56px;height:var(--tap);border:0;background:none}
+  .switch::before{content:"";position:absolute;inset:7px 2px;border-radius:var(--r-pill);border:1px solid var(--line-strong);background:var(--surface-2)}
+  .switch::after{top:12px;left:7px;width:20px;height:20px;transition:none}
+  .switch[aria-checked="true"]::before{background:var(--brand);border-color:var(--brand)}
+  .switch[aria-checked="true"]::after{transform:translateX(22px)}
+  :is(.btn,.tab,.tree-item,.side,.margin){transition:none}
+
+  /* a control pressed from Orca's browser takes the focus as from a key: its ring stays inside it */
+  :is(button,a,input,select,textarea,summary,.stage):focus-visible{outline-offset:-2px}
+
+  /* ---------- the bar: a view's own head, with the menu's button before it and Send at its end ---------- */
+  .app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+  .main{grid-row:1;grid-column:1}
+  .topbar{position:fixed;z-index:60;inset:0 0 auto;height:var(--bar);padding:0 4px;gap:0;background:none;border:0;pointer-events:none}
+  .topbar>*{pointer-events:auto}
+  .topbar>.spacer{pointer-events:none}
+  .topbar-right{gap:4px}
+  .menu-btn{position:relative;display:inline-grid;color:var(--ink)}
+  .menu-need{position:absolute;top:3px;right:-1px;min-width:18px;padding:0 4px;font-size:12px}
+  .menu-btn[data-warn]::after{content:"";position:absolute;right:4px;bottom:6px;width:9px;height:9px;border-radius:50%;background:var(--err)}
+  .app[data-drawer] .topbar{visibility:hidden}
+  .send{gap:4px}
+  .send-count{display:none}
+  .send-btn{gap:7px;min-width:64px;padding:0 12px;font-weight:600}
+  .send-btn>span{display:inline}
+  .send-btn>svg.ic,.send-btn .send-detail{display:none}
+  .send-btn[data-n]::after{content:attr(data-n);min-width:20px;padding:0 5px;border-radius:10px;background:var(--on-accent);color:var(--accent);font-size:13px;line-height:20px;text-align:center}
+  .send-btn[data-as-is]{width:112px;font-size:14px;white-space:normal;text-align:start}
+  .send-btn:disabled:not([data-n]){background:none;color:var(--ink-3);opacity:1}
+  .held-chip{height:var(--tap);min-width:var(--tap);justify-content:center;padding:0 10px;font-size:15px}
+  .held-chip .held-detail{display:none}
+  .pop.held-pop{position:fixed;inset:var(--bar) 0 0;width:auto;max-height:none;border:0;border-radius:0;box-shadow:none;background:var(--bg);overflow:auto}
+
+  /* the head's first line: the menu's button (it lies over it), back where there is one, the title, Send (over it); what
+     else the head has stands on lines of their own under it, over the whole width */
+  .titlerow,.titlerow.read-head{flex-wrap:wrap;align-items:center;gap:2px 8px;min-height:var(--bar);height:auto;padding:0 8px;overflow:visible}
+  .titlerow>.spacer,.titlerow>.inbox-count{display:none}          /* the menu's button and each section say how many wait */
+  .titlerow>.btn:first-child{width:var(--tap);min-width:0;padding:0;gap:0;margin:4px 0 4px 40px;font-size:0;align-self:flex-start;color:var(--ink)}
+  .titlerow>.btn:first-child svg.ic{width:22px;height:22px}
+  .titlerow>.crumb,.titlerow.read-head>.crumb,.review .titlerow>.crumb{order:0;flex:1 1 calc(100% - var(--send-w) - 44px);max-width:none;min-width:0;margin:0 var(--send-w) 0 44px;padding:15px 0 9px;font-size:16px;line-height:22px}
+  .titlerow>.btn:first-child+.crumb{flex-basis:calc(100% - var(--send-w) - 92px);margin-left:0}
+  .titlerow>:not(.crumb,.spacer,.btn:first-child){margin-bottom:6px}
+  .crumb>:is(svg.ic:first-child,.cap),.crumb>.kind-icon{display:none}                /* the words have the room of the sign and of the note beside them */
+  .crumb:has(>:is(svg.ic,.kind-icon):first-child){text-indent:0}
+  /* a link or a chip among words is pressed over the height of a finger */
+  :is(.crumb-link,.problem,.away-where,.row-open,.learn-main .btn-link){position:relative}
+  :is(.crumb-link,.problem,.away-where)::after{content:"";position:absolute;inset:-15px -4px}
+  :is(.read-table td,.read-entry dd,.learn-main li.task)>a{position:relative}
+  :is(.read-table td,.learn-main li.task)>a::after{content:"";position:absolute;inset:-14px -4px}
+  .read-entry dd>a::after{content:"";position:absolute;inset:-14px -11px}      /* a collection's name may be two letters */
+  .read-table td:has(>a:not(.read-paper-name)){padding-block:11px}            /* one line's reach stays off the next's */
+  .learn-main li.task{margin-block:11px}
+  .problem{--pb-h:24px;--pb-pad:9px;font-size:13px}
+  .problem .pb-pill svg.ic{width:14px;height:14px}
+  .crumb>.problem{--pb-h:24px}
+
+  /* ---------- a view that fills the window: its head, and what it holds ---------- */
+  .ph-head{position:sticky;z-index:3;top:0;display:flex;align-items:center;gap:4px;flex:none;min-height:var(--bar);padding:0 8px 0 4px;background:var(--bg);color:var(--ink)}
+  .ph-title{flex:1;min-width:0;line-height:1.25}
+  .ph-title b{display:block;font-size:17px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ph-title span{display:block;font-size:13.5px;color:var(--ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+  /* ---------- the menu ---------- */
+  .side:not(.side-probe){position:fixed;z-index:75;inset:0;width:auto;padding:0 8px 32px;transform:none;box-shadow:none;background:var(--bg);border:0;scroll-padding-top:60px}
+  .side>.ph-head{margin:0 -8px 6px}
+  .app[data-drawer="side"] .main{visibility:hidden}
+  .tree-item{min-height:var(--tap);font-size:16px;gap:10px;border-radius:12px}
+  .tree-item>svg.ic{width:20px;height:20px}
+  .needs-link{font-size:17px}
+  .tree-label{margin-top:14px;padding:12px 8px 6px;font-size:14px}
+  a.tree-label{min-height:var(--tap)}
+  .need{min-width:24px;height:22px;border-radius:11px;font-size:13px;line-height:22px}
+  .wait{min-width:24px;height:22px;border-radius:11px;font-size:13px;line-height:19px}
+  .menu-need{min-width:18px;height:18px;font-size:12px;line-height:18px}
+  .proj-row{--fl:46px;gap:2px;min-height:46px}
+  .proj-fold{width:var(--tap);height:46px;margin-left:-10px}
+  .proj-fold svg.ic{width:18px;height:18px}
+  .proj-open{padding:12px 0;line-height:22px;font-size:17px}
+  .proj-row:has(>.proj-fold[aria-expanded="true"])::after{left:calc(14px - var(--tgw)/2)}
+  .tree-group{padding-left:13px}
+  .ft-row{font-size:16px;gap:8px}
+  .ft-row .nm{line-height:22px;padding:calc((var(--fl) - 22px)/2) 0}
+  .ft-wt .nm{font-size:15px}
+  .st,.st svg.ic,.st .vscode-icon{width:17px;height:17px}
+  .ft-type svg.ic,.ft-nocheck svg.ic{width:16px;height:16px}
+  /* the chevron that folds a worktree or a module: as large as a finger, over the empty room before it */
+  :is(.ft-page,.ft-wt) .ft-fold{z-index:2;width:var(--tap);height:var(--tap);margin:0 -14px 0 -16px}
+  .wt-holder{font-size:13px;line-height:20px}
+  .ft-grid{height:var(--tap);min-width:var(--tap);justify-content:center;font-size:14px}
+  .ft-grid svg.ic{width:18px;height:18px}
+  .icon-btn.ft-approve{width:var(--tap);height:var(--tap);opacity:1}
+  .ft-line>.icon-btn.ft-approve[data-expanded]{min-height:var(--tap);padding:6px 12px;font-size:15px}
+  .ft-approve svg.ic{width:20px;height:20px}
+  .ft-legend{font-size:14px;gap:8px 16px}
+  .menu-settings{padding:0 0 8px}
+  .pop-row{gap:12px;min-height:52px;padding:6px 8px}
+  .pop-row .lbl b{font-size:16px}
+  .pop-row>svg.ic{width:20px;height:20px}
+  .away-row .away-row-state{display:flex;width:100%}
+  .pop.away-pop{position:fixed;z-index:5;inset:0;width:auto;max-height:none;align-content:start;padding:0 16px 32px;border:0;border-radius:0;box-shadow:none;background:var(--bg);overflow:auto}
+  .away-pop>.ph-head{margin:0 -16px}
+
+  /* ---------- lists: the inbox, the projects, a worktree ---------- */
+  .list{padding:4px 12px 96px;gap:20px}
+  .row{grid-template-columns:auto minmax(0,1fr);gap:8px 12px;padding:14px}
+  .row-main{gap:3px}
+  .row-main .nm{font-size:16.5px;line-height:1.35}
+  .row-main .sub{font-size:14.5px}
+  .row-acts{grid-column:1/-1;gap:10px}
+  .row-acts>.btn{flex:1}
+  .kind-icon{width:36px;height:36px}
+  .kind-icon svg.ic{width:19px;height:19px}
+  .row-said{align-items:center}
+  .qcard{padding:14px}
+  .qcard-text{font-size:17px}
+  .qcard-context{font-size:15.5px}
+  .opt{min-height:var(--tap);padding:12px;font-size:16px}
+  .opt small{font-size:14.5px}
+  .qcard-foot .btn{flex:1}
+
+  /* ---------- what the page says for a moment ---------- */
+  .toast{left:12px;right:12px;bottom:calc(var(--foot,0px) + 12px);transform:none;max-width:none;padding:12px 16px;font-size:16px;border-radius:12px}
+  .toast-act{min-height:var(--tap);padding:0 6px}
+  .need-notices{left:12px;right:12px;bottom:calc(var(--foot,0px) + 12px);max-width:none}
+  .need-notice{font-size:15px;justify-content:space-between}
+  :is(.main,.review)>:is(.line,.refused.bar){left:12px;right:12px;bottom:calc(var(--foot,0px) + 12px);transform:none;width:auto;max-width:none;font-size:15px}
+  .writing-row{justify-content:space-between;padding:0 12px 0 16px}
+
+  /* ---------- a project's and a worktree's page, the vault ---------- */
+  .pv-side{padding:14px}
+  .race{padding:12px 10px}
+  .race-cards{grid-template-columns:minmax(0,1fr);overflow:visible}
+  .wt-card{padding:14px;gap:8px}
+  .wt-line{font-size:14.5px}
+  .wt-card-head .nm{display:block;flex:1;padding:11px 0;font-size:16.5px}
+  .wt-card-head>:is(.problem,.pill){margin-top:10px}
+  .wt-files a{min-height:var(--tap);padding:12px 4px;font-size:14.5px;line-height:20px}
+  .wt-files .dot{width:10px;height:10px;margin-top:5px}
+  .prio .prio-in{min-height:var(--tap);width:5em}
+  .vault-root{flex:1 1 100%;padding:0 4px}
+  .vault-root .input{flex:1;width:auto;min-width:0;padding:8px 12px;font-size:16px}
+  .rv-loading{padding:12px 16px}
+
+  /* ---------- the read views ---------- */
+  .read-page,.learn-main>.scroll{font-size:16px}
+  .read-layout{grid-template-rows:auto minmax(0,1fr)}
+  .learn-layout{grid-template-rows:auto minmax(0,1fr)}
+  .read-tree{padding:4px 12px 8px}
+  .read-tree-row .icon-btn{width:var(--tap);height:var(--tap);margin-left:-14px}
+  .read-tree-row .tree-item{min-height:var(--tap);align-items:center}
+  .read-main{padding:12px}
+  .read-filters label{min-height:var(--tap)}
+  .read-page summary,.learn-doc summary{display:flex;align-items:center;min-height:var(--tap)}
+  .read-page summary::before{content:"\25B8";margin-inline-end:.5em;color:var(--ink-3)}
+  .read-page details[open]>summary::before{content:"\25BE"}
+  .work-run-disclosure>summary::before{content:none}
+  .work-card>summary{flex-wrap:wrap;padding:8px 12px}
+  .work-card>summary span{flex:1 1 100%;font-size:14px}
+  :is(input[type="checkbox"],input[type="radio"]){flex:none;width:22px;height:22px;min-height:0;margin:0}
+  .read-filter-flags label,.tune-fit,.work-choice{min-height:var(--tap);align-items:center}
+  .read-card-sort .btn-link{min-width:var(--tap);justify-content:center}
+  .read-paper-table tbody tr,.read-math-table tbody tr{padding:12px 14px;border:0;border-radius:var(--r-lg);background:var(--surface-pop);box-shadow:var(--card-shadow)}
+  .read-paper-name,.read-math-table td:first-child{display:block;padding:4px 0;font-size:16.5px;line-height:1.4}
+  .read-table td{font-size:15px}
+  .status-box{min-height:var(--tap)}
+  .status-buttons{display:flex}
+  .status-buttons button{flex:1;justify-content:center;min-height:var(--tap);padding:0 6px;font-size:15px}
+  .read-entry{padding:16px 16px 48px}
+  .entry-note{margin-inline:-4px;padding:14px}
+  .learn-outline li>a{display:inline-flex;align-items:center;min-height:var(--tap)}
+  .learn-strip a{min-height:var(--tap);align-items:center}
+
+  /* a graph: its search beside its tree's button, its colours in one row that scrolls, what was tapped at the foot */
+  .read-graph{min-height:0;overflow:visible}
+  .read-graph-find{top:-52px;left:154px;right:12px}
+  .read-graph-find .input{flex:1;width:100%;min-width:0;min-height:var(--tap)}
+  .read-graph-find small{position:absolute;top:calc(100% + 12px);left:0;padding:4px 8px;border-radius:var(--r-md);background:var(--graph-bg);font-size:14px}
+  .read-graph-layout[data-tree="off"] .read-graph-find,.read-tree[data-open]+.read-graph>.read-graph-find{top:8px;left:12px;right:64px}
+  .read-graph-note{top:8px;right:64px;font-size:14px}
+  .read-graph-gear{top:4px;right:4px}
+  .read-graph-zoom{position:absolute;right:8px;bottom:52px;display:grid;overflow:hidden;border:1px solid var(--line-strong);border-radius:var(--r-lg);background:var(--surface-pop)}
+  .read-graph-zoom .icon-btn{width:var(--tap);height:var(--tap);border-radius:0;color:var(--ink);font-size:15px}
+  .read-graph-legend{left:0;right:0;bottom:0;max-width:none;flex-wrap:nowrap;overflow-x:auto;padding:0 8px;background:var(--graph-bg);font-size:14px;scrollbar-width:none}
+  .read-graph-legend button{flex:none;min-height:var(--tap)}
+  .read-graph-tapped{position:absolute;z-index:2;inset:auto 0 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 8px;padding:8px 4px 12px 16px;border-top:1px solid var(--line-strong);background:var(--surface-2);color:var(--ink)}
+  .read-graph-tapped p{margin:0;padding:8px 0;font-size:16px;line-height:1.35;overflow-wrap:anywhere}
+  .read-graph-tapped b{font-weight:600}
+  .read-graph-tapped small{display:block;color:var(--ink-2);font-size:14px}
+  .read-graph-tapped>div{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;padding-right:12px}
+  .read-graph-tapped .btn{flex:1 0 auto;justify-content:center;min-height:var(--tap);text-decoration:none}
+  .read-graph-tapped .btn-primary{color:var(--on-accent)}
+  .read-graph-panel{z-index:3;inset:auto 0 0;width:auto;max-height:min(75%,30rem);padding:4px 16px 16px;border-width:1px 0 0;border-radius:14px 14px 0 0;font-size:15.5px}
+  .read-graph-panel h3{font-size:16px}
+  .read-graph-panel h3 button,.read-graph-panel label{min-height:var(--tap)}
+  .read-graph-panel input[type="range"]{height:var(--tap);margin:0}
+  .read-graph-panel input[type="color"]{width:var(--tap);height:var(--tap)}
+  .read-graph-panel input[type="checkbox"]{width:26px;height:26px}
+
+  /* ---------- a review: the file, its foot, and the views that cover it ---------- */
+  .ph-name{flex:1 1 calc(100% - var(--send-w) - 92px);min-width:0;margin:0 var(--send-w) 0 0!important;min-height:var(--bar);padding:4px 0;border:0;background:none;color:var(--ink);text-align:start;line-height:1.25;overflow:hidden}
+  .titlerow>.btn:first-child~.ph-name{align-self:stretch}
+  .ph-name b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;font-size:16.5px;font-weight:600;white-space:normal;overflow-wrap:anywhere}
+  .ph-name span{display:block;color:var(--ink-3);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ph-name span[data-said]{color:var(--warn);font-weight:500}
+  .review .titlerow:has(>.ph-name){flex-wrap:nowrap;overflow:hidden}
+  .rv-body{grid-template-columns:minmax(0,1fr)}
+  .rv-main>.rv-pane{flex:1 1 auto}
+
+  &:has(.ph-foot){--foot:62px}
+  &:has(.ph-strip>:is(.ph-says,.ph-panes,.diffbox[data-state="changed"],.diffbox[data-state="stale"])){--foot:107px}
+  .ph-foot{flex:none;display:flex;flex-direction:column;background:var(--bg);border-top:1px solid var(--line-strong)}
+  .ph-strip{display:flex;align-items:center;gap:4px;min-height:var(--tap);padding:0 4px 0 14px;background:var(--surface-2);color:var(--ink)}
+  .ph-strip:has(>.diffbox:only-child:not([data-state="changed"],[data-state="stale"])){display:none}
+  .ph-says{flex:1;min-width:0;font-size:15px;line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2}
+  .ph-strip .btn-link{flex:none;padding:0 10px;font-weight:600}
+  .ph-acts{display:flex;align-items:center;gap:8px;padding:8px 12px 9px}
+  .ph-acts>.btn,.ph-acts .decide .btn{flex:1 1 0;min-width:0;min-height:var(--tap);padding:4px 10px;font-weight:600;white-space:normal}
+  .ph-acts .decide{display:contents}
+  .ph-acts [data-act="approve-note"]{display:none}
+  .ph-acts [data-act="reject"]{order:-1}                 /* Reject at one end, Approve at the other, what decides nothing between them */
+  .ph-acts [data-act="approve"]{order:1;flex-grow:1.5}
+  .ph-comments,.ph-more{flex:none;position:relative}
+  .ph-acts>.btn.ph-comments{flex:1}
+  .ph-count{position:absolute;top:2px;right:0;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:var(--accent);color:var(--on-accent);font-size:12px;font-weight:600;line-height:19px;text-align:center}
+  .ph-acts .filenav{flex:1;justify-content:space-between}
+  .filenav .icon-btn{width:52px;height:var(--tap)}
+  .filenav-at{font-size:15px}
+  .diffbox{flex:1;min-width:0;gap:0}
+  .ph-strip .diffbox .dft{order:-1;flex:none;width:var(--tap);min-width:0;margin-left:-10px;padding:0;border:0;background:none;color:var(--ink)}
+  .ph-strip .diffbox .dft>:is(span,kbd){display:none}
+  .diffbox kbd{display:none}
+  .diffbox .dfn{display:block;flex:1;min-width:0;padding:0 4px;overflow:hidden;text-overflow:ellipsis;font-size:15px}
+  .diffbox .icon-btn{width:48px;height:var(--tap)}
+  .ph-panes{display:flex;flex:none;gap:2px;margin-left:-8px}
+  .ph-panes .btn{padding:0 12px}
+  .ph-panes .btn[aria-pressed="true"]{background:var(--surface-pop);color:var(--ink)}
+
+  .review>.ph-file,.margin{position:fixed;z-index:75;inset:0;width:auto;transform:none;padding:0 16px 40px;border:0;box-shadow:none;background:var(--bg);overflow:auto;overscroll-behavior:contain}
+  :is(.ph-file,.margin)>.ph-head{margin:0 -16px}
+  .margin{gap:14px}
+  .margin-head{display:block;min-height:0}
+  .margin-head .btn{width:100%;background:var(--btn2-bg);border-color:var(--btn2-line);color:var(--ink)}
+  .app[data-drawer="file"] .review>:not(.ph-file),.app[data-drawer="margin"] .review>:not(.rv-body),.app[data-drawer="margin"] .rv-main{visibility:hidden}
+
+  .ph-file>.crumb{padding:10px 0;font-size:16px;line-height:24px}
+  .ph-facts,.rv-facts{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:4px 0}
+  .rv-facts .filenav{order:9;flex:1 1 100%;justify-content:space-between;margin-top:6px;border-radius:12px;background:var(--surface)}
+  .ph-file .rv-meta{display:block;font-size:15px}
+  .ph-file .diffbox{flex:1 1 100%}
+  .ph-file .diffbox .dfn{white-space:normal}
+  .ph-file .note-box{margin:8px 0}
+  .ph-list{display:grid;margin:12px -8px 0}
+  .ph-item{display:flex;align-items:center;gap:14px;width:100%;min-height:52px;padding:6px 8px;border:0;border-radius:12px;background:none;color:var(--ink);font-size:16.5px;text-align:start;overflow-wrap:anywhere}
+  .ph-item+.ph-item{border-top:1px solid var(--line);border-radius:0}
+  .ph-item:disabled{color:var(--ink-4)}
+  .ph-item svg.ic{width:20px;height:20px;color:var(--ink-3)}
+
+  .cmt,.composer{padding:14px;gap:8px}
+  .composer{border:0;padding:4px 0 0;background:none;box-shadow:none}
+  .composer textarea{min-height:120px}
+  .composer-foot{gap:10px}
+  .composer-foot .btn{flex:1 1 40%;min-height:48px}
+  .composer-foot .btn-primary{order:1}
+  .composer-foot .cap{order:2;flex-basis:100%}
+  .note-box .composer-foot .btn{flex-basis:40%;white-space:normal}
+  .cmt-where{font-size:14.5px;flex-wrap:wrap}
+  .cmt-kind{font-size:13px;line-height:22px}
+  .cmt-pill{font-size:12.5px}
+  .cmt-quote{font-size:15px;-webkit-line-clamp:3;line-clamp:3}
+  .cmt-text{font-size:16.5px}
+  .cmt-acts{gap:14px}
+  .cmt-acts .btn-link{min-width:var(--tap)}
+  .cmt-more{font-size:14.5px}
+
+  /* ---------- a drawn text: read across the whole window, and picked by taps ---------- */
+  :is(.pane-scroll,.scroll):has(>.doc){display:flex;flex-direction:column;padding:0}
+  :is(.pane-scroll,.scroll)>.doc{flex:1 0 auto;width:auto;max-width:none;margin:0}
+  .doc.md{border-radius:18px 18px 0 0;padding:20px var(--sheet-pad) 48px;box-shadow:none;font-size:17.5px;line-height:1.7}
+  .doc>.fm:not(details){display:none}                    /* the file's name stands in the bar, its path in its own view */
+  .doc pre{font-size:14px}
+  /* a text as it is: its lines wrapped, their numbers beside where they begin (ui/viewers/source.tsx) */
+  .doc.src-doc{padding:0}
+  .src{flex:1;border:0;border-radius:0;background:none}
+  .src .src-nums,.src .plain{padding-block:12px 48px;font-size:14px;line-height:1.6}
+  .src .src-nums{color:var(--ink-3)}
+  .src .src-nums span{padding:0 6px 0 5px}
+  .src .plain{padding-inline:10px 12px;overflow:visible;white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2}
+  .doc img,.doc .zoom-in{cursor:pointer}
+  .doc-call-tool{width:var(--tap);height:var(--tap)}
+  .doc-call-tool svg{width:20px;height:20px}
+  /* a block of a text that takes comments is pressed as a whole; while words are picked in it, the point counts, and its
+     links lead nowhere */
+  .review:not([data-ro],[data-picking]) .doc-body.annotatable [data-l]{cursor:pointer}
+  .review[data-picking] .annotatable :is(a,button,img){pointer-events:none}
+  .annotatable [data-l]{scroll-margin:12px}
+  .annotatable [data-tap]{border-radius:6px;background:color-mix(in srgb,var(--focus) 15%,transparent);outline:2px solid var(--focus);outline-offset:4px}
+  ::highlight(picked){background-color:color-mix(in srgb,var(--focus) 30%,transparent);color:inherit;text-decoration:underline 2px var(--focus)}
+
+  /* ---------- a PDF: its pages across the window, its tools on one line over the foot ---------- */
+  .rv-pdf>.pane-scroll,.rv-picture>.pane-scroll{display:flex;flex-direction:column;padding:0}
+  /* the page stands small here: the line under a comment's words is thin and close, off the words of the next line */
+  .pdf-word-line{padding-bottom:1px;
+    background:repeating-linear-gradient(to right,var(--hl-comment-mark) 0 var(--cm-dash),transparent 0 calc(var(--cm-dash) + var(--cm-gap))) left bottom/100% 2px no-repeat,
+      linear-gradient(color-mix(in srgb,var(--hl-comment-line) 24%,transparent),color-mix(in srgb,var(--hl-comment-line) 24%,transparent))}
+  .pdf-wrap{display:flex;flex-direction:column;flex:1 0 auto;gap:0;padding:0}
+  .pdf-pages{flex:1 0 auto;gap:10px;padding:0 0 12px}
+  .pdf-bar{position:sticky;top:auto;bottom:0;z-index:4;order:9;flex-wrap:nowrap;gap:2px;min-height:var(--tap);padding:0 6px 0 14px;border-top:1px solid var(--line)}
+  .pdf-bar>:is(svg.ic,.pdf-name,.pdf-size,.spacer,.pdf-open),.pdf-pct{display:none}
+  .pdf-where{flex:1;font-size:15px}
+  .pdf-zoom .icon-btn{width:var(--tap);height:var(--tap)}
+  .pdf-bar .btn-sm{min-width:var(--tap);padding:0 10px}
+  .pdf-bar kbd,.pdf-bar .pdf-more .mark-words{display:none}
+  .pdf-bar .pdf-more svg.ic{width:19px;height:19px}
+  .pdf-bar .pdf-mark .mark-words{font-size:0}
+  .pdf-bar .pdf-mark .mark-words::after{content:"Region";font-size:15px}
+  [data-marking]>.pdf-bar>:not(.ph-says,.pdf-mark){display:none}
+  /* while a region's corners are tapped, nothing beside the page or the picture is pressed: Orca looks up to 29 px around a
+     tap for something that is, and would press the head's buttons in place of the picture's first rows */
+  &:has([data-marking]) :is(button,a,input,select,summary):not([data-marking] *){pointer-events:none}
+  [data-marking]>.pdf-bar .pdf-mark .mark-words::after{content:"Stop"}
+  .pdf-line-row{margin:8px 12px}
+  .pdf-line{font-size:14.5px}
+  .pdf-panel{position:sticky;z-index:5;order:8;bottom:var(--tap);max-height:50dvh;overflow:auto;margin:0;border-width:1px 0 0;border-radius:14px 14px 0 0;background:var(--surface-pop)}
+  .pdf-panel ol{font-size:16px;gap:0}
+  .pdf-panel a{display:flex;align-items:center;min-height:var(--tap)}
+  .pdf-build{margin:8px 12px}
+  .rv-split[data-layout="latex"] .rv-pane+.rv-pane{border:0}
+
+  /* ---------- a picture ---------- */
+  figure.imgview{display:flex;flex-direction:column;flex:1 0 auto;gap:0}
+  .imgview>:is(.stage,.pic-sides){order:-1}
+  .stage{border-width:1px 0;border-radius:0}
+  .stage:not([data-pan],[data-mark]){touch-action:pan-y}
+  .stage:not([data-fill]){max-height:calc(100dvh - var(--bar) - var(--foot,0px) - 100px);min-height:200px}
+  .pic-sides{gap:0}
+  .pic-side figcaption{padding:8px 14px 2px;font-size:14.5px}
+  .pic-sides .stage:not([data-fill]){max-height:60dvh}
+  /* its tools on one line over the foot, scrolled sideways to where they are more than the window holds */
+  .pic-bar{position:sticky;bottom:0;z-index:4;flex-wrap:nowrap;gap:6px;margin-top:auto;padding:4px 8px;border-top:1px solid var(--line);background:var(--bg);overflow-x:auto}
+  .pic-bar>*{flex:none}
+  .pic-bar>.spacer,.pic-bar :is(.zt-level,[title^="The picture's own pixels"]){display:none}
+  .pic-bar>.pic-mark-btn{order:-2}
+  .pic-bar .pic-mark-btn .mark-words{font-size:0}
+  .pic-bar .pic-mark-btn .mark-words::after{content:"Region";font-size:15px}
+  .pic-bar[data-marking]>:not(.ph-says,.pic-mark-btn){display:none}
+  .pic-bar[data-marking]>.ph-says{flex:1 1 0;padding-left:6px}
+  .pic-bar[data-marking]>.pic-mark-btn{order:0}
+  .pic-bar[data-marking] .pic-mark-btn .mark-words::after{content:"Stop"}
+  .pic-sizes{padding:8px 14px;font-size:14px}
+  .zt{gap:0;padding:0;border-color:var(--line-strong)}
+  .zt .icon-btn{width:var(--tap);height:var(--tap)}
+  .zt .btn-sm{height:var(--tap);padding:0 12px}
+  .zt kbd{display:none}
+  .zt-bg{gap:0}
+  .zt-sw{width:30px;height:30px;margin:7px;position:relative}
+  .zt-sw::after{content:"";position:absolute;inset:-8px}
+  .pic-mark-btn{border:1px solid var(--line-strong);background:var(--surface-pop)}
+  .pic-tag{font-size:14px}
+  .pic-line{padding:0 14px 8px}
+  .pic-note{margin:8px 12px}
+  .pgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  .grid-scroll{padding:8px 12px 40px}
+  .lb{padding:0;gap:0;background:var(--bg)}
+  .lb-bar{gap:4px;padding:4px 8px 6px 4px;border-width:0 0 1px;border-radius:0}
+  .lb-bar>:is(svg.ic,.lb-alt,.spacer,.zt-bg){display:none}
+  .lb-close{order:-1}
+  .lb-name{flex:1 1 calc(100% - 60px);max-width:none;font-size:16px}
+}
+
+/* a phone on its side: what stands in two lines under the text stands in one beside another */
+@media (max-height:31.25em){
+  html[data-phone]{
+    &:has(.ph-foot){--foot:56px}
+    .ph-foot{flex-direction:row;align-items:stretch}
+    .ph-foot>*{flex:1 1 50%;min-width:0}
+    .ph-acts{padding:6px 12px}
+    .composer textarea{min-height:76px}
+    .lb-name{flex:1 1 0}
+    .read-graph-find{top:8px;left:12px;right:auto}
+    .read-graph-zoom{bottom:44px;grid-auto-flow:column}
+  }
+}
+/* wide enough for a tree beside its page: one row of both */
+@media (min-width:640px){
+  html[data-phone] .read-layout{grid-template-rows:minmax(0,1fr)}
+}

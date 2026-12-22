@@ -1,3 +1,4 @@
+/* The divider of two pictures or two videos. */
 .slider {
   width: 100%;
 }
@@ -12,19 +13,6 @@
   width: 100%;
   height: auto;
   object-fit: contain;
-}
-
-.side {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 1fr;
-  gap: 0.5em;
-}
-
-.grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.5em;
 }
 
 .labelLeft,
@@ -46,4 +34,320 @@
 
 .labelRight {
   right: 0.4em;
+}
+
+/* The drawn comparison's own element, moved between the figure and the enlarged view. */
+.slot,
+.movable {
+  display: block;
+  width: 100%;
+}
+
+.inView {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.inView > .movable {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* The grid: its frame (where the scenes' one canvas lies), the bar of an item alone, the scroller. */
+.frame {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.frame[data-enlarged] {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.scroller {
+  position: relative;
+  max-height: 80vh;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.frame[data-enlarged] > .scroller {
+  flex: 1 1 auto;
+  max-height: none;
+  min-height: 0;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(var(--pp-columns), minmax(160px, 1fr));
+  grid-auto-rows: var(--pp-cell);
+}
+
+.alone {
+  display: block;
+  height: 100%;
+  min-height: var(--pp-cell);
+}
+
+.gridCell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--pp-fg) 4%, var(--pp-bg));
+}
+
+.gridCell[hidden] {
+  display: none;
+}
+
+.alone > .gridCell {
+  height: 100%;
+  min-height: var(--pp-cell);
+}
+
+.videoCell,
+.sceneCell {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.videoCell > video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.sceneCell {
+  touch-action: none;
+}
+
+.frameCell {
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+  border: 0;
+  background: #fff;
+}
+
+/* What a cell holds under its label takes the rest of its height. */
+.gridCell > * {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* An item's label, on a line of its own at the top of its cell (24 px, LABEL_LINE in Compare.tsx), over its item and
+   never on it: the button that shows it alone. */
+.labelButton {
+  flex: none;
+  align-self: flex-start;
+  box-sizing: border-box;
+  max-width: 100%;
+  height: 24px;
+  overflow: hidden;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 3px;
+  background: none;
+  color: var(--pp-fg);
+  font-family: var(--pp-font-body);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 24px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.labelButton:focus-visible {
+  outline: 2px solid var(--pp-accent);
+  outline-offset: -2px;
+}
+
+@media (hover: hover) {
+  .labelButton:hover {
+    background: color-mix(in srgb, var(--pp-accent) 14%, transparent);
+    color: var(--pp-accent);
+  }
+}
+
+.aloneBar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 0 6px;
+  color: var(--pp-fg);
+  font-family: var(--pp-font-body);
+  font-size: 0.875rem;
+}
+
+.aloneName {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.count {
+  color: var(--pp-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.word {
+  margin-left: auto;
+  height: 26px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--pp-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.word:focus-visible {
+  outline: 2px solid var(--pp-accent);
+  outline-offset: -2px;
+}
+
+@media (hover: hover) {
+  .word:hover {
+    background: color-mix(in srgb, var(--pp-accent) 14%, transparent);
+    color: var(--pp-accent);
+  }
+}
+
+/* A scene not enabled yet, in its cell; the one Enable of all the scenes, under the comparison. */
+.sceneBox {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3em;
+  padding: 1em;
+  border: 1px dashed var(--pp-border);
+  border-radius: 4px;
+  color: var(--pp-fg);
+  font-family: var(--pp-font-body);
+  text-align: center;
+}
+
+.sceneName {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-family: var(--pp-font-mono);
+  font-size: 0.85em;
+}
+
+.sceneSize {
+  min-height: 1.5em;
+  color: var(--pp-muted);
+  font-size: 0.8em;
+}
+
+.scenesSwitch {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75em;
+  padding: 0.5em 0;
+  color: var(--pp-muted);
+  font-family: var(--pp-font-body);
+  font-size: 0.85em;
+}
+
+.enable {
+  padding: 0.3em 1.2em;
+  border: 1px solid var(--pp-accent);
+  border-radius: 3px;
+  background: var(--pp-bg);
+  color: var(--pp-accent);
+  font: inherit;
+  cursor: pointer;
+}
+
+.enable:hover,
+.enable:focus-visible {
+  background: var(--pp-accent);
+  color: var(--pp-bg);
+}
+
+.frame:focus {
+  outline: none;
+}
+
+/* A phone's window (phone.ts): the items' names in a row that scrolls, one item under it at a time. */
+.names {
+  display: flex;
+  flex: none;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+  scrollbar-width: none;
+}
+
+.name {
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--pp-border);
+  border-radius: 22px;
+  background: none;
+  color: var(--pp-fg);
+  font-family: var(--pp-font-body);
+  font-size: 0.9375rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.name[aria-pressed='true'] {
+  border-color: var(--pp-accent);
+  background: color-mix(in srgb, var(--pp-accent) 16%, transparent);
+  color: var(--pp-accent);
+}
+
+.name:focus-visible {
+  outline: 2px solid var(--pp-accent);
+  outline-offset: -2px;
+}
+
+@media (max-width: 40em), (max-height: 31.25em) and (max-width: 60em) {
+  .frame:not([data-enlarged]) > .scroller {
+    max-height: none;
+    overflow: visible;
+  }
+
+  .frame[data-enlarged] > .names {
+    padding: 8px 12px;
+  }
+
+  /* A finger's line (LABEL_LINE_PHONE in Compare.tsx). */
+  .labelButton {
+    min-width: 44px;
+    height: 44px;
+    padding: 0 12px;
+    line-height: 44px;
+    font-size: 0.875rem;
+  }
+
+  .scenesSwitch {
+    flex-wrap: wrap;
+    font-size: 0.9375rem;
+  }
+
+  .enable {
+    min-width: 8em;
+    min-height: 44px;
+  }
 }

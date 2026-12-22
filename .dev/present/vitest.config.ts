@@ -55,6 +55,9 @@ export default defineConfig({
             headless: true,
             provider: playwright({ launchOptions: { executablePath: CHROME, args: CHROME_ARGS } }),
             instances: [{ browser: 'chromium' }],
+            // A computer's window: the runner's own, 414 pixels wide, is a phone's to the components
+            // (phone.ts). A test of the phone's layout sets its window itself.
+            viewport: { width: 1200, height: 900 },
             // CC-15/18's scene, made in Node by the build's conversion.
             commands: { makeMillionSplatScene, removeMillionSplatScene },
           },

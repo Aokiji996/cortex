@@ -107,7 +107,7 @@ func TestBuildsE2E(t *testing.T) {
 	if !waitUntil(10*time.Second, func() bool { return e.item(t, "iccv-paper", "write-paper:"+section) != nil }) {
 		t.Fatalf("the section does not wait for master: %+v", e.items(t, "iccv-paper"))
 	}
-	if it := e.item(t, "iccv-paper", "write-paper:openspec/paper/main.pdf"); it != nil {
+	if it := e.item(t, "iccv-paper", "write-paper:openspec/paper/main.pdf"); it != nil && it.State != "standing" {
 		t.Fatalf("the built PDF waits for master: %+v", it)
 	}
 	if got := builds("?item=" + "write-paper:" + section); len(got) != 1 || got[0].Document != doc {

@@ -10,6 +10,7 @@ Cortex's own licence is in `LICENSE`. What follows keeps its own; each full text
 | The skills `humanizer` and `unslop` | their folders say | MIT | `.claude/skills/<skill>/LICENSE` |
 | The skills `openspec*`, and OpenSpec in a release's bundle | [OpenSpec](https://github.com/Fission-AI/OpenSpec) | MIT | in its package |
 | The page's diagrams | [pele](https://github.com/obsidianmd/pele) | MIT | `.dev/vendor/pele/LICENSE` |
+| Installed on your word, not in this repository: the MCP servers `cortex servers install` gets | [zotero-mcp](https://github.com/54yyyu/zotero-mcp), [paper-search-mcp](https://github.com/openags/paper-search-mcp), [playwright-mcp](https://github.com/microsoft/playwright-mcp), [context7](https://github.com/upstash/context7) | theirs | in each package |
 | Parts of the VS Code extension | [vscode-extension-samples](https://github.com/microsoft/vscode-extension-samples) | MIT | `.dev/vscode/THIRD_PARTY_NOTICES.md` |
 | The packages built into the page | `.dev/ui/package.json`, `.dev/present/part/package.json` | each its own | in each package |
 | The modules built into the programs | `.dev/engine/go.mod`, `.dev/papers/go.mod` | BSD-3-Clause, MIT | in each module |

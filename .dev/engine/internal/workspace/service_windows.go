@@ -40,7 +40,9 @@ func (w *W) show() error {
 	return nil
 }
 
-func (w *W) install() error {
+// install has Windows start cortex run at sign-in, which runs all of them; it is started again when
+// always says so, else only where it does not run.
+func (w *W) install(_ []Service, always bool) error {
 	if _, err := os.Stat(w.background()[0]); err != nil {
 		return err
 	}
@@ -52,8 +54,11 @@ func (w *W) install() error {
 	if err := k.SetStringValue(runName, w.commandLine()); err != nil {
 		return err
 	}
-	return w.control("restart")
+	return w.control(map[bool]string{true: "restart", false: "start"}[always], nil)
 }
+
+// drop starts cortex run again: it runs what is still there.
+func (w *W) drop([]Service) error { return w.control("restart", nil) }
 
 // running says whether cortex run runs in this workspace: it holds its lock while it does.
 func (w *W) running() bool {
@@ -70,7 +75,7 @@ func (w *W) running() bool {
 	return false
 }
 
-func (w *W) control(what string) error {
+func (w *W) control(what string, _ []Service) error {
 	if what != "start" && w.running() {
 		pid, err := os.ReadFile(w.path(".dev", "var", "run.pid"))
 		if err != nil {

@@ -100,6 +100,14 @@ type buildDoc struct {
 	// clean says the build folder holds what a build that stood left: the next build goes on
 	// from it. Any other build starts in an empty folder.
 	clean bool
+	// mapped is the hash of the PDF the SyncTeX data in the build folder maps (read from the
+	// folder once, mappedRead); "" for none. side says the build that runs is one apart, which
+	// makes that data for the PDF there and puts nothing; sideFor is the PDF the last one was made
+	// for, so that a build apart that failed is not run again for the same PDF.
+	mapped     string
+	mappedRead bool
+	side       bool
+	sideFor    string
 }
 
 // bmark is a file as a look found it: read again only when it moved.
@@ -114,6 +122,7 @@ type bmark struct {
 // builder is the hub's builds: the documents it knows, and what runs.
 type builder struct {
 	program string
+	synctex string // the program that reads SyncTeX data; "" for none
 	settle  time.Duration
 	limit   time.Duration
 
@@ -142,7 +151,7 @@ func newBuilder(cfg Config) *builder {
 	if cfg.Latexmk == "" {
 		return nil
 	}
-	b := &builder{program: cfg.Latexmk, settle: cfg.BuildSettle, limit: cfg.BuildLimit, docs: map[buildKey]*buildDoc{},
+	b := &builder{program: cfg.Latexmk, synctex: cfg.Synctex, settle: cfg.BuildSettle, limit: cfg.BuildLimit, docs: map[buildKey]*buildDoc{},
 		marks: map[string]bmark{}, known: map[string]map[string]bool{}, undef: map[string][]string{}, ignored: map[string]ignoredAt{},
 		slots: make(chan struct{}, buildsAtOnce), end: make(chan struct{})}
 	if b.settle <= 0 {
@@ -158,6 +167,15 @@ func newBuilder(cfg Config) *builder {
 // BuildState says whether LaTeX documents are built: "ready" or "off".
 func (e *Engine) BuildState() string {
 	if e.builder == nil {
+		return "off"
+	}
+	return "ready"
+}
+
+// SynctexState says whether a comment on a document's PDF is found in its sources by SyncTeX:
+// "ready", or "off" where the hub builds nothing or has no synctex program.
+func (e *Engine) SynctexState() string {
+	if e.builder == nil || e.builder.synctex == "" {
 		return "off"
 	}
 	return "ready"
@@ -252,6 +270,7 @@ func (e *Engine) buildLook() {
 		sig  string
 		docs map[string]bool
 		wipe bool
+		side string // a build apart, for the SyncTeX data of the PDF of this hash
 	}
 	var starts []start
 	b.mu.Lock()
@@ -281,6 +300,21 @@ func (e *Engine) buildLook() {
 		case f.pdf != "" && e.knownBuildLocked(f.key.project, f.sig, f.pdf):
 			d.set("built")
 			d.undefined = b.undef[f.key.project+"\x1f"+f.sig+"\x1f"+f.pdf]
+			// A PDF built from its sources as they are, for which the build folder holds no SyncTeX
+			// data (a new worktree, a merge, a wiped folder): the data is made by a build apart,
+			// which puts no PDF over the one there.
+			if !d.mappedRead {
+				d.mapped, d.mappedRead = readMapped(e.buildFolder(f.key)), true
+			}
+			if b.synctex != "" && d.mapped != f.pdf && d.sideFor != f.pdf {
+				select {
+				case b.slots <- struct{}{}:
+					d.running, d.side, d.sideFor = true, true, f.pdf
+					starts = append(starts, start{f.key, f.dir, f.sig, f.docs, !d.clean, f.pdf})
+					d.clean = false
+				default:
+				}
+			}
 		case d.state == "failed" && d.failedSig == f.sig && d.failedPDF == f.pdf:
 		default:
 			d.set("waiting")
@@ -291,7 +325,7 @@ func (e *Engine) buildLook() {
 			case b.slots <- struct{}{}:
 				d.running = true
 				d.set("building")
-				starts = append(starts, start{f.key, f.dir, f.sig, f.docs, !d.clean})
+				starts = append(starts, start{f.key, f.dir, f.sig, f.docs, !d.clean, ""})
 				d.clean = false
 			default:
 			}
@@ -319,6 +353,10 @@ func (e *Engine) buildLook() {
 	}
 	for _, s := range starts {
 		b.running.Add(1)
+		if s.side != "" {
+			go e.runApart(s.key, s.dir, s.sig, s.side, s.docs, s.wipe)
+			continue
+		}
 		go e.runBuild(s.key, s.dir, s.sig, s.docs, s.wipe)
 	}
 	b.mu.Unlock()
@@ -612,7 +650,7 @@ func (e *Engine) runBuild(key buildKey, dir, sig string, docs map[string]bool, w
 	b := e.builder
 	defer b.running.Done()
 	defer func() { <-b.slots }()
-	errs, undefined, pdf, stopped := e.build(key, dir, wipe)
+	errs, undefined, pdf, stopped := e.build(key, dir, wipe, true)
 	if stopped {
 		b.mu.Lock()
 		if d := b.docs[key]; d != nil {
@@ -630,6 +668,11 @@ func (e *Engine) runBuild(key buildKey, dir, sig string, docs map[string]bool, w
 		return
 	}
 	d.running = false
+	// The SyncTeX data in the build folder maps the PDF this build put; after a failed build, none.
+	d.mapped, d.mappedRead = "", true
+	if errs == nil {
+		d.mapped = noteMapped(e.buildFolder(key), key.doc, pdf)
+	}
 	switch {
 	case errs != nil:
 		d.set("failed")
@@ -650,10 +693,84 @@ func (e *Engine) runBuild(key buildKey, dir, sig string, docs map[string]bool, w
 	e.buildsChanged([]buildKey{key})
 }
 
-// build runs latexmk for a document and puts its PDF. It answers the error lines of a build that
-// failed (nil for one that stands), what the log names as undefined, the hash of the PDF it put,
-// and whether the hub stopped meanwhile.
-func (e *Engine) build(key buildKey, dir string, wipe bool) (errs, undefined []string, pdf string, stopped bool) {
+// runApart builds a document whose PDF is the build of its sources as they are, only for the
+// SyncTeX data of that PDF: the build's own PDF is not put, and the document's state does not
+// move. The data stands for the PDF there (of hash pdf) when the sources did not change meanwhile.
+func (e *Engine) runApart(key buildKey, dir, sig, pdf string, docs map[string]bool, wipe bool) {
+	b := e.builder
+	defer b.running.Done()
+	defer func() { <-b.slots }()
+	errs, _, _, stopped := e.build(key, dir, wipe, false)
+	after := ""
+	if !stopped && errs == nil {
+		after, _ = b.standOf(dir, key.doc, docs, map[string]bool{})
+	}
+	b.mu.Lock()
+	if d := b.docs[key]; d != nil {
+		d.running, d.side = false, false
+		d.mapped, d.mappedRead = "", true
+		if !stopped && errs == nil && after == sig && d.pdf == pdf {
+			d.mapped, d.clean = noteMapped(e.buildFolder(key), key.doc, pdf), true
+		} else if errs != nil {
+			e.cfg.Log("the SyncTeX data of %s in %s could not be made: %s", key.doc, key.project, strings.Join(errs, " / "))
+		}
+	}
+	b.mu.Unlock()
+}
+
+// mappedName is the file of a build folder that names the PDF its SyncTeX data maps.
+const mappedName = "hub-synctex"
+
+// readMapped answers the hash of the PDF the SyncTeX data of a build folder maps; "" for none.
+func readMapped(out string) string {
+	raw, err := os.ReadFile(filepath.Join(out, mappedName))
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(string(raw))
+}
+
+// noteMapped notes in a build folder that its SyncTeX data maps the PDF of hash pdf, where the
+// folder holds that data, and answers what the folder maps now.
+func noteMapped(out, doc, pdf string) string {
+	stem := strings.TrimSuffix(path.Base(doc), path.Ext(doc))
+	if _, err := os.Stat(filepath.Join(out, stem+".synctex.gz")); err != nil || pdf == "" {
+		os.Remove(filepath.Join(out, mappedName))
+		return ""
+	}
+	if os.WriteFile(filepath.Join(out, mappedName), []byte(pdf+"\n"), 0o644) != nil {
+		return ""
+	}
+	return pdf
+}
+
+// mappedLocked answers the build folder of a document of a checkout, the hash of the PDF its
+// SyncTeX data maps ("" for none), and whether a build apart makes that data now for the PDF of
+// hash pdf. It is called with the hub's lock held.
+func (e *Engine) mappedLocked(key buildKey, pdf string) (out, mapped string, making bool) {
+	out = e.buildFolder(key)
+	b := e.builder
+	if b == nil {
+		return out, "", false
+	}
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	d := b.docs[key]
+	if d == nil {
+		return out, readMapped(out), false
+	}
+	if !d.mappedRead {
+		d.mapped, d.mappedRead = readMapped(out), true
+	}
+	// A build apart for this PDF that runs, or waits for a free slot, makes the data.
+	making = b.synctex != "" && d.mapped != pdf && d.pdf == pdf && (d.side || (d.state == "built" && d.sideFor != pdf))
+	return out, d.mapped, making
+}
+
+// build runs latexmk for a document and, with put, puts its PDF. It answers the error lines of a
+// build that failed (nil for one that stands), what the log names as undefined, the hash of the
+// PDF it made, and whether the hub stopped meanwhile.
+func (e *Engine) build(key buildKey, dir string, wipe, put bool) (errs, undefined []string, pdf string, stopped bool) {
 	b := e.builder
 	fail := func(format string, a ...any) ([]string, []string, string, bool) {
 		return []string{fmt.Sprintf(format, a...)}, nil, "", false
@@ -672,6 +789,8 @@ func (e *Engine) build(key buildKey, dir string, wipe bool) (errs, undefined []s
 	if err := os.MkdirAll(out, 0o755); err != nil {
 		return fail("the build folder cannot be made: %v", err)
 	}
+	// What the folder's SyncTeX data mapped is no longer known once a build writes it again.
+	os.Remove(filepath.Join(out, mappedName))
 	// A file that TeX writes for a file of a folder below (\include{sections/method}) needs that
 	// folder in the build folder too.
 	mirrorFolders(docDir, out, 0)
@@ -682,7 +801,7 @@ func (e *Engine) build(key buildKey, dir string, wipe bool) (errs, undefined []s
 			break
 		}
 	}
-	args = append(args, "-e", "$pdf_mode = 1 unless $pdf_mode;", "-interaction=nonstopmode", "-halt-on-error", "-file-line-error",
+	args = append(args, "-e", "$pdf_mode = 1 unless $pdf_mode;", "-synctex=1", "-interaction=nonstopmode", "-halt-on-error", "-file-line-error",
 		"-outdir="+out, name)
 	ctx, cancel := context.WithTimeout(b.ctx, b.limit)
 	defer cancel()
@@ -714,6 +833,9 @@ func (e *Engine) build(key buildKey, dir string, wipe bool) (errs, undefined []s
 	if rerr != nil || len(content) > MaxFile || !bytes.HasPrefix(content, []byte("%PDF")) {
 		lines := buildErrors(log, string(printed.buf))
 		return append([]string{"the build ended clean and wrote no PDF"}, lines...), nil, "", false
+	}
+	if !put {
+		return nil, nil, gitx.BlobHash(content), false
 	}
 	if err := putFile(filepath.Join(docDir, stem+".pdf"), content); err != nil {
 		return fail("the PDF cannot be put beside %s: %v", name, err)

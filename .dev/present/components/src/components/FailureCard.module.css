@@ -16,3 +16,16 @@
   font-size: 0.8em;
   text-align: center;
 }
+
+/* "Draw it again", under the card of a figure that stopped. */
+.again {
+  display: block;
+  min-height: 44px;
+  margin: 0.25em auto 0;
+  padding: 0 1em;
+  border: 0;
+  background: none;
+  color: var(--pp-accent);
+  font: inherit;
+  cursor: pointer;
+}

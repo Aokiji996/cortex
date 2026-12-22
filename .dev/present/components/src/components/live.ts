@@ -6,7 +6,7 @@
  * component mounts its engine in an effect. Revoked: the engine's teardown runs, the still
  * picture returns. Safe on the server: nothing here touches the browser outside an effect.
  */
-import { useCallback, useRef, useState, type RefObject } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { useLive } from '../host/context';
 import { failureText, type FailureReason } from './FailureCard';
 
@@ -98,6 +98,25 @@ export function useLiveComponent(still?: string, wanted = true): LiveComponent {
 
   const state: LiveState = !live ? 'idle' : (report?.state ?? 'loading');
   const failure = live ? report?.failure : undefined;
+
+  // Let go while it is far from the screen, a component that was drawn keeps the height it had until
+  // it is drawn again, as long as its width stays: the page's length does not change as one scrolls.
+  const had = useRef<{ w: number; h: number }>(undefined);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (state !== 'ready') {
+      const kept = state === 'failed' ? undefined : had.current;
+      el.style.minHeight = kept && kept.w === el.clientWidth ? `${kept.h}px` : '';
+      return;
+    }
+    el.style.minHeight = '';
+    const seen = () => (had.current = { w: el.clientWidth, h: el.offsetHeight });
+    seen();
+    const observer = new ResizeObserver(seen);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [state]);
   return {
     ref,
     live,

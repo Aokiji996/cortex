@@ -277,6 +277,7 @@ type wmark struct {
 	hash string
 	lf   string // on Windows, the hash with each CRLF as LF, for a file that has one; else ""
 	kind string // the kind of review its bytes give; "" for a file that is not watched
+	doc  bool   // a .tex that holds \documentclass: a LaTeX document
 }
 
 // is says whether the file is the blob git holds. Git for Windows writes a checked-out file with
@@ -307,6 +308,7 @@ type wplace struct {
 	baseline map[string]string // the blob of each file of base
 	files    map[string]wmark  // the plain files there now, of a watched kind
 	skip     map[string]string // the files under openspec/ that are left out, each with why (leftout.go)
+	papers   []string          // the PDFs beside their LaTeX documents, each a standing item
 }
 
 // wsnap is a watched project as one look found it, read without the hub's lock.
@@ -434,8 +436,16 @@ func (e *Engine) listPlace(wp *wplace, touched map[string]bool, items []string) 
 	}
 	for rel, m := range out {
 		if m.kind == "pdf" && out[strings.TrimSuffix(rel, path.Ext(rel))+".tex"].kind == "latex" {
+			// The PDF of a LaTeX document is open for master's comments at any time.
+			if path.Ext(rel) == ".pdf" && out[strings.TrimSuffix(rel, ".pdf")+".tex"].doc {
+				wp.papers = append(wp.papers, rel)
+			}
 			delete(out, rel)
 		}
+	}
+	sort.Strings(wp.papers)
+	if len(wp.papers) > maxDocuments {
+		wp.papers = wp.papers[:maxDocuments]
 	}
 	return out
 }
@@ -465,6 +475,13 @@ func (e *Engine) markFile(abs, rel string, touched map[string]bool) (wmark, bool
 		return wmark{}, false
 	}
 	m := wmark{size: st.Size(), mod: st.ModTime(), ino: ino, hash: gitx.BlobHash(content), kind: fileKind(underDocs(rel), rel, content)}
+	if m.kind == "latex" {
+		head := content
+		if len(head) > maxDocumentRead {
+			head = head[:maxDocumentRead]
+		}
+		_, m.doc = uncommented(head)
+	}
 	m.lf = lfHash(content)
 	e.wmarks[abs] = m
 	return m, true
@@ -538,6 +555,7 @@ func (e *Engine) reconcileLocked(s *wsnap, touched map[string]bool) {
 			visited[itemKey(p.ID, item)] = true
 			e.watchItemLocked(p, wp, rel, item, rows[item], w, touched)
 		}
+		e.standingLocked(p, wp, rows, w)
 	}
 	// A worktree that is gone takes what it held with it, after the grace: no deletion of files.
 	if s.listed {
@@ -702,8 +720,8 @@ func (e *Engine) set(project, item, sets string, args ...any) bool {
 // watchItemLocked brings one item in line with its file.
 func (e *Engine) watchItemLocked(p *Project, wp *wplace, rel, item string, row *Item, w *watchPass, touched map[string]bool) {
 	side := sideOf(rel)
-	if row != nil && (Kinds[row.Kind] != side || row.State == "evidence") {
-		return
+	if row != nil && (Kinds[row.Kind] != side || row.State == "evidence" || row.State == "standing") {
+		return // evidence, and a standing PDF (paper.go), wait for no one
 	}
 	if hiddenPath(rel) || evidencePath(rel) {
 		return

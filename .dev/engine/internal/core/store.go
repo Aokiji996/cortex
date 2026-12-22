@@ -20,7 +20,11 @@ import (
 // read the comment; reviews.by, questions.by and checks.by are an agent's type (cc, cx or ag);
 // reviews.note is master's note on the approval and
 // reviews.note_done says the agent made it; reviews.compiled is, for a latex item, the blob of
-// the PDF beside it as master approved it. comments.kind is comment, explain or approve.
+// the PDF beside it as master approved it. comments.kind is comment, explain or approve;
+// comments.source is, for a comment on a region of a LaTeX document's PDF, where the hub found
+// that place in the document's sources at the Send (JSON, Source), empty for any other.
+// reviews.state is needs_review, commented, approved, evidence, or standing: the PDF of a LaTeX
+// document of a worktree, open for master's comments at any time and waiting for no one.
 // reviews.marked is the hash of the file when an agent last put it in review, empty when no
 // agent did since it changed (for an outer thing, the time); reviews.decided is the hash master
 // last decided on (gone for a deletion) and reviews.last how: approved or commented;
@@ -81,7 +85,8 @@ CREATE TABLE IF NOT EXISTS comments (
   anchor  TEXT NOT NULL DEFAULT '',
   text    TEXT NOT NULL,
   at      TEXT NOT NULL,
-  read    INTEGER NOT NULL DEFAULT 0
+  read    INTEGER NOT NULL DEFAULT 0,
+  source  TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS comments_item ON comments (project, item);
 CREATE TABLE IF NOT EXISTS questions (
@@ -171,6 +176,14 @@ func openStore(path string) (*sql.DB, error) {
 	if _, err := db.Exec(schema); err != nil {
 		db.Close()
 		return nil, fmt.Errorf("store: %w", err)
+	}
+	// A store made before a comment kept its place in the source gets the column, empty: the one
+	// way up the store takes.
+	if _, err := db.Exec(`SELECT source FROM comments LIMIT 0`); err != nil && strings.Contains(err.Error(), "no such column") {
+		if _, err := db.Exec(`ALTER TABLE comments ADD COLUMN source TEXT NOT NULL DEFAULT ''`); err != nil {
+			db.Close()
+			return nil, fmt.Errorf("store: %w", err)
+		}
 	}
 	return db, nil
 }

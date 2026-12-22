@@ -217,7 +217,8 @@ func TestRoutesE2EEveryRoute(t *testing.T) {
 		page := rtExactly(t, "one worktree", r.body, "project", "worktree", "items", "questions", "notices")
 		rtObject(t, "the worktree of its page", page["worktree"], rtWorktreeFields...)
 		items := rtList(t, "the worktree's items", page["items"])
-		if r.status != 200 || rtStr(t, page, "project") != "routes" || len(items) != 5 || len(rtList(t, "its questions", page["questions"])) != 0 ||
+		// Five wait; the paper's PDF stands open for comments, waiting for no one.
+		if r.status != 200 || rtStr(t, page, "project") != "routes" || len(items) != 6 || len(rtList(t, "its questions", page["questions"])) != 0 ||
 			len(rtList(t, "its notices", page["notices"])) != 0 {
 			t.Errorf("GET one worktree: HTTP %d %s", r.status, r.body)
 		}
@@ -231,21 +232,25 @@ func TestRoutesE2EEveryRoute(t *testing.T) {
 	t.Run("GET items", func(t *testing.T) {
 		r := e.do(t, "GET", base+"/items", nil)
 		list := rtList(t, "the items", r.body)
-		if r.status != 200 || len(list) != 5 {
+		if r.status != 200 || len(list) != 6 {
 			t.Fatalf("GET items: HTTP %d %s", r.status, r.body)
 		}
 		for _, raw := range list {
 			it := rtObject(t, "an item", raw, rtItemFields...)
-			if rtStr(t, it, "worktree") != "w1" || rtStr(t, it, "state") != "needs_review" || rtStr(t, it, "hash") == "" {
+			want := "needs_review"
+			if rtStr(t, it, "item") == "w1:openspec/paper/main.pdf" {
+				want = "standing" // the paper's PDF, open for comments
+			}
+			if rtStr(t, it, "worktree") != "w1" || rtStr(t, it, "state") != want || rtStr(t, it, "hash") == "" {
 				t.Errorf("an item: %s", raw)
 			}
 		}
 		for path, want := range map[string]string{
-			"?kind=docs":             strings.Join([]string{png, proposal, tex, project}, " "),
+			"?kind=docs":             strings.Join([]string{png, proposal, f.docItem("paper/main.pdf"), tex, project}, " "),
 			"?kind=code":             code,
 			"?kind=image":            png,
 			"?kind=code&worktree=w1": code,
-			"?worktree=w1&kind=docs": strings.Join([]string{png, proposal, tex, project}, " "),
+			"?worktree=w1&kind=docs": strings.Join([]string{png, proposal, f.docItem("paper/main.pdf"), tex, project}, " "),
 			"?kind=outer":            "",
 		} {
 			if got := e2eItemNames(t, e, base+"/items"+path); got != want {

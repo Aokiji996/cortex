@@ -63,7 +63,8 @@ test('a papers service that is named and does not answer: its views say so, Math
   const s = await ReadStack.start();
   try {
     await s.haltService();
-    await withPage(s.hub, ['#/read/console'] as const, async (o) => {
+    // opened at the inbox, which asks the papers service nothing: the 502s are expected before the first read view asks
+    await withPage(s.hub, ['#/inbox'] as const, async (o) => {
       const page = o.page;
       o.expect.push(/\/v1\/papers/);
       for (const entry of ['console', 'library', 'candidates']) {

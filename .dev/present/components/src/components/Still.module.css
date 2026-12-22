@@ -24,3 +24,19 @@
   font-family: var(--pp-font-body);
   font-size: 0.7em;
 }
+
+/* An enlargeable still picture: the button fills the drawing area as the picture does. */
+.opener {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+}
+
+.opener:focus-visible {
+  outline: 2px solid var(--pp-accent);
+  outline-offset: -2px;
+}

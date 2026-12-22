@@ -1,7 +1,7 @@
 // A worktree's own page (`#/p/<id>/w/<worktree>`): one line of work. Its head says who holds it (the
 // agent's type and since when, or that nobody does), its branch and commit, its OpenSpec changes,
 // what waits, what master sent that its holder has not read and since when, and whether it is
-// settled. "Needs you": its questions answered in place, its "things done" with I know, its items to
+// settled. First, when it holds a paper, "Paper" (ui/paper.tsx), as on the project's page. "Needs you": its questions answered in place, its "things done" with I know, its items to
 // review with Approve and Reject; then what was not picked up, its items commented and approved, its
 // evidence commented on, and its own docs: its `openspec` folder as a tree, the files in review with
 // their marks, evidence listed to read, and its code review in VS Code. It is the hub's
@@ -16,6 +16,7 @@ import { countWords, holderWords, shortHead, unreadWords } from '../worktrees.ts
 import { Icon } from './icons.tsx';
 import { RowView } from './inbox.tsx';
 import { NoticeCard } from './notice.tsx';
+import { PaperSection } from './paper.tsx';
 import { Empty, href, Name, VsCodeIcon, Words } from './parts.tsx';
 import { ProblemChip } from './problems.tsx';
 import { QuestionCard } from './question.tsx';
@@ -59,6 +60,7 @@ export function WorktreeView({ project, worktree, s, store }: { project: string;
         </div>
         <a class="btn btn-secondary btn-sm wt-vscode" href={vscodeLink(w.path)} title={`Open VS Code on ${shortPath(w.path)}: the review of its code`}><VsCodeIcon />Code in VS Code</a>
       </div>
+      <PaperSection project={project} worktree={worktree} items={page.items} s={s} store={store} />
       <section class="group wt-needs" data-group="needs" aria-label="Needs you">
         <h2 class="eyebrow list-head">Needs you · {needs}</h2>
         {needs === 0 ? <p class="empty-note">Nothing of {worktree} waits for you.</p> : <>

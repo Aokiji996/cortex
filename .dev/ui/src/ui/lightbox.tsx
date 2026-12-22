@@ -32,8 +32,9 @@ function bytesOf(src: string): Promise<Uint8Array | null> {
 const pathOf = (img: HTMLImageElement): string => { try { return new URL(img.src).searchParams.get('path') ?? ''; } catch { return ''; } };
 
 /** Makes the pictures of a drawn doc open larger, and guards them. `read(path)` is the hub's address of a picture the
- *  doc names (the doc's guards already chose it). */
-export function pictures(root: HTMLElement, _read: (path: string) => string): () => void {
+ *  doc names (the doc's guards already chose it). `open`, when given, opens a picture in its stead of this lightbox (a
+ *  progress page's, in the component library's view: present.ts). */
+export function pictures(root: HTMLElement, _read: (path: string) => string, open: (img: HTMLImageElement) => void = openLightbox): () => void {
   let live = true;
   const imgs = [...root.querySelectorAll<HTMLImageElement>('img')];
   for (const img of imgs) {
@@ -48,12 +49,12 @@ export function pictures(root: HTMLElement, _read: (path: string) => string): ()
     if (!img || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
     if (getSelection()?.toString()) return;             // a selection that ends on a picture is a selection
     e.preventDefault();
-    openLightbox(img);
+    open(img);
   };
   const key = (e: KeyboardEvent) => {
     if (compositionKey(e)) return;
     const img = (e.target as Element).closest?.<HTMLImageElement>('img[data-zoom]');
-    if (img && (e.key === 'Enter' || e.key === ' ') && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); e.stopPropagation(); openLightbox(img); }
+    if (img && (e.key === 'Enter' || e.key === ' ') && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); e.stopPropagation(); open(img); }
   };
   root.addEventListener('click', click);
   root.addEventListener('keydown', key);

@@ -149,11 +149,13 @@ export class SideWidth {
     this.again ||= measure;
     this.frame ||= requestAnimationFrame(() => {
       this.frame = 0;
-      if (this.again && this.listed && this.side.isConnected) {
+      // in a phone's window the menu fills it and its rows are larger: they are measured once the window is wide again
+      const later = this.again && holds('phone');
+      if (this.again && !later && this.listed && this.side.isConnected) {
         const fit = fitOf(this.side);
         if (fit !== this.kept.fit) { this.kept = { ...this.kept, fit }; write(this.kept); }
       }
-      this.again = false;
+      this.again = later;
       this.apply();
     });
   }

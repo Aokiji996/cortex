@@ -8,6 +8,7 @@ import (
 	"errors"
 	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -305,6 +306,23 @@ func TestAListWritesNothingAndNamesWhatStays(t *testing.T) {
 }
 
 // tar makes a link before the folder it leads to, and Windows then takes it for a link to a file.
+// The servers Cortex runs come back by cortex setup: only another program's are left to the user.
+func TestAPackNamesTheServersOfOthersAlone(t *testing.T) {
+	if _, err := exec.LookPath("node"); err != nil {
+		t.Skip("no node")
+	}
+	w, said := open(t)
+	write(t, w.path(localServers), `{"servers":{"zotero":{"url":"http://127.0.0.1:9001/mcp","run":true},"mine":{"url":"http://127.0.0.1:9002/mcp"}}}`)
+	user, _ := os.UserHomeDir()
+	for _, name := range []string{"cortex-mcp-zotero", "my-own"} {
+		write(t, filepath.Join(user, ".config", "systemd", "user", name+".service"), "ExecStart="+w.Root+"/x\n")
+	}
+	must(t, w.Pack(Pack{List: true}))
+	if got := said.String(); !strings.Contains(got, "the MCP servers mine run") || !strings.Contains(got, "your own service my-own.service") || strings.Contains(got, "zotero") {
+		t.Errorf("it says:\n%s", got)
+	}
+}
+
 func TestSetupMendsLinksMadeBeforeTheirFolders(t *testing.T) {
 	w, said := open(t)
 	first, second := w.path(".agents", "skills", "openspec"), w.path(".claude", "skills", "openspec")

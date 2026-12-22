@@ -1,6 +1,7 @@
 package workspace
 
 import (
+	"bytes"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -32,8 +33,17 @@ func (w *W) unit(s Service) string {
 	if s.After != "" {
 		after += " " + s.After + ".service"
 	}
-	return fmt.Sprintf(`# Written by cortex service install, which writes it again.
-# After a new build: cortex service restart
+	by, again := "cortex service install", "After a new build: cortex service restart"
+	how := "on-failure"
+	if s.Always {
+		by, again, how = "cortex servers install", "After a change of its keys: cortex servers restart", "always"
+	}
+	own := ""
+	for _, v := range s.variables() {
+		own += "Environment=" + word(v) + "\n"
+	}
+	return fmt.Sprintf(`# Written by %s, which writes it again.
+# %s
 
 [Unit]
 Description=%s
@@ -44,14 +54,14 @@ StartLimitBurst=5
 [Service]
 WorkingDirectory=%s
 Environment=PATH=/usr/local/bin:/usr/bin:/bin
-ExecStart=%s
-Restart=on-failure
+%sExecStart=%s
+Restart=%s
 RestartSec=3
 TimeoutStopSec=15
 
 [Install]
 WantedBy=default.target
-`, s.About, after, strings.ReplaceAll(w.Root, "%", "%%"), strings.Join(line, " "))
+`, by, again, s.About, after, strings.ReplaceAll(w.Root, "%", "%%"), own, strings.Join(line, " "), how)
 }
 
 func (w *W) show() error {
@@ -68,11 +78,14 @@ func systemd() error {
 	return nil
 }
 
-func (w *W) install() error {
+// install writes the units, enables them and starts them. Without always, one that runs already as it
+// is written is not started again.
+func (w *W) install(list []Service, always bool) error {
 	if err := systemd(); err != nil {
 		return err
 	}
-	for _, s := range w.Services() {
+	what := map[bool]string{true: "restart", false: "start"}[always]
+	for _, s := range list {
 		file, err := unitFile(s.Name)
 		if err != nil {
 			return err
@@ -80,26 +93,33 @@ func (w *W) install() error {
 		if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
 			return err
 		}
-		if err := os.WriteFile(file, []byte(w.unit(s)), 0o644); err != nil {
+		text := []byte(w.unit(s))
+		if old, err := os.ReadFile(file); err != nil || !bytes.Equal(old, text) {
+			what = "restart"
+		}
+		if err := os.WriteFile(file, text, 0o644); err != nil {
 			return err
 		}
 	}
 	if err := run("systemctl", "--user", "daemon-reload"); err != nil {
 		return err
 	}
-	for _, s := range w.Services() {
+	for _, s := range list {
 		if err := run("systemctl", "--user", "enable", s.Name+".service"); err != nil {
 			return err
 		}
 	}
-	return w.control("restart")
+	return w.control(what, list)
 }
 
-func (w *W) control(what string) error {
+// drop takes services away.
+func (w *W) drop(list []Service) error { return w.control("remove", list) }
+
+func (w *W) control(what string, list []Service) error {
 	if err := systemd(); err != nil {
 		return err
 	}
-	for _, s := range w.Services() {
+	for _, s := range list {
 		if what == "remove" {
 			file, err := unitFile(s.Name)
 			if err != nil {

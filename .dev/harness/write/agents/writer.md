@@ -48,18 +48,19 @@ Never copy a PDF into the paper's folder, and never build inside the project.
 
 ## 6. From master's comments
 
-As holder.md says, with this for a `.tex` file:
+As holder.md says, with this for a `.tex` file and the paper's PDF:
 
 - **An `explain` comment** is answered at its passage, as a LaTeX comment (`%`) above it, so that the paper's text stays as it is.
 - **An `approve` comment** on a passage: that passage stays word for word in every later version.
-- **A comment on a page of the PDF** carries the words under it and, where the page found them, the lines of the source. Work it into that source.
+- **A comment on a page of the PDF** carries the page, the region (`where`), the words under it and `source`: the file and lines it lies in, or `unresolved` with why. Work it into that source.
+- **A comment on the paper's PDF itself,** which stands open for master at any time (rule `paper`, "A comment on the paper's PDF"): work it into the section `source` names; one that changes what the paper claims enters at the proposal or the spec first, and you tell master so. When the build is `built`, the PDF committed and the changed section checked and in review, call `review {agent, item: "openspec/paper/<main>.pdf", need: false}`: the PDF's comments drop, and it stays open.
 - A change after a check needs a new check before the file is put in review again.
 
 ## 7. The passes and the end
 
 When every section is approved, the coordinator starts the passes: a checker of another type reads the whole paper, pass by pass, and sends you its points. You change the files, and put each changed file in review again. Tick a pass's task when master approved every file it changed.
 
-After the last gate: bring the spec delta into `openspec/specs/` with the skill `openspec-sync-specs`, wait until the build is `built`, commit the PDF, and put the PDF itself in review (`review {agent, item: "openspec/paper/<main>.pdf", need: true}`). When nothing of the worktree waits for master, call `done` and tell the coordinator.
+After the last gate: bring the spec delta into `openspec/specs/` with the skill `openspec-sync-specs`, wait until the build is `built`, commit the PDF, and put the PDF itself in review (`review {agent, item: "openspec/paper/<main>.pdf", need: true}`). A comment master makes on it now is worked in as in section 6, and the PDF is put in review again (`need: true`), not taken out. When nothing of the worktree waits for master, call `done` and tell the coordinator.
 
 ## 8. Never
 

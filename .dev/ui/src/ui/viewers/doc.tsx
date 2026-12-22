@@ -5,7 +5,7 @@
 // (diff.ts: the approved text drawn too and compared, block by block, then word by word). The
 // markup is set in a layout effect, and only there, from the clean markup each time the doc's
 // bytes change; the marks of comments are taken off and set again when the comments change. Its
-// pictures open larger on a click (ui/lightbox.tsx). A progress page's component calls are drawn in place (present.ts);
+// pictures open larger on a click (ui/lightbox.tsx; a progress page's in the component library's view, present.ts). A progress page's component calls are drawn in place (present.ts);
 // while a 3D viewer of it is enabled, a line over the doc says so and offers "Disable all".
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { NO_BASE, offerSteps } from '../../changes.ts';
@@ -14,12 +14,12 @@ import { markChanges, propertyChanges, stepChange } from '../../diff.ts';
 import { renderDoc, type DocContext } from '../../markdown.ts';
 import { drawMath } from '../../math.ts';
 import { markPassage } from '../../passage.ts';
-import { disableAll, drawCalls } from '../../present.ts';
+import { disableAll, drawCalls, enlargeInPart } from '../../present.ts';
 import { sanitize } from '../../sanitize.ts';
 import { plural } from '../../text.ts';
 import { markWideTables } from '../../tune.ts';
 import type { Passage } from '../../types.ts';
-import { pictures as enlargeable } from '../lightbox.tsx';
+import { openLightbox, pictures as enlargeable } from '../lightbox.tsx';
 
 /** The passage to mark of a comment master has not sent: `id` is `d:<id>`, or `d:` for the one being written; `kind` the
  *  comment's (`explain`, `approve`), set on its mark as `data-kind`. A comment master sent is not marked. */
@@ -107,7 +107,8 @@ export function DocView({ text, before, ctx, pictures, marks, onPlaced, onChange
     const stopMath = drawMath(root);
     const stop = drawDiagrams(root);
     const stopCalls = ctx.present ? drawCalls(root, ctx, setEnabled) : null;
-    const letPictures = enlargeable(root, (w) => ctx.assetUrl(w));
+    // a progress page's pictures open in the component library's view, as in its export; any other doc's in the lightbox
+    const letPictures = enlargeable(root, (w) => ctx.assetUrl(w), ctx.present ? (img) => void enlargeInPart(img).then((ok) => { if (!ok) openLightbox(img); }) : undefined);
     onChanges?.(n);
     return () => { stop(); stopCalls?.(); stopMath?.(); letPictures(); };
   }, [out.html, was]);

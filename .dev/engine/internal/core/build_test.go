@@ -156,7 +156,7 @@ func TestBuildPutsThePDFBesideTheMainFile(t *testing.T) {
 	fxLook(b.e)
 	items, _ := b.e.Items(b.p.ID, "", "w1")
 	for _, it := range items {
-		if strings.HasSuffix(it.Item, "main.pdf") {
+		if strings.HasSuffix(it.Item, "main.pdf") && it.State != "standing" {
 			t.Fatalf("the built PDF waits for master: %+v", it)
 		}
 	}

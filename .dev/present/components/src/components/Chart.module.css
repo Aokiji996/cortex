@@ -3,3 +3,14 @@
   width: 100%;
   height: 100%;
 }
+
+/* The chart enlarged over the page takes all the room the view gives it. */
+.fill {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+}
+
+.fill:focus {
+  outline: none;
+}

@@ -33,7 +33,7 @@ export function VsCodeIcon() {
   return <img class="vscode-icon" src="assets/vscode.svg" alt="" width={18} height={18} />;
 }
 
-export const STATE_NAME = { needs_review: 'Needs review', commented: 'Commented', approved: 'Approved', evidence: 'Evidence' } as const;
+export const STATE_NAME = { needs_review: 'Needs review', commented: 'Commented', approved: 'Approved', evidence: 'Evidence', standing: 'Open for comments' } as const;
 
 export function StatePill({ state }: { state: keyof typeof STATE_NAME }) {
   return <span class="pill state" data-state={state}>{STATE_NAME[state]}</span>;

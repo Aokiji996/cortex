@@ -9,3 +9,13 @@
   height: auto;
   margin: 0 auto;
 }
+
+/* The drawing as the button that enlarges it. */
+.svg[data-pp-opens] {
+  cursor: zoom-in;
+}
+
+.svg[data-pp-opens]:focus-visible {
+  outline: 2px solid var(--pp-accent);
+  outline-offset: 2px;
+}

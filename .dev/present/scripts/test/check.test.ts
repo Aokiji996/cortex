@@ -102,6 +102,39 @@ describe('checkPage', () => {
     expect(problems(text)).toEqual([]);
   });
 
+  test('a comparison of any items and any number takes calls with their labels; only it needs a caption, and its items\' files are looked for', () => {
+    for (const f of ['chart.json', 'a.png', 'b.png', 'c.png', 'figure.svg', 'splat.ply', 'cloud.pcd']) p.copy(f, `media/demo/${f}`);
+    const text = [
+      '# W',
+      '',
+      ':::compare{caption="Three pictures, the same place in each"}',
+      '![Ours](media/a.png)',
+      '![Baseline](media/b.png)',
+      '![Ground truth](media/c.png)',
+      ':::',
+      '',
+      ':::compare{caption="The loss of three runs" columns=3}',
+      '::chart[Run 1]{src="media/chart.json"}',
+      '::chart[Run 2]{src="media/chart.json"}',
+      '::svg[The arrow]{src="media/figure.svg"}',
+      ':::',
+      '',
+      ':::compare{caption="The scene at two steps, and the scan"}',
+      '::splat[30k steps]{src="media/splat.ply"}',
+      '::splat[60k steps]{src="media/splat.ply"}',
+      '::pointcloud[LiDAR]{src="media/cloud.pcd"}',
+      ':::',
+      '',
+    ].join('\n');
+    expect(problems(text)).toEqual([]);
+    expect(problems(text.replace('media/cloud.pcd', 'media/gone.pcd'))).toEqual([
+      { line: '26-12-21.md:18: media file "media/gone.pcd" is not found: media/demo/gone.pcd does not exist', stops: true },
+    ]);
+    expect(problems(text.replace('{caption="The loss of three runs" columns=3}', '{columns=3}'))).toEqual([
+      expect.objectContaining({ line: expect.stringMatching(/^26-12-21\.md:9: compare has no caption/) }),
+    ]);
+  });
+
   test('a media file that is not found is named with the folder it was looked for in', () => {
     expect(problems('# W\n\n::chart{src="media/gone.json" caption="The loss"}\n\n![x](media/sub/gone.png)\n')).toEqual([
       { line: '26-12-21.md:3: media file "media/gone.json" is not found: media/demo/gone.json does not exist', stops: true },

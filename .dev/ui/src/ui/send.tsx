@@ -33,7 +33,7 @@ export function SendBar({ s, store }: { s: State; store: Store }) {
       {more && <span class="more">{more}</span>}
     </span>}
     <HeldBackList entries={heldBack} open={s.pop === 'heldBack'} store={store} />
-    <button type="button" class="btn btn-primary btn-sm send-btn" data-act="send" aria-label={asIs ? 'Send as it stands' : 'Send the feedback'} disabled={!total.count || busy} aria-busy={busy || undefined}
+    <button type="button" class="btn btn-primary btn-sm send-btn" data-act="send" aria-label={asIs ? 'Send as it stands' : 'Send the feedback'} disabled={!total.count || busy} aria-busy={busy || undefined} data-n={total.count || undefined} data-as-is={asIs ? '' : undefined}
       title={total.count ? `Send what waits in ${shown.map((x) => x.id).join(', ')} to its agents, in one go  (s)` : empty} onClick={send}>
       <span>{asIs ? 'Send as it stands' : <>Send<span class="send-detail"> the feedback</span></>}</span><Icon n="arrow" />
     </button>

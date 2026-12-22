@@ -583,7 +583,7 @@ func TestAddE2EToolsList(t *testing.T) {
 	if got := strings.Join(items["kind"].Enum, " "); got != "markdown latex pdf image text code outer docs" {
 		t.Errorf("items takes the kinds %q", got)
 	}
-	if got := strings.Join(items["state"].Enum, " "); got != "needs_review commented approved evidence" {
+	if got := strings.Join(items["state"].Enum, " "); got != "needs_review commented approved evidence standing" {
 		t.Errorf("items takes the states %q", got)
 	}
 	if got := strings.Join(review["kind"].Enum, " "); got != "markdown latex pdf image text code outer" {

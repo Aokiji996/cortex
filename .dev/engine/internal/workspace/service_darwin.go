@@ -31,6 +31,14 @@ func (w *W) plist(s Service) string {
 	for _, a := range s.Args {
 		args = append(args, str(a))
 	}
+	own, alive := "", "<dict><key>SuccessfulExit</key><false/></dict>"
+	for _, v := range s.variables() {
+		k, v, _ := strings.Cut(v, "=")
+		own += "<key>" + k + "</key>" + str(v)
+	}
+	if s.Always {
+		alive = "<true/>"
+	}
 	log := str(w.path(".dev", "var", "log", s.Name+".log"))
 	return `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -44,9 +52,9 @@ func (w *W) plist(s Service) string {
 	</array>
 	<key>WorkingDirectory</key>` + str(w.Root) + `
 	<key>EnvironmentVariables</key>
-	<dict><key>PATH</key><string>/opt/homebrew/bin:/usr/local/bin:/Library/TeX/texbin:/usr/bin:/bin</string></dict>
+	<dict><key>PATH</key><string>/opt/homebrew/bin:/usr/local/bin:/Library/TeX/texbin:/usr/bin:/bin</string>` + own + `</dict>
 	<key>RunAtLoad</key><true/>
-	<key>KeepAlive</key><dict><key>SuccessfulExit</key><false/></dict>
+	<key>KeepAlive</key>` + alive + `
 	<key>ThrottleInterval</key><integer>3</integer>
 	<key>StandardOutPath</key>` + log + `
 	<key>StandardErrorPath</key>` + log + `
@@ -62,11 +70,14 @@ func (w *W) show() error {
 	return nil
 }
 
-func (w *W) install() error {
+// install writes the agents and starts them. Without always, one that runs already as it is written is
+// not started again.
+func (w *W) install(list []Service, always bool) error {
 	if err := os.MkdirAll(w.path(".dev", "var", "log"), 0o755); err != nil {
 		return err
 	}
-	for _, s := range w.Services() {
+	what := map[bool]string{true: "restart", false: "start"}[always]
+	for _, s := range list {
 		file, err := agentFile(s)
 		if err != nil {
 			return err
@@ -74,12 +85,19 @@ func (w *W) install() error {
 		if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
 			return err
 		}
-		if err := os.WriteFile(file, []byte(w.plist(s)), 0o644); err != nil {
+		text := []byte(w.plist(s))
+		if old, err := os.ReadFile(file); err != nil || !bytes.Equal(old, text) {
+			what = "restart"
+		}
+		if err := os.WriteFile(file, text, 0o644); err != nil {
 			return err
 		}
 	}
-	return w.control("restart")
+	return w.control(what, list)
 }
+
+// drop takes services away.
+func (w *W) drop(list []Service) error { return w.control("remove", list) }
 
 func loaded(s Service) bool { return run("launchctl", "print", domain()+"/"+label(s)) == nil }
 
@@ -91,8 +109,8 @@ func unload(s Service) {
 	}
 }
 
-func (w *W) control(what string) error {
-	for _, s := range w.Services() {
+func (w *W) control(what string, list []Service) error {
+	for _, s := range list {
 		file, err := agentFile(s)
 		if err != nil {
 			return err

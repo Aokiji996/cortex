@@ -6,7 +6,7 @@
 // the inbox.
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { closeChrome, doc, flat, Hub, until, withPage } from '../harness.ts';
+import { closeChrome, doc, flat, Hub, itemAt, until, withPage } from '../harness.ts';
 
 let h: Hub;
 const A = doc('wt', 'changes/wt/a.md'), B = doc('wt', 'changes/wt/b.md'), C = doc('wt', 'changes/wt/c.md');
@@ -104,6 +104,9 @@ test('a project whose folder is gone says so and offers Forget, which asks first
   assert.ok(!(await h.inbox()).some((e) => (e.item ?? e.question).project === 'atlas'), 'nothing of it waits any more');
   await page.goto(`${h.url}/#/p/atlas`);
   await page.locator('.empty-box h1', { hasText: 'No such project' }).waitFor();
+  await page.goto(`${h.url}/${itemAt('atlas', 'w1:openspec/changes/x/a.md')}`);
+  await page.locator('.titlerow button', { hasText: 'Back' }).waitFor();
+  await page.locator('.empty-box h1', { hasText: 'No such project' }).waitFor();         // a kept address of one of its files says so too
 }));
 
 test('a Forget the hub refuses, the folder being there again: its words stand under the row, and nothing is forgotten', () => withPage(h, ['#/projects'] as const, async (o) => {

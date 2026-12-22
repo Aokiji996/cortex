@@ -86,7 +86,7 @@ describe('CC-12 the chart', () => {
     await until(() => stillImg()?.getAttribute('src') === aPng, 5000, 'the still picture');
   });
 
-  test('CC-12/6 hover and zoom inside an area zoomed to 0.64', async () => {
+  test('CC-12/6 hover and a drag inside an area zoomed to 0.64', async () => {
     await page.viewport(1280, 800);
     const t = makeHost({ auto: true, scale: 0.64 });
     await renderIn(t, (
@@ -102,7 +102,8 @@ describe('CC-12 the chart', () => {
     const b = bar.getBoundingClientRect();
     const box = drag.getBoundingClientRect();
     await userEvent.hover(drag, { position: { x: b.left + b.width / 2 - box.left, y: b.top + b.height / 2 - box.top } } as any);
-    await until(() => /\b5\b/.test(document.querySelector('.hoverlayer')?.textContent ?? ''), 5000, 'the hover label of the bar');
+    // The values of both series at that x, in one label (x unified): "baseline : 5", "ours : 3".
+    await until(() => /baseline\s*:\s*5(?!\d)/.test(document.querySelector('.hoverlayer')?.textContent ?? ''), 5000, 'the hover label of the bar');
     const plot = document.querySelector('.js-plotly-plot') as any;
     const before = [...plot._fullLayout.xaxis.range];
     // Plotly covers the page while a drag is held (its drag cover), so the pointer's release is
@@ -112,7 +113,9 @@ describe('CC-12 the chart', () => {
       sourcePosition: { x: box.width * 0.2, y: box.height / 2 },
       targetPosition: { x: box.width * 0.6, y: box.height / 2 },
     } as any);
-    await until(() => plot._fullLayout.xaxis.range[1] - plot._fullLayout.xaxis.range[0] < before[1] - before[0] - 0.1, 5000, 'the plot zoomed in');
+    // A drag moves the plot (master: "it should support the move"): the range shifts, its span stays.
+    await until(() => plot._fullLayout.xaxis.range[0] < before[0] - 0.1, 5000, 'the plot moved');
+    expect(plot._fullLayout.xaxis.range[1] - plot._fullLayout.xaxis.range[0]).toBeCloseTo(before[1] - before[0], 5);
   });
 
   test('CC-12/9 the mouse wheel zooms the chart in and out (content-components S4)', async () => {

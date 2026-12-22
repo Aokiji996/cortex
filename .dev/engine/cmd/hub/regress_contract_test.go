@@ -71,11 +71,18 @@ func TestRgContractLatexCompiledPDF(t *testing.T) {
 		t.Errorf("compiled=0: HTTP %d, %d bytes, want the source", r.status, len(r.body))
 	}
 
-	// The PDF is no second entry: one item in the project, one in the inbox. A PDF beside a .tex
-	// of the same name is built from it and never waits by itself.
+	// The PDF is no second entry that waits: one item in the project waits, one in the inbox. A
+	// PDF beside a .tex of the same name is built from it and never waits by itself: the PDF of a
+	// document stands open for comments (state standing).
 	onlyTheSource := func(when string) {
 		t.Helper()
-		if items := e.items(t, "rgc"); len(items) != 1 || items[0].Item != item || items[0].Kind != "latex" {
+		var items []itemT
+		for _, it := range e.items(t, "rgc") {
+			if it.State != "standing" {
+				items = append(items, it)
+			}
+		}
+		if len(items) != 1 || items[0].Item != item || items[0].Kind != "latex" {
 			t.Errorf("%s: the project lists %+v, want only %s as latex", when, items, item)
 		}
 		n := 0
@@ -92,9 +99,13 @@ func TestRgContractLatexCompiledPDF(t *testing.T) {
 		}
 	}
 	onlyTheSource("at the first look")
-	// The PDF alone, without compiled, is not in review.
-	if r := e.do(t, "GET", file(f.docItem("paper/main.pdf"), ""), nil); r.status != 404 {
-		t.Errorf("the PDF as an item of its own: HTTP %d %s, want 404", r.status, r.body)
+	// The PDF alone, without compiled, is not in review: it stands open for comments, served as
+	// the standing item it is.
+	if r := e.do(t, "GET", file(f.docItem("paper/main.pdf"), ""), nil); r.status != 200 {
+		t.Errorf("the PDF as a standing item: HTTP %d %s, want 200", r.status, r.body)
+	}
+	if it := e.item(t, "rgc", f.docItem("paper/main.pdf")); it == nil || it.State != "standing" {
+		t.Errorf("the PDF of the document stands open: %+v", it)
 	}
 
 	t.Run("a recompiled PDF is served as it is now", func(t *testing.T) {
@@ -147,7 +158,7 @@ func TestRgContractLatexCompiledPDF(t *testing.T) {
 	// After every look made meanwhile, no PDF waits by itself: each lies beside a .tex of its name.
 	// (draft/b.pdf is no PDF: its first bytes say it is text.)
 	for _, it := range e.items(t, "rgc") {
-		if it.Kind == "pdf" || it.Item == f.docItem("paper/main.pdf") {
+		if (it.Kind == "pdf" || it.Item == f.docItem("paper/main.pdf")) && it.State != "standing" {
 			t.Errorf("a PDF beside its source waits by itself: %+v", it)
 		}
 	}

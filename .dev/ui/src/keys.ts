@@ -56,7 +56,7 @@ export function gate(p: Where): 'skip' | 'toggle-list' | 'close-list' | 'act' {
 }
 
 /** Every key the page's dispatch takes (src/ui/keys.tsx). */
-export const ACTS = ['a', 'r', 's', 'j', 'k', ']', '[', 'h', 'n', 'p', 'f', 'i', '+', '=', '-', '0', '1', 'u', '?', 'Escape'] as const;
+export const ACTS = ['a', 'r', 's', 'j', 'k', ']', '[', 'h', 'n', 'p', 'f', 'i', '+', '=', '-', '0', '1', 'l', 'u', '?', 'Escape'] as const;
 /** Keys that act once however long they are held: a key's repeats decide, send, flip or go up nothing more. */
 export const ONCE = new Set(['a', 'r', 's', 'u', 'h', 'f']);
 
@@ -76,6 +76,7 @@ export const KEYS: readonly { keys: readonly string[]; shown: string; what: stri
   { keys: ['+', '=', '-'], shown: '+ / −', what: 'Zoom the PDF or the picture in / out' },
   { keys: ['0'], shown: '0', what: 'Fit the PDF to the width, or the picture to the pane' },
   { keys: ['1'], shown: '1', what: 'The PDF or the picture at 100%, its own size' },
+  { keys: ['l'], shown: 'l', what: 'On a LaTeX source: both columns, the source alone, or the PDF alone, in turn' },
   { keys: ['u'], shown: 'u', what: 'Up one level: a file to its worktree, a worktree to its project, a project to the inbox' },
   { keys: ['?'], shown: '?', what: 'Open or close this list' },
   { keys: ['Escape'], shown: 'Esc', what: 'Close this list or the settings; also the comment being written and the drawing of a region' },
@@ -128,6 +129,7 @@ export interface Shown { item: string; kind: Kind; state: Item['state']; ro: boo
 export function decideWhy(act: 'approve' | 'reject', it: Shown, unsent: number): string {
   if (it.kind === 'code') return 'Code is reviewed in VS Code.';
   if (it.state === 'evidence') return `${it.item} is evidence: you read it and decide nothing on it.`;
+  if (it.state === 'standing') return `${it.item} is open for your comments and waits for no decision: comment on it, and Send.`;
   if (it.ro) return `${it.item} is not in review: there is nothing to decide on.`;
   if (it.status === 'none' || it.status === 'loading') return `${it.item} is still being read: press the key again once it is shown.`;
   if (it.status === 'failed') return `${it.item} cannot be read now, so it cannot be decided: reload it.`;

@@ -22,6 +22,7 @@
 // `readItem` is plain (an Api in, an Open out) and tested without a browser.
 import { Api, ApiFailure } from './api.ts';
 import { firstBuild, sameBuild } from './build.ts';
+import { commentedPdfOf } from './commented.ts';
 import { compareWith, type Against } from './compare.ts';
 import { docName, docPathOf, treeKey, worktreeOf } from './names.ts';
 import { isMd } from './text.ts';
@@ -150,7 +151,7 @@ export async function readItem(api: Api, w: ReadWhat): Promise<Open> {
       const b = await pdfBase;
       open.pdfBase = b;
       // a pdf item never approved, compared with the PDF at the merge base: its changes are counted "since the merge base"
-      if (kind === 'pdf' && 'bytes' in b && b.from === 'baseline') open.baseFrom = 'baseline';
+      if (kind === 'pdf' && 'bytes' in b && b.from) open.baseFrom = b.from;
     }
     return open;
   } catch (e) {
@@ -299,11 +300,16 @@ async function baseBytes(api: Api, project: string, item: string): Promise<{ byt
   }
 }
 
-/** The PDF a pdf item (its base) or a latex item (the PDF kept beside it at its approval) is compared with: the one master
- *  approved; or, never approved, the one at the merge base (`compiled=1&base=1` answering `X-Hub-Base:
+/** The PDF a pdf item (its base) or a latex item (the PDF kept beside it at its approval) is compared with: for a paper's
+ *  PDF open for comments, the one this browser kept when master's comments on it were sent, once the PDF changed since
+ *  (`from: 'commented'`); else the one master approved; or, never approved, the one at the merge base (`compiled=1&base=1` answering `X-Hub-Base:
  *  baseline`), asked only when the hub says the file stands there (`baseline`). A latex item never approved with no PDF
  *  at the merge base says so (`none: 'baseline'`); a pdf item says it is a first review. */
 async function pdfBaseOf(api: Api, project: string, item: string, kind: 'pdf' | 'latex', row: Item): Promise<PdfBase> {
+  if (row.state === 'standing') {                        // a paper's PDF: compared with the one master commented on, when it changed since
+    const kept = await Promise.race([commentedPdfOf(project, item).catch(() => null), new Promise<null>((r) => setTimeout(() => r(null), 1000))]);
+    if (kept && row.hash && kept.hash !== row.hash) return { bytes: kept.bytes, hash: kept.hash, from: 'commented' };
+  }
   const never = !row.base;
   if (never && row.baseline !== true) return { none: kind === 'latex' && row.baseline === false ? 'baseline' : 'first' };
   try {

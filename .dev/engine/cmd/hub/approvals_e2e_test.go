@@ -112,7 +112,7 @@ func TestE2EApprovalReachesTheHolder(t *testing.T) {
 	if st.Project != "apv" || len(st.Items) != 0 {
 		t.Errorf("items by the agent of the worktree that holds none: %+v", st)
 	}
-	if bad := f.mcp.call(t, "items", map[string]any{"agent": f.agent, "state": "done"}); !bad.IsErr || !strings.Contains(bad.Text, "state is needs_review, commented, approved or evidence") {
+	if bad := f.mcp.call(t, "items", map[string]any{"agent": f.agent, "state": "done"}); !bad.IsErr || !strings.Contains(bad.Text, "state is needs_review, commented, approved, evidence or standing") {
 		t.Errorf("a state that is none was not refused in words: %+v", bad)
 	}
 	if bad := f.mcp.call(t, "items", map[string]any{"agent": f.agent, "kind": "word"}); !bad.IsErr || !strings.Contains(bad.Text, "kind is docs, markdown") {

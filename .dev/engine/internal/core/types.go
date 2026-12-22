@@ -59,6 +59,33 @@ type Comment struct {
 	Read bool `json:"read"`
 	// Where says a region of a picture or a PDF in words, with its numbers, for an agent.
 	Where string `json:"where,omitempty"`
+	// Source is, for a comment on a region of a LaTeX document's PDF, the place the hub found for
+	// it in the document's sources when it was sent; nil for any other comment.
+	Source *Source `json:"source,omitempty"`
+}
+
+// Source is where a comment on a LaTeX document's PDF lies in the document's sources: the file
+// (its path from the worktree's top) and its lines, counted from 1, both included, and how it was
+// found: by synctex (SyncTeX's map of the PDF), or by words (the words under the region looked for
+// in the sources). Where no place was found, File is empty and Unresolved says why; the comment's
+// page, region and words still stand in its anchor and where.
+type Source struct {
+	File       string `json:"file,omitempty"`
+	Lines      []int  `json:"lines,omitempty"`
+	By         string `json:"by,omitempty"`
+	Unresolved string `json:"unresolved,omitempty"`
+	// PDF is the hash of the PDF master commented on, kept in the store while the place waits for
+	// the SyncTeX data of that PDF; no answer carries it.
+	PDF string `json:"-"`
+}
+
+// Paper is what an item says when its file is the PDF of a LaTeX document of its worktree: the
+// document (its path from the worktree's top), how many pages the PDF holds (0 where that cannot
+// be read from it) and when the PDF was last written.
+type Paper struct {
+	Document string `json:"document"`
+	Pages    int    `json:"pages"`
+	Modified string `json:"modified_at"`
 }
 
 // Item is something in review: a file of a worktree (<worktree>:<path>) or an outer thing
@@ -107,6 +134,9 @@ type Item struct {
 	// Compiled is, for a latex item, the blob of the PDF beside it as master approved it: no
 	// answer carries it, and agents never see it.
 	Compiled string `json:"-"`
+	// Paper is set when the item's file is the PDF of a LaTeX document of its worktree: such a PDF
+	// is open for master's comments at any time (state standing) until an agent puts it in review.
+	Paper *Paper `json:"paper,omitempty"`
 }
 
 // Option is one option of a question.

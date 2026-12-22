@@ -4,6 +4,7 @@
 .pill.fact{white-space:nowrap}
 .pill.fact[data-fact="changed"]{background:color-mix(in srgb,var(--warn) 16%,var(--surface));color:var(--ink)}
 .pill.fact[data-fact="evidence"]{background:var(--surface-2);color:var(--ink-3)}
+.pill.fact[data-fact="standing"]{background:var(--surface-2);color:var(--ink-2)}
 .pill.fact[data-fact="checked"]{background:color-mix(in srgb,var(--ok) 14%,var(--surface));color:var(--ink)}
 .pill.fact[data-fact="nocheck"],.pill.fact[data-fact="unchecked"]{background:color-mix(in srgb,var(--warn) 12%,var(--surface));color:var(--ink)}
 .pill.fact[data-fact="nocheck"] svg.ic{width:13px;height:13px;color:var(--warn)}
@@ -16,3 +17,6 @@
 svg.ic.left{transform:rotate(180deg)}
 /* the line under a review's head: its kind, who marked it, when, and its facts */
 .rv-facts{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:4px var(--s-2);padding:4px var(--s-4);border-bottom:1px solid transparent}
+/* a LaTeX source's columns (src/columns.ts) at the end of this line, no taller than its pills */
+.rv-facts .rv-cols{padding:1px}
+.rv-facts .rv-cols .btn-sm{height:20px;padding:0 8px;font-size:12px}

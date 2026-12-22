@@ -29,6 +29,7 @@ import type { PictureRegion } from '../../types.ts';
 import { actual, FIT, placement, STEP, zoomAt, type Box, type View } from '../../zoom.ts';
 import { Icon } from '../icons.tsx';
 import { Empty } from '../parts.tsx';
+import { usePhone } from '../phone.tsx';
 import { BgTools, keptBg, Stage, ZoomTools, type At, type Bg, type Geo } from '../stage.tsx';
 
 export type Mode = 'swipe' | 'blink' | 'sides';
@@ -135,17 +136,20 @@ export function PictureView({ o, name, marks, onRegion, diff, onChanges, onUnsee
     else tell.current?.(compare === 'ready' ? 1 : 0);
   }, [compare]);
 
-  const [view, setView] = useState<View>(FIT), [bg, setBg] = useState<Bg>(keptBg), [mode, setModeNow] = useState<Mode>(keptMode);
+  const [view, setView] = useState<View>(FIT), [bg, setBg] = useState<Bg>(keptBg), [keptNow, setModeNow] = useState<Mode>(keptMode);
+  // a phone's window has no drag for the handle, and nothing moves in it by itself: the two stand one under the other, or
+  // take turns at a press; what is chosen there is not kept for the desk
+  const phone = usePhone(), [phoneMode, setPhoneMode] = useState<Mode>('sides'), mode = phone ? phoneMode : keptNow;
   const [geo, setGeo] = useState<Geo>({ pic: { w: 0, h: 0 }, port: { w: 0, h: 0 } }), [dims, setDims] = useState<Record<string, Box>>({});
   const natural = (key: string, b: Box) => setDims((d) => (d[key]?.w === b.w && d[key]?.h === b.h ? d : { ...d, [key]: b }));
-  const setMode = (m: Mode) => { setModeNow(m); keepMode(m); };
+  const setMode = (m: Mode) => { if (phone) { setPhoneMode(m); return; } setModeNow(m); keepMode(m); };
   const [swipe, setSwipe] = useState(0.5), [flipped, setFlipped] = useState(false), [playing, setPlaying] = useState(true);
   useEffect(() => {                                      // the blink: the two in turn, until master flips them by hand
     if (!comparing || mode !== 'blink' || !playing) return;
     const t = window.setInterval(() => setFlipped((x) => !x), 800);
     return () => window.clearInterval(t);
   }, [comparing, mode, playing]);
-  useEffect(() => { setFlipped(false); setPlaying(true); }, [mode, comparing]);
+  useEffect(() => { setFlipped(false); setPlaying(!phone); }, [mode, comparing, phone]);
 
   // the page's keys: + - 0 1 zoom, f flips in Blink, n and p say a picture is compared whole (src/changes.ts)
   const live = useRef({ view, geo, comparing, mode, compare, broken, checking });
@@ -189,7 +193,7 @@ export function PictureView({ o, name, marks, onRegion, diff, onChanges, onUnsee
   </>;
   const keyOnStage = (e: KeyboardEvent) => { if (e.key === 'Escape' && marking) { e.preventDefault(); e.stopPropagation(); setMarking(false); setDrawing(null); } };
   const marker = marking ? { marking: onMarking, onKey: keyOnStage } : {};
-  const hint = marking && <span class="pill pic-tag pic-hint" data-at="left">Drag a box, or click a point · Esc stops</span>;
+  const hint = marking && !phone && <span class="pill pic-tag pic-hint" data-at="left">Drag a box, or click a point · Esc stops</span>;
 
   if (checking) return <figure class="imgview" data-checking=""><Empty icon="image" title="Reading the picture" text={`The page checks that ${name} is whole before it draws it.`} /></figure>;
   if (broken) return <figure class="imgview" data-undrawn="">
@@ -217,6 +221,9 @@ export function PictureView({ o, name, marks, onRegion, diff, onChanges, onUnsee
     <span class="pill pic-tag" data-at="left" aria-live="polite" data-shows={flipped ? 'was' : 'now'}>{flipped ? wasWords : 'Now'}</span>
   </Stage>;
 
+  const sizes = comparing && wasUrl
+    ? <span class="pic-sizes cap"><span><b>{wasWords}</b> {px(dims.was)}{dims.was ? ' · ' : ''}{size(baseBytes?.byteLength ?? 0)}</span><Icon n="arrow" /><span><b>Now</b> {px(dims.now)}{dims.now ? ' · ' : ''}{size(o.bytes?.byteLength ?? 0)}</span></span>
+    : <span class="pic-sizes cap"><b class="pic-name">{name}</b>{dims.now ? ` · ${px(dims.now)}` : ''} · {size(o.bytes?.byteLength ?? 0)}</span>;
   return <figure class="imgview" data-compare={comparing ? mode : undefined} data-flat={flatNow ? '' : undefined} data-was={compare}>
     {flatNow && <div class="pic-note" role="note">
       <Icon n="alert" />
@@ -226,21 +233,21 @@ export function PictureView({ o, name, marks, onRegion, diff, onChanges, onUnsee
         <p><a class="btn btn-secondary btn-sm" href={href} target="_blank" rel="noopener noreferrer"><Icon n="external" />Open it in a new tab</a></p>
       </div>
     </div>}
-    <div class="pic-bar">
-      {comparing && wasUrl
-        ? <span class="pic-sizes cap"><span><b>{wasWords}</b> {px(dims.was)}{dims.was ? ' · ' : ''}{size(baseBytes?.byteLength ?? 0)}</span><Icon n="arrow" /><span><b>Now</b> {px(dims.now)}{dims.now ? ' · ' : ''}{size(o.bytes?.byteLength ?? 0)}</span></span>
-        : <span class="pic-sizes cap"><b class="pic-name">{name}</b>{dims.now ? ` · ${px(dims.now)}` : ''} · {size(o.bytes?.byteLength ?? 0)}</span>}
+    {phone && sizes}
+    <div class="pic-bar" data-marking={marking ? '' : undefined}>
+      {phone && marking && <span class="ph-says" role="status">{drawing ? 'Now tap the opposite corner' : 'Tap one corner of the place, then the opposite one'}</span>}
+      {!phone && sizes}
       <span class="spacer" />
       {compare === 'ready' && <div class="zt pic-modes" role="group" aria-label="How the two are compared">
-        {MODES.map(([m, words, title]) => <button type="button" key={m} class="btn btn-ghost btn-sm" data-mode={m} aria-pressed={mode === m} title={title} onClick={() => setMode(m)}>{words}</button>)}
+        {MODES.filter(([m]) => !phone || m !== 'swipe').map(([m, words, title]) => <button type="button" key={m} class="btn btn-ghost btn-sm" data-mode={m} aria-pressed={mode === m} title={title} onClick={() => setMode(m)}>{!phone ? words : m === 'sides' ? 'Both' : 'In turn'}</button>)}
       </div>}
       {comparing && mode === 'blink' && <div class="zt" role="group" aria-label="Blink">
-        <button type="button" class="btn btn-ghost btn-sm" data-act="blink-play" aria-pressed={!playing} onClick={() => setPlaying(!playing)}>{playing ? 'Pause' : 'Play'}</button>
+        {!phone && <button type="button" class="btn btn-ghost btn-sm" data-act="blink-play" aria-pressed={!playing} onClick={() => setPlaying(!playing)}>{playing ? 'Pause' : 'Play'}</button>}
         <button type="button" class="btn btn-ghost btn-sm" data-act="blink-flip" title="Show the other one  (f)" onClick={() => { setPlaying(false); setFlipped(!flipped); }}>Flip<kbd>f</kbd></button>
       </div>}
       {offers && <button type="button" class="btn btn-ghost btn-sm pic-mark-btn" aria-pressed={marking} disabled={!canMark}
         title={canMark ? 'Draw a box on the picture, or click a point, and write a comment on it' : 'Choose Side by side, or hide the comparison (h), to draw a region'}
-        onClick={() => { setMarking(!marking); setDrawing(null); }}><Icon n="region" />Comment on a region</button>}
+        onClick={() => { setMarking(!marking); setDrawing(null); }}><Icon n={phone && marking ? 'x' : 'region'} /><span class="mark-words">{phone && marking ? 'Stop' : 'Comment on a region'}</span></button>}
       <ZoomTools view={view} geo={geo} onView={setView} />
       <BgTools bg={bg} onBg={setBg} />
     </div>

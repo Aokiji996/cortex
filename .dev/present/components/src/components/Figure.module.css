@@ -131,6 +131,11 @@ span.root {
   outline-offset: -2px;
 }
 
+.tool[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--pp-accent) 22%, transparent);
+  color: var(--pp-accent);
+}
+
 .tool:disabled {
   opacity: 0.5;
   cursor: default;
@@ -161,4 +166,39 @@ span.root {
   height: 100%;
   max-width: none;
   object-fit: contain;
+}
+
+/* A phone's window (phone.ts): the tools in a row of their own under the drawing, each as wide as a finger. */
+@media (max-width: 40em), (max-height: 31.25em) and (max-width: 60em) {
+  .root:not(:fullscreen) > .tools {
+    position: static;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    padding: 0;
+    border: 0;
+    background: none;
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .tool {
+    flex: none;
+    width: 44px;
+    height: 44px;
+  }
+
+  .tool > svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  /* What can be enlarged over the page has that, which works in every browser; the whole screen is the desk's. */
+  .root[data-component='image'] [data-pp-tool='full'],
+  .root[data-component='svg'] [data-pp-tool='full'],
+  .root[data-component='chart'] [data-pp-tool='full'],
+  .root[data-component='compare'] [data-pp-tool='full'],
+  /* A region is drawn by a drag. */
+  .root [data-pp-tool='region'] {
+    display: none;
+  }
 }

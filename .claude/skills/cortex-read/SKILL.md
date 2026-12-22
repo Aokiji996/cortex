@@ -144,7 +144,7 @@ Master wants another agent, or another type, to go on with a read or a lesson. C
 
 ### Merge a settled worktree
 
-A worktree is merged when the hub says it is `settled` (every item approved and sent, none holding comments, none whose note waits), and in a race only the one master approved.
+A worktree is merged when the hub says it is `settled` (every item approved and sent, none holding comments, none whose note waits), and in a race only the one master approved. A worktree whose changes are all left out of review (OpenSpec's `config.yaml` or what lies under `openspec/schemas/`, alone) has no item and is never settled: tell master in one line what it changes, and merge it only on master's word.
 
 1. `git -C <path> status --porcelain` prints nothing. If it prints something, tell the holder to commit, and look again.
 2. Call `items {project: "library", worktree: "<name>"}` once more: still `settled`.

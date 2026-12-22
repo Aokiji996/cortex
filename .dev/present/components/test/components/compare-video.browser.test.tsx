@@ -1,5 +1,5 @@
 // CC-16 the image comparison, CC-17 video and synced video (its layouts: wipe, side, grid). A comparison's items are the Image
-// elements the reading rules place for the image lines inside the block.
+// elements the reading rules place for the image lines inside the block, and the calls written inside it.
 import { afterEach, describe, expect, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { Compare } from '../../src/components/Compare';
@@ -61,17 +61,17 @@ describe('CC-16 the image comparison', () => {
     expect(Number(area().dataset.ppPosition)).toBe(30);
   });
 
-  test('CC-16/3 images side by side or in a grid: the card, no image', async () => {
-    const t = makeHost();
-    const card = /Side by side and grid compare videos; images compare with the slider\./;
+  test('CC-16/3 pictures side by side or in a grid: each in a cell of its own, labelled, no card', async () => {
+    const t = makeHost({ auto: true });
     const side = await renderIn(t, (
       <Compare mode="side">
         <Image src={aPng} alt="Baseline" />
         <Image src={bPng} alt="Ours" />
       </Compare>
     ));
-    await until(() => card.test(document.body.textContent ?? ''), 5000, 'the card for side');
-    expect(document.querySelectorAll('img').length).toBe(0);
+    await until(() => area()?.dataset.ppState === 'ready', 5000, 'side by side, ready');
+    expect([...document.querySelectorAll('[data-kind="image"] img')].length).toBe(2);
+    expect([...document.querySelectorAll('[data-kind] button')].map((b) => b.textContent)).toEqual(['Baseline', 'Ours']);
     await side.screen.unmount();
 
     await renderIn(t, (
@@ -82,8 +82,9 @@ describe('CC-16 the image comparison', () => {
         <Image src={dPng} alt="D" />
       </Compare>
     ));
-    await until(() => card.test(document.body.textContent ?? ''), 5000, 'the card for grid');
-    expect(document.querySelectorAll('img').length).toBe(0);
+    await until(() => area()?.dataset.ppState === 'ready', 5000, 'the grid, ready');
+    expect(document.querySelectorAll('[data-kind="image"] img').length).toBe(4);
+    expect(area().dataset.ppReason).toBeUndefined();
   });
 
   test('CC-16 pasted items show the card, with its reason, and the comparison is finished', async () => {
@@ -128,33 +129,35 @@ describe('CC-16 the image comparison', () => {
     expect(document.querySelectorAll('img').length).toBe(0);
   });
 
-  test('CC-16 a component call inside a comparison shows the card', async () => {
+  test('CC-16 a call inside a comparison is one of its items: two videos written as calls play in step', async () => {
     const t = makeHost({ auto: true });
     await renderIn(t, (
       <Compare mode="side" still={aPng}>
-        <Video src={clipLong} />
-        <Video src={clipShort} />
+        <Video src={clipLong}>Long</Video>
+        <Video src={clipShort}>Short</Video>
       </Compare>
     ));
-    await until(() => area()?.dataset.ppState === 'failed', 5000, 'the comparison finished, failed');
-    expect(area().dataset.ppReason).toMatch(/a component/);
-    expect(document.querySelectorAll('video').length).toBe(0);
+    await until(() => area()?.dataset.ppState === 'ready', 10_000, 'the videos ready');
+    expect(videos().length).toBe(2);
+    expect([...document.querySelectorAll('[data-kind] button')].map((b) => b.textContent)).toEqual(['Long', 'Short']);
+    expect(button(/^Play$/)).toBeTruthy();
   });
 
   test('CC-16 a card is cleared once the items fit again in place (an edit in the live preview)', async () => {
     const t = makeHost({ auto: true });
-    const ui = (mode: 'grid' | 'side') => (
+    const ui = (mode: 'slider' | 'grid') => (
       <Compare mode={mode} still={aPng}>
         <Image src={clipLong} alt="A" />
         <Image src={clipShort} alt="B" />
+        <Image src={clipShort} alt="C" />
       </Compare>
     );
-    const { screen } = await renderIn(t, ui('grid'));
+    const { screen } = await renderIn(t, ui('slider'));
     await until(() => area()?.dataset.ppState === 'failed', 5000, 'the card');
-    await screen.rerender(<HostContext.Provider value={t.host}>{ui('side')}</HostContext.Provider>);
+    await screen.rerender(<HostContext.Provider value={t.host}>{ui('grid')}</HostContext.Provider>);
     await until(() => area()?.dataset.ppState === 'ready', 10_000, 'the videos ready');
     expect(area().dataset.ppReason).toBeUndefined();
-    expect(videos().length).toBe(2);
+    expect(videos().length).toBe(3);
   });
 
   test('CC-16 a picture of the comparison that is not found shows its card, and the comparison is finished', async () => {
@@ -217,13 +220,13 @@ describe('CC-16 the image comparison', () => {
   test('CC-16/4 a card marks the comparison finished, with its reason, not loading', async () => {
     const t = makeHost({ auto: true });
     await renderIn(t, (
-      <Compare mode="grid" still={aPng}>
-        <Image src={clipLong} alt="A" />
+      <Compare mode="wipe" still={aPng}>
+        <Image src={aPng} alt="A" />
         <Image src={clipShort} alt="B" />
       </Compare>
     ));
     await until(() => area()?.dataset.ppState === 'failed', 5000, 'the comparison finished, failed');
-    expect(area().dataset.ppReason).toMatch(/A grid compares three or four items; this one has two\./);
+    expect(area().dataset.ppReason).toMatch(/A divider compares two pictures or two videos; this one has a picture and a video\./);
   });
 
   test('CC-16/4 items that do not fit the mode', async () => {
@@ -235,8 +238,8 @@ describe('CC-16 the image comparison', () => {
         <Image src={cPng} alt="C" />
       </Compare>
     ));
-    await until(() => /exactly two/.test(document.body.textContent ?? ''), 5000, 'the card');
-    expect(document.body.textContent).toMatch(/A slider compares exactly two items; this one has three\./);
+    await until(() => /divider compares/.test(document.body.textContent ?? ''), 5000, 'the card');
+    expect(document.body.textContent).toMatch(/A divider compares two pictures or two videos; this one has three pictures\./);
   });
 
   test('CC-16/5 the divider follows a drag', async () => {
@@ -259,7 +262,7 @@ describe('CC-16 the image comparison', () => {
     await until(() => Math.abs(Number(area().dataset.ppPosition) - 70) < 0.5, 5000, 'the divider at 70 %');
   });
 
-  test('CC-16/7 three images with no mode: the slider\'s card', async () => {
+  test('CC-16/7 three pictures with no mode: a grid of three cells', async () => {
     const t = makeHost({ auto: true });
     await renderIn(t, (
       <Compare>
@@ -268,20 +271,22 @@ describe('CC-16 the image comparison', () => {
         <Image src={cPng} alt="C" />
       </Compare>
     ));
-    await until(() => /exactly two/.test(document.body.textContent ?? ''), 5000, 'the card');
-    expect(document.body.textContent).toMatch(/A slider compares exactly two items; this one has three\./);
-    expect(document.querySelectorAll('img').length).toBe(0);
+    await until(() => area()?.dataset.ppState === 'ready', 5000, 'the grid');
+    expect(document.querySelectorAll('[data-kind="image"] img').length).toBe(3);
+    expect(area().dataset.ppPosition).toBeUndefined();
   });
 
-  test('CC-16/6 images and videos mixed', async () => {
-    const t = makeHost();
+  test('CC-16/6 a picture and a video share a grid', async () => {
+    const t = makeHost({ auto: true });
     await renderIn(t, (
       <Compare>
         <Image src={aPng} alt="A" />
         <Image src={clipLong} alt="B" />
       </Compare>
     ));
-    await until(() => /images or videos, not both/.test(document.body.textContent ?? ''), 5000, 'the card');
+    await until(() => area()?.dataset.ppState === 'ready', 10_000, 'the grid');
+    expect(document.querySelectorAll('[data-kind="image"] img').length).toBe(1);
+    expect(videos().length).toBe(1);
   });
 });
 

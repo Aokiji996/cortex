@@ -4,7 +4,8 @@
 // cloud); a component shows its drawing and its caption and nothing else: its tools are picture buttons in its corner,
 // and its source is hidden until there is a reason to show it; the caption is the doc's own text, selected and
 // commented on like any sentence, and a comment on it is a comment on those words of the call; what changed since an
-// approval is marked in the caption, and in the source of a call that changed otherwise; a splat and a point cloud
+// approval is marked in the caption, and a call that is new, changed or removed by one word above it, its source hidden
+// until its switch shows it with the change marked in it; a splat and a point cloud
 // start as a box and load only on Enable, and Disable, or "Disable all", frees them; the files come through the hub's
 // `media` request, a video in parts; the Progress view lists what is merged, by project and newest first, and draws a
 // page read only. Any other document reads a call as text.
@@ -13,7 +14,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { Page } from 'playwright-core';
+import type { Locator, Page } from 'playwright-core';
 import { callStore, CHROME_ARGS, closeChrome, DIST, doc, flat, GPU_ARGS, Hub, itemAt, selectWords, until, withPage, type StandIn } from '../harness.ts';
 
 CHROME_ARGS.push(...GPU_ARGS);
@@ -88,7 +89,7 @@ before(async () => {
   const was = '# 26-12-22\n\nA first line.\n\n::chart{src="media/chart.json" height=300 caption="The ablation"}\n\n::video{src="media/clip-short.mp4" caption="A test pattern of two seconds"}\n\n::svg{src="media/figure.svg" caption="An arrow that stays"}\n';
   await cc.review(h.write(P, CHANGED, was));
   await h.http('POST', `/v1/projects/${P}/approve`, { item: CHANGED, hash: await h.hash(P, CHANGED) });
-  await cc.review(h.write(P, CHANGED, was.replace('height=300', 'height=340').replace('A first line.', 'A first line, changed.').replace('of two seconds', 'of two seconds, looped')));
+  await cc.review(h.write(P, CHANGED, `${was.replace('height=300', 'height=340').replace('A first line.', 'A first line, changed.').replace('of two seconds', 'of two seconds, looped')}\n::html{src="media/widget.html" height=120 caption="A widget that is new"}\n`));
   // a page approved and then changed by one component taken out; another of its components names a file that is not there
   const held = '# 26-12-23\n\nA line.\n\n::svg{src="media/figure.svg" caption="An arrow that goes"}\n\n::svg{src="media/gone.svg" caption="A file that is not there"}\n\nThe end.\n';
   await cc.review(h.write(P, LOST, held));
@@ -197,6 +198,15 @@ test('each of the eight kinds of content is drawn in a progress page, under the 
 /** Whether a call's source is shown: the text of its call around the caption. */
 const sourceShown = (page: Page, name: string) => call(page, name).locator(':scope > pre > code').first().isVisible();
 const opacity = (page: Page, name: string) => call(page, name).locator('[data-pp-tools]').evaluate((el) => getComputedStyle(el).opacity);
+/** The word above a call that says what changed in it ('' for none), and whether it is in the colour of the diff's `tone`. */
+const markOf = (block: Locator, tone = 'ok') => block.evaluate((el, tone) => {
+  const s = getComputedStyle(el, '::after'), probe = document.createElement('span');
+  probe.style.color = `var(--${tone})`;
+  el.append(probe);
+  const colour = getComputedStyle(probe).color;
+  probe.remove();
+  return { word: s.content === 'none' || s.content === 'normal' || s.display === 'none' ? '' : s.content.replace(/^"|"$/g, ''), toned: s.color === colour, high: el.querySelector('.doc-call-view')!.getBoundingClientRect().top - el.getBoundingClientRect().top };
+}, tone);
 
 test('a component shows its drawing and its caption alone: its tools are picture buttons in its corner, and its source is hidden until master asks for it', () => withPage(h, [at] as const, async (o) => {
   const page = o.page, video = call(page, 'video');
@@ -361,22 +371,40 @@ test('a comment that stands on a call\'s source outside its caption shows the so
   await until(async () => !(await sourceShown(page, 'chart')) && !(await sourceShown(page, 'video')), 'the sources are hidden again');
 }));
 
-test('what changed since the approval is marked: a caption\'s words in the caption, anything else of a call in its source, which is then shown', () => withPage(h, [itemAt(P, CHANGED)] as const, async (o) => {
-  const page = o.page, body = page.locator('.review .doc-body');
-  await call(page, 'chart').locator('.js-plotly-plot .main-svg').first().waitFor({ timeout: 20000 });
+test('what changed since the approval is marked: a caption\'s words in the caption, a call new or changed by one word above it, drawn as it is now, its source hidden until its switch shows it', () => withPage(h, [itemAt(P, CHANGED)] as const, async (o) => {
+  const page = o.page, body = page.locator('.review .doc-body'), chart = call(page, 'chart'), fresh = call(page, 'html');
+  await chart.locator('.js-plotly-plot .main-svg').first().waitFor({ timeout: 20000 });
   assert.equal(flat(await body.locator('p ins').first().textContent()), ', changed');
-  // the chart's height changed: the call is marked whole by its frame, and its source is shown with the change in it
-  assert.equal(await call(page, 'chart').getAttribute('data-df'), 'changed', 'the chart\'s call changed');
-  assert.equal(await sourceShown(page, 'chart'), true, 'a change is never hidden');
-  assert.equal(flat(await call(page, 'chart').locator(':scope > pre > code del.df-x').textContent()), '300');
-  assert.equal(flat(await call(page, 'chart').locator(':scope > pre > code ins.df').textContent()), '340');
-  assert.equal(await call(page, 'chart').locator(':scope > pre > figcaption').getAttribute('data-df'), null, 'its caption did not change');
-  assert.equal(await call(page, 'chart').locator('button[data-act="call-source"]').isVisible(), false, 'a source shown for a change is not switched off');
-  assert.equal(await call(page, 'chart').locator('.doc-call-view [data-pp-content]').evaluate((el) => (el as HTMLElement).style.height), '340px', 'the chart is drawn as the page is now');
-  // the video's caption changed, and nothing else of its call: the change is marked in the caption, the source stays hidden
+  // the chart's height changed: the call is marked whole by its frame and by the word "Changed" above it, drawn as the
+  // page is now, and its source stays hidden
+  assert.equal(await chart.getAttribute('data-df'), 'changed', 'the chart\'s call changed');
+  const changed = await markOf(chart, 'warn');
+  assert.deepEqual([changed.word, changed.toned], ['Changed', true], 'one word, in the colour of a change');
+  assert.equal(await sourceShown(page, 'chart'), false, 'a change shows no source by itself');
+  assert.equal(await chart.locator(':scope > pre > figcaption').getAttribute('data-df'), null, 'its caption did not change');
+  assert.equal(await chart.locator(':scope > pre > figcaption').isVisible(), true);
+  assert.equal(await chart.locator('.doc-call-view [data-pp-content]').evaluate((el) => (el as HTMLElement).style.height), '340px', 'the chart is drawn as the page is now');
+  // its tools stay, below the word: the word covers none of them
+  await chart.scrollIntoViewIfNeeded();
+  await chart.locator('.doc-call-view').hover();
+  const flip = chart.locator('button[data-act="call-source"]');
+  await until(async () => (await opacity(page, 'chart')) === '1', 'the tools are shown over the changed figure');
+  assert.equal(await flip.isVisible(), true, 'the source switch is there');
+  const [block, bar] = [(await chart.boundingBox())!, (await chart.locator('[data-pp-tools]').boundingBox())!];
+  assert.ok(changed.high >= 20 && bar.y >= block.y + changed.high, `the word stands above the frame, the tools under it: ${JSON.stringify([changed.high, block, bar])}`);
+  // the switch shows the source, the change marked in it as before
+  await flip.click();
+  await until(() => sourceShown(page, 'chart'), 'the switch shows the source');
+  assert.equal(flat(await chart.locator(':scope > pre > code del.df-x').textContent()), '300');
+  assert.equal(flat(await chart.locator(':scope > pre > code ins.df').textContent()), '340');
+  assert.equal(await chart.locator(':scope > pre > code ins.df').isVisible(), true, 'what changed is marked in it');
+  await flip.click();
+  await until(async () => !(await sourceShown(page, 'chart')), 'and hides it again');
+  // the video's caption changed, and nothing else of its call: the change is marked in the caption, no word, no source
   const video = call(page, 'video');
   await video.scrollIntoViewIfNeeded();
   assert.equal(await video.getAttribute('data-df'), null, 'the video\'s call did not change but in its caption');
+  assert.equal((await markOf(video)).word, '');
   assert.equal(await video.locator(':scope > pre > figcaption').getAttribute('data-df'), 'changed');
   assert.equal(flat(await video.locator(':scope > pre > figcaption ins.df').textContent()), ', looped');
   assert.equal(await video.locator(':scope > pre > figcaption ins.df').isVisible(), true);
@@ -384,24 +412,37 @@ test('what changed since the approval is marked: a caption\'s words in the capti
   await video.locator('video').waitFor({ timeout: 15000 });
   // a call that did not change shows nothing
   assert.equal(await call(page, 'svg').getAttribute('data-df'), null);
+  assert.equal((await markOf(call(page, 'svg'))).word, '');
   assert.equal(await sourceShown(page, 'svg'), false);
   assert.equal(await call(page, 'svg').locator('[data-df], ins, del').count(), 0);
-  // the two changes of the components are steps of n and p like any other
-  assert.match(flat(await page.locator('.review .titlerow').textContent()), /3 changes since your approval/);
+  // a new call: drawn, "New" above it in the colour of what was added, no source, its tools there
+  await fresh.scrollIntoViewIfNeeded();
+  await fresh.locator('.doc-call-view iframe').waitFor({ timeout: 15000 });
+  assert.equal(await fresh.getAttribute('data-df'), 'added');
+  const added = await markOf(fresh, 'ok');
+  assert.deepEqual([added.word, added.toned], ['New', true]);
+  assert.equal(await sourceShown(page, 'html'), false, 'a new call shows no source by itself');
+  assert.equal(await fresh.locator('button[data-act="call-source"]').isVisible(), true, 'its switch is among its tools (shown by a pointer over the frame, not over the widget\'s own page)');
+  // the changes of the components are steps of n and p like any other
+  assert.match(flat(await page.locator('.review .titlerow').textContent()), /4 changes since your approval/);
   await page.keyboard.press('n');
   await page.keyboard.press('n');
-  await until(() => call(page, 'chart').evaluate((el) => el.classList.contains('df-cur')), 'n steps to the changed call');
+  await until(() => chart.evaluate((el) => el.classList.contains('df-cur')), 'n steps to the changed call');
   await page.keyboard.press('n');
   await until(() => video.locator(':scope > pre > figcaption').evaluate((el) => el.classList.contains('df-cur')), 'and on to the changed caption');
-  // with the changes hidden the page is read as it is now: no mark, and no source
+  await page.keyboard.press('n');
+  await until(() => fresh.evaluate((el) => el.classList.contains('df-cur')), 'and on to the new call');
+  // with the changes hidden the page is read as it is now: no word, no frame, no source
   await page.keyboard.press('h');
-  await until(async () => !(await sourceShown(page, 'chart')), 'the source is hidden with the changes');
+  await until(async () => (await markOf(chart)).word === '' && (await markOf(fresh)).word === '', 'no word with the changes hidden');
+  assert.equal(await chart.locator('.doc-call-view').evaluate((el) => getComputedStyle(el).outlineStyle), 'none');
+  assert.equal(await sourceShown(page, 'chart'), false);
   assert.equal(await video.locator(':scope > pre > figcaption ins.df').evaluate((el) => getComputedStyle(el).textDecorationLine), 'none');
   await page.keyboard.press('h');
-  await until(() => sourceShown(page, 'chart'), 'and shown with them again');
+  await until(async () => (await markOf(chart)).word === 'Changed' && (await markOf(fresh)).word === 'New', 'and the words again with them');
 }));
 
-test('a component that could not be drawn shows its source, and a call taken out since the approval is shown struck with its own', () => withPage(h, ['#/inbox'] as const, async (o) => {
+test('a component that could not be drawn shows its source, and a call taken out since the approval is drawn as it was under "Removed", without it', () => withPage(h, ['#/inbox'] as const, async (o) => {
   const page = o.page, body = page.locator('.review .doc-body');
   o.expect.push(/\/media\/depth\/gone\.svg/);            // the file that is not there
   await page.evaluate((to) => { location.hash = to; }, itemAt(P, LOST));
@@ -412,18 +453,33 @@ test('a component that could not be drawn shows its source, and a call taken out
   assert.equal(await failed.locator(':scope > pre > code').first().isVisible(), true, 'the source is shown');
   assert.equal(flat(await failed.locator(':scope > pre').innerText()), '::svg{src="media/gone.svg" caption="A file that is not there"}');
   assert.equal(await failed.locator('button[data-act="call-source"]').isVisible(), false, 'and is not switched off');
-  // the call taken out: put back where it stood, struck, its source whole with the caption in its place, once
+  // the call taken out: put back where it stood, drawn as it was under the word "Removed", its caption struck, its source
+  // hidden; its switch shows the source as it was, struck, the caption in its place, once
   const gone = body.locator('.doc-call.df-x');
   assert.equal(await gone.count(), 1);
-  assert.equal(flat(await gone.locator(':scope > pre').innerText()), '::svg{src="media/figure.svg" caption="An arrow that goes"}');
-  assert.equal(await gone.locator(':scope > pre > figcaption').count(), 1);
-  assert.equal(await body.locator(':scope > figcaption').count(), 0, 'its caption is not put back a second time beside it');
-  assert.equal(await gone.locator('button[data-act="call-source"], .doc-nocaption').count(), 0, 'nothing of it is switched, and it lacks no caption');
   await gone.locator('.doc-call-view [data-pp-content] svg').waitFor({ timeout: 10000 });
+  const removed = await markOf(gone, 'err');
+  assert.deepEqual([removed.word, removed.toned], ['Removed', true]);
+  assert.equal(await gone.locator(':scope > pre > code').first().isVisible(), false, 'no source by itself');
+  assert.equal(await gone.locator(':scope > pre > figcaption').count(), 1);
+  assert.equal(flat(await gone.locator(':scope > pre > figcaption').innerText()), 'An arrow that goes');
+  assert.match(await gone.locator(':scope > pre').evaluate((el) => getComputedStyle(el).textDecorationLine), /line-through/, 'its caption is struck');
+  assert.equal(await body.locator(':scope > figcaption').count(), 0, 'its caption is not put back a second time beside it');
+  assert.equal(await gone.locator('.doc-nocaption').count(), 0, 'it lacks no caption');
+  await gone.scrollIntoViewIfNeeded();
+  await gone.locator('.doc-call-view').hover();
+  await gone.locator('button[data-act="call-source"]').click();
+  await until(() => gone.locator(':scope > pre > code').first().isVisible(), 'its switch shows the source');
+  assert.equal(flat(await gone.locator(':scope > pre').innerText()), '::svg{src="media/figure.svg" caption="An arrow that goes"}');
+  await gone.locator('button[data-act="call-source"]').click();
   assert.match(flat(await page.locator('.review .titlerow').textContent()), /1 change since your approval/, 'a call taken out is a change');
   // no passage of the doc reads the call that is gone
   await selectWords(page, '.review .doc-body', 'The end');
   await page.locator('.sel-menu').waitFor();
+  // with the changes hidden it is gone, as every removed thing
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('h');
+  await until(async () => !(await gone.isVisible()), 'the removed call goes with the changes hidden');
 }));
 
 test('Enable loads a scene and draws it; Disable frees its 3D surface and its worker; Disable all frees every one', () => withPage(h, [at, undefined, WATCH_POLICY] as const, async (o) => {
@@ -518,14 +574,14 @@ test('the Progress view lists what is merged, by project and newest first, and d
   // the media of what is merged come from the main checkout
   assert.ok(h.fake.mediaLog.includes('GET depth/chart.json'));
   await shown.locator('.doc-call[data-call="splat"] [data-pp-disabled] button', { hasText: 'Enable' }).waitFor();
-  // reading only: a component is its drawing and its caption; no source and no switch for it, Fullscreen alone among
-  // its tools, and no line about a caption that is not there
+  // reading only: a component is its drawing and its caption; no source and no switch for it, its own tools (a chart's
+  // zoom and Enlarge) and Fullscreen among its tools, and no line about a caption that is not there
   const merged = shown.locator('.doc-call[data-call="chart"]');
   assert.equal(await merged.locator(':scope > pre > code').first().isVisible(), false);
   assert.equal(flat(await merged.locator(':scope > pre > figcaption').textContent()), 'The merged ablation');
   assert.equal(await merged.locator(':scope > pre > figcaption').isVisible(), true);
   await merged.locator('.doc-call-view').hover();
-  assert.deepEqual(await merged.locator('[data-pp-tools] button').evaluateAll((all) => all.filter((b) => (b as HTMLElement).offsetParent !== null).map((b) => b.getAttribute('aria-label'))), ['Fullscreen']);
+  assert.deepEqual(await merged.locator('[data-pp-tools] button').evaluateAll((all) => all.filter((b) => (b as HTMLElement).offsetParent !== null).map((b) => b.getAttribute('aria-label'))), ['Zoom in', 'Zoom out', 'Show the whole (double click)', 'Select a region to zoom', 'Enlarge', 'Fullscreen']);
   assert.equal(await shown.locator('button[data-act="call-source"]:visible').count(), 0);
   assert.equal(await shown.locator('.doc-call[data-call="splat"] .doc-nocaption').isVisible(), false);
   assert.deepEqual((await shown.locator('.doc-call button').allTextContents()).filter((t) => t.trim()), ['Enable']);

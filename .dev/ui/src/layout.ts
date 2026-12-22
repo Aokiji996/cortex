@@ -6,10 +6,12 @@
 // |---|---|---|
 // | `side-drawer` | under 1,100 px (68.75em) | the side menu is a drawer behind the menu button |
 // | `cards-drawer` | under 900 px (56.25em) | the comments of a review are a drawer behind "Comments 3" |
+// | `phone` | under 640 px (40em), or a window under 500 px high and under 960 px wide (a phone on its side) | one view at a time: the menu, the comments, what a file says and the text each fill the window (ui/phone.tsx, styles/phone.css) |
 // | `wide-window` | over 120em | text and controls grow by 0.3% of the width beyond, up to 137.5% (app.css) |
 export const media = {
   'side-drawer': '(max-width:68.75em)',
   'cards-drawer': '(max-width:56.25em)',
+  'phone': '(max-width:40em), (max-height:31.25em) and (max-width:60em)',
   'wide-window': '(width > 120em)',
 } as const;
 
@@ -71,6 +73,16 @@ export function fitWide(doc: Document = document): () => void {
   };
   fit();
   return watchViewport(fit);
+}
+
+/** Marks the root while the window is a phone's (`data-phone`), which the rules of styles/phone.css ask for: they lie over
+ *  every other rule of the page, those of a view loaded later too. Followed as the window changes: Orca gives a tab the
+ *  phone's size while master looks at it there, and the desk's again afterwards. */
+export function fitPhone(doc: Document = document): () => void {
+  const m = window.matchMedia(media.phone), fit = () => { doc.documentElement.toggleAttribute('data-phone', m.matches); };
+  fit();
+  m.addEventListener('change', fit);
+  return () => m.removeEventListener('change', fit);
 }
 
 /** The zoom `fitWide` put on the root; 1 when none. What the window measures (a pointer, a selection's box,

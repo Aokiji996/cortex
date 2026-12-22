@@ -111,8 +111,9 @@ func (e *Engine) Send(project string, in SendIn) (*SendResult, error) {
 type checked struct {
 	item, wt              string
 	kinds, anchors, texts []string
-	hash                  string // the hash master was shown: what master decided on
-	evidence              string // the kind of an evidence item the round makes; "" for none
+	sources               []string // for a comment on a region of a document's PDF, where it lies in the sources
+	hash                  string   // the hash master was shown: what master decided on
+	evidence              string   // the kind of an evidence item the round makes; "" for none
 }
 
 // heldRow is an approval that waits for master's Send.
@@ -247,7 +248,16 @@ func (e *Engine) send(project string, in SendIn, named bool) (*SendResult, []Ite
 			return nil, nil, who(it.Item, err)
 		}
 		c := checked{item: it.Item, wt: it.Worktree, kinds: make([]string, len(round)), anchors: make([]string, len(round)), texts: make([]string, len(round)),
-			hash: rd.Hash, evidence: evidence}
+			sources: make([]string, len(round)), hash: rd.Hash, evidence: evidence}
+		// A comment on a region of a document's PDF is found in the document's sources: on the PDF
+		// master was shown, or, beside a LaTeX source, on the PDF there now.
+		doc, pdf := "", ""
+		if it.Kind == "pdf" || it.Kind == "latex" {
+			doc, pdf = e.commentPaperLocked(p, it, pl)
+			if it.Kind == "pdf" {
+				pdf = rd.Hash
+			}
+		}
 		if pl.side == "outer" {
 			c.hash = ""
 		}
@@ -280,6 +290,9 @@ func (e *Engine) send(project string, in SendIn, named bool) (*SendResult, []Ite
 				return nil, nil, who(it.Item, invalid("%san %s is on a passage: give its anchor", which, kind))
 			}
 			c.kinds[i], c.anchors[i], c.texts[i] = kind, a, strings.TrimSpace(cm.Text)
+			if doc != "" {
+				c.sources[i] = sourceJSON(e.sourceLocked(p, pl, doc, a, pdf))
+			}
 			if c.texts[i] == "" {
 				c.texts[i] = empty
 			}
@@ -375,14 +388,14 @@ func (e *Engine) send(project string, in SendIn, named bool) (*SendResult, []Ite
 				}
 			}
 			for i := range c.anchors {
-				if _, err := tx.Exec(`INSERT INTO comments (project, item, kind, anchor, text, at) VALUES (?, ?, ?, ?, ?, ?)`, p.ID, c.item, c.kinds[i], c.anchors[i], c.texts[i], at); err != nil {
+				if _, err := tx.Exec(`INSERT INTO comments (project, item, kind, anchor, text, at, source) VALUES (?, ?, ?, ?, ?, ?, ?)`, p.ID, c.item, c.kinds[i], c.anchors[i], c.texts[i], at, c.sources[i]); err != nil {
 					return err
 				}
 				nComments++
 			}
 			// An approved item stays approved and holds the comments: they are no note. Evidence
-			// stays evidence: it waits for no one.
-			if _, err := tx.Exec(`UPDATE reviews SET state = 'commented', news = 0, at = ?, decided = ?, last = 'commented' WHERE project = ? AND item = ? AND state NOT IN ('approved', 'evidence')`,
+			// stays evidence, and a standing PDF stands: they wait for no one.
+			if _, err := tx.Exec(`UPDATE reviews SET state = 'commented', news = 0, at = ?, decided = ?, last = 'commented' WHERE project = ? AND item = ? AND state NOT IN ('approved', 'evidence', 'standing')`,
 				at, c.hash, p.ID, c.item); err != nil {
 				return err
 			}
@@ -595,6 +608,9 @@ func (e *Engine) approve(project string, list []ApproveIn, named bool) ([]Item, 
 		}
 		if it.State == "evidence" || isEvidence(pl) {
 			return nil, who(it.Item, evidenceRefusal(it.Item))
+		}
+		if it.State == "standing" {
+			return nil, who(it.Item, standingRefusal(it.Item))
 		}
 		if seen[it.Item] {
 			return nil, who(it.Item, invalid("named twice: approve an item once"))

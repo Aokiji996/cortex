@@ -5,6 +5,7 @@
 // A press is asked first of the views that take keys of their own, then of the features' keys
 // (src/keyreg.ts), then of the page's own keys below. a, r and s are src/keys-decide.ts's. A key held
 // down acts once where acting twice would decide, send, flip or go up twice; the moving keys repeat.
+import { COLUMNS, keepColumns, keptColumns, nextColumns } from '../columns.ts';
 import { useEffect } from 'preact/hooks';
 import { zoomOpen } from '../changes.ts';
 import { decideKey, sendKey, shown } from '../keys-decide.ts';
@@ -65,6 +66,13 @@ export function act(k: string, again: boolean, store: Store): boolean {
   if (k === ']' || k === '[') { stepFile(store, r.project, worktreeOf(r.item), r.item, k === ']' ? 1 : -1); return true; }
   if (it.kind === 'code' && 'arhnpf'.includes(k)) { store.notify('ok', 'Code is reviewed in VS Code.'); return true; }
   if (decideKey(store, k)) return true;
+  if (k === 'l') {                                       // a LaTeX source's columns: both, the source alone, the PDF alone
+    if (it.kind !== 'latex') return false;
+    const next = nextColumns(keptColumns());
+    keepColumns(next);
+    store.notify('ok', COLUMNS.find(([c]) => c === next)![2] + '.');
+    return true;
+  }
   if (k === 'h' || k === 'n' || k === 'p' || k === 'f') { diffKey(store, k); return true; }
   if (k === '+' || k === '=' || k === '-' || k === '0' || k === '1') {
     const z = zoomOpen();

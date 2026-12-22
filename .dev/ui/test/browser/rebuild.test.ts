@@ -30,7 +30,13 @@ function olderBuild(): void {
   app = /src="(app-[^"]+\.js)"/.exec(index)![1]!;
   oldApp = app.replace(/^app-/, 'app-OLD');
   writeFileSync(join(ui, oldApp), readFileSync(join(ui, app), 'utf8').replaceAll('./chunks/', './chunks/old-'));
-  for (const f of readdirSync(join(ui, 'chunks'))) cpSync(join(ui, 'chunks', f), join(ui, 'chunks', 'old-' + f));
+  // The parts name one another too: a copy that still named the real ones would run half of each build, and two of what they share.
+  const parts = readdirSync(join(ui, 'chunks')), named = new Set(parts);
+  const renamed = (text: string) => text.replace(/\.\/([\w.-]+)/g, (all, f: string) => named.has(f) ? './old-' + f : all);
+  for (const f of parts) {
+    if (/\.m?js$/.test(f)) writeFileSync(join(ui, 'chunks', 'old-' + f), renamed(readFileSync(join(ui, 'chunks', f), 'utf8')));
+    else cpSync(join(ui, 'chunks', f), join(ui, 'chunks', 'old-' + f));
+  }
   writeFileSync(join(ui, 'index.html'), index.replace(app, oldApp));
 }
 function buildAnew(): void {

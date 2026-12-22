@@ -19,9 +19,10 @@ type Json = Record<string, any>;
 export type Client = 'cc' | 'cx' | 'ag';
 
 interface File { bytes: Buffer; at: string }
-interface Comment { id: number; kind: string; anchor?: unknown; text: string; at: string; read: boolean }
+interface Comment { id: number; kind: string; anchor?: unknown; text: string; at: string; read: boolean; source?: Json }
 interface Row {
-  item: string; worktree: string; kind: string; state: 'needs_review' | 'commented' | 'approved' | 'evidence'; by: string; at: string;
+  /** `standing`: the PDF of a LaTeX document of a worktree, open for master's comments, waiting for no decision. */
+  item: string; worktree: string; kind: string; state: 'needs_review' | 'commented' | 'approved' | 'evidence' | 'standing'; by: string; at: string;
   /** What master last approved: its hash and bytes; and for a latex item the PDF kept beside it. */
   base: string; baseBytes?: Buffer; compiled?: Buffer;
   open?: string; held: boolean; news: boolean; newsAt: string; note: string; noteDone: boolean;
@@ -96,6 +97,24 @@ function regionWhere(row: { item: string; kind: string }, anchor: unknown): stri
   return point ? `${on}, the point at the ${pos} (${pct(x)} across and ${pct(y)} down${px})`
     : `${on}, the region at the ${pos}, ${pct(w)} × ${pct(h)} (from ${pct(x)} across and ${pct(y)} down${px})`;
 }
+
+/** A LaTeX source without its comments, as the hub reads it. */
+const uncommented = (t: string): string => t.split('\n').map((l) => l.replace(/(^|[^\\])%.*$/, '$1')).join('\n');
+
+/** The words of a quote, and of a LaTeX source with their lines (commands' names, comments and signs dropped), lower
+ *  case, as the hub's word match reads them. */
+const wordsOf = (t: string): string[] => [...t.toLowerCase().matchAll(/[\p{L}\p{N}]+/gu)].map((m) => m[0]);
+function texWordsOf(source: string): { w: string; line: number }[] {
+  const out: { w: string; line: number }[] = [];
+  source.split('\n').forEach((raw, i) => {
+    const line = raw.replace(/(^|[^\\])%.*$/, '$1').replace(/\\[a-zA-Z@]+\*?/g, ' ').replace(/\\./g, ' ');
+    for (const w of wordsOf(line)) out.push({ w, line: i + 1 });
+  });
+  return out;
+}
+
+/** A PDF's pages, counted as the hub counts them where its page objects stand unpacked; 0 when none is found. */
+const pagesOf = (b: Buffer): number => (b.toString('latin1').match(/\/Type\s*\/Page\b/g) ?? []).length;
 
 export interface HubOpts { ui: string; version?: string }
 
@@ -219,6 +238,7 @@ export class FakeHub {
     if (!wt) { p.main.set(path, file); return; }
     this.worktree(project, wt).files.set(path, file);
     this.look(p, wt, path);
+    if (/\.tex$/i.test(path) && this.tree(p, wt).files.has(path.replace(/\.tex$/i, '.pdf'))) this.look(p, wt, path.replace(/\.tex$/i, '.pdf'));      // a document's PDF opens or closes with it
   }
 
   /** What a worktree's file is compared with while master never decided on it: its content at the merge base. */
@@ -253,7 +273,7 @@ export class FakeHub {
     if (hidden(path)) return null;
     if (!path.startsWith(DOCS)) return binary(b) ? null : 'code';
     const doc = path.slice(DOCS.length), name = path.slice(path.lastIndexOf('/') + 1), dir = path.slice(0, path.lastIndexOf('/') + 1);
-    if (name === 'paper.yaml' || doc === 'config.yaml' || doc === 'config.yml' || isEvidence(doc)) return null;
+    if (name === 'paper.yaml' || doc === 'config.yaml' || doc === 'config.yml' || doc.startsWith('schemas/') || isEvidence(doc)) return null;
     for (const e of BUILD) if (name.endsWith(e) && w.files.has(`${dir}${name.slice(0, -e.length)}.tex`)) return null;
     const type = typeOf(path, b);
     return type === 'other' ? null : type;
@@ -265,6 +285,7 @@ export class FakeHub {
     if (row?.state === 'evidence' || row?.kind === 'outer') { this.told(p, item); return; }
     const against = row?.base ? row.baseBytes : w.baseline.get(path);
     if (!f) {                                             // the file is gone: a deletion to decide, where it stood
+      if (row?.state === 'standing') { p.rows.delete(item); this.told(p, item); return; }
       if (!row && !against) return;
       if (row?.gone) return;
       if (!against) { p.rows.delete(item); this.told(p, item); return; }
@@ -275,7 +296,11 @@ export class FakeHub {
     }
     const kind = this.kindOf(w, path, f.bytes);
     if (!kind) { if (row) { p.rows.delete(item); this.told(p, item); } return; }
-    // a PDF beside a .tex of the same name is built from it and never waits by itself
+    // the PDF of a LaTeX document stands open for master's comments (contract, "A paper's PDF"); the PDF of any other
+    // .tex of its name is built from it and never waits by itself
+    const paper = kind === 'pdf' && this.documentOf(w, path) !== '';
+    if (paper && (!row || row.state === 'standing')) { if (!row) p.rows.set(item, { ...this.blank(item, wt, 'pdf'), state: 'standing' }); this.told(p, item); return; }
+    if (row?.state === 'standing') { p.rows.delete(item); this.told(p, item); return; }      // its source is no document any more
     if (kind === 'pdf' && w.files.has(path.replace(/\.pdf$/i, '.tex')) && !row) { this.told(p, item); return; }
     const same = !!against && against.equals(f.bytes);
     if (!row) {
@@ -288,8 +313,41 @@ export class FakeHub {
       if (!same && !(row.note && !row.noteDone)) Object.assign(row, { state: 'needs_review', last: 'approved', held: false, news: false, at: this.now() });
     } else if (row.state === 'commented') {
       Object.assign(row, { state: 'needs_review', last: 'commented', at: this.now() });
-    } else if (same && !row.marked) { p.rows.delete(item); }
+    } else if (same && !row.marked) {
+      if (paper) Object.assign(row, { state: 'standing', by: '', marked: '', at: this.now() }); else p.rows.delete(item);
+    }
     this.told(p, item);
+  }
+
+  /** The LaTeX document a PDF of a worktree is the PDF of: the `.tex` of its name beside it, with `\documentclass`
+   *  outside a comment; '' when there is none. */
+  private documentOf(w: Tree, pdf: string): string {
+    if (!/\.pdf$/i.test(pdf) || !pdf.startsWith(DOCS)) return '';
+    const tex = pdf.replace(/\.pdf$/i, '.tex'), f = w.files.get(tex);
+    return f && uncommented(f.bytes.toString('utf8')).includes('\\documentclass') ? tex : '';
+  }
+
+  /** Where a comment on a region of a document's PDF lies in its sources (contract, "A paper's PDF"): the stand-in has no
+   *  SyncTeX (`synctex: off`), so by the words under the region, looked for in the document and the other \.tex files of
+   *  its folder and below; or why not. */
+  private sourceOf(w: Tree, doc: string, anchor: unknown): Json | undefined {
+    const a = (anchor ?? {}) as { page?: unknown; rect?: unknown; quote?: unknown };
+    if (typeof a.page !== 'number' || !Array.isArray(a.rect)) return undefined;
+    const why = 'SyncTeX is off on this hub', q = wordsOf(typeof a.quote === 'string' ? a.quote : '');
+    if (!q.length) return { unresolved: `${why}, and no words lie under the region` };
+    const dir = doc.slice(0, doc.lastIndexOf('/') + 1);
+    const files = [doc, ...[...w.files.keys()].filter((k) => k !== doc && k.startsWith(dir) && k.endsWith('.tex')).sort()];
+    const want = q.slice(0, Math.min(q.length, 8));
+    for (const file of files) {
+      const t = texWordsOf(w.files.get(file)!.bytes.toString('utf8'));
+      for (let i = 0; i + want.length <= t.length; i++) {
+        if (want.every((x, k) => t[i + k]!.w === x)) {
+          const end = Math.min(t.length - 1, i + q.length - 1);
+          return { file, lines: [t[i]!.line, Math.max(t[i]!.line, t[end]!.line)], by: 'words' };
+        }
+      }
+    }
+    return { unresolved: `${why}, and the words under the region were not found in the sources` };
   }
 
   /** Tells the stream that an item changed, and with it the lists that count it. */
@@ -405,6 +463,11 @@ export class FakeHub {
     }
     if (args.need === false) {
       if (!row) throw notFound(`${item} is not in review in ${h.p.id}`);
+      if (this.documentOf(h.w, path) && f) {               // a document's PDF stands open for comments again, its comments dropped
+        Object.assign(row, { state: 'standing', by: '', marked: '', held: false, news: false, note: '', noteDone: false, unchecked: false, comments: [], at: this.now() });
+        this.told(h.p, item);
+        return { item, kind: row.kind, state: 'standing' };
+      }
       h.p.rows.delete(item);
       this.told(h.p, item);
       return { item, removed: true };
@@ -472,7 +535,7 @@ export class FakeHub {
     for (const r of h.p.rows.values()) {
       if (r.worktree !== h.w.name) continue;
       const unread = r.comments.filter((c) => !c.read);
-      if (unread.length) comments.push({ item: r.item, kind: r.kind, base: r.base, comments: unread.map((c) => this.commentOf(c, r)) });
+      if (unread.length) comments.push({ item: r.item, kind: r.kind, state: r.state, base: r.base, comments: unread.map((c) => this.commentOf(c, r)) });
       for (const c of unread) c.read = true;
       if (r.news) { approved.push({ item: r.item, ...(r.note && !r.noteDone ? { note: r.note } : {}) }); r.news = false; }
     }
@@ -490,7 +553,7 @@ export class FakeHub {
   // ---- answers' shapes ----
   private commentOf(c: Comment, r?: Pick<Row, 'item' | 'kind'>): Json {
     const where = r ? regionWhere(r, c.anchor) : '';
-    return { id: c.id, kind: c.kind, ...(c.anchor ? { anchor: c.anchor } : {}), text: c.text, at: c.at, ...(where ? { where } : {}) };
+    return { id: c.id, kind: c.kind, ...(c.anchor ? { anchor: c.anchor } : {}), text: c.text, at: c.at, read: c.read, ...(where ? { where } : {}), ...(c.source ? { source: c.source } : {}) };
   }
 
   itemOf(p: Project, r: Row): Json {
@@ -500,6 +563,8 @@ export class FakeHub {
       project: p.id, worktree: r.worktree, item: r.item, kind: r.kind, state: r.state, by: r.by, base: r.base, ...(r.open ? { open: r.open } : {}), at: r.at, ...(hash ? { hash } : {}),
       comments: r.comments.map((c) => this.commentOf(c, r)), held: r.held, ...(r.note ? { note: r.note } : {}), ...(r.noteDone ? { note_done: true } : {}),
       marked: r.kind === 'outer' || (!!r.marked && r.marked === hash), gone: r.gone, last: r.last, baseline: !!w?.baseline.has(path), check: w ? this.checkOn(p, w, r) : null, unchecked: r.unchecked,
+      ...(w && r.kind === 'pdf' && !r.gone && this.documentOf(w, path) && w.files.has(path)
+        ? { paper: { document: this.documentOf(w, path), pages: pagesOf(w.files.get(path)!.bytes), modified_at: w.files.get(path)!.at } } : {}),
     };
   }
 
@@ -520,7 +585,9 @@ export class FakeHub {
   }
 
   private settled(p: Project, w: Tree): boolean {
-    const rows = [...p.rows.values()].filter((r) => r.worktree === w.name && r.state !== 'evidence');
+    // a paper's PDF counts for nothing, but its comments hold the worktree back as any item's do
+    if ([...p.rows.values()].some((r) => r.worktree === w.name && r.state === 'standing' && r.comments.length)) return false;
+    const rows = [...p.rows.values()].filter((r) => r.worktree === w.name && r.state !== 'evidence' && r.state !== 'standing');
     return rows.length > 0 && rows.every((r) => r.state === 'approved' && !r.held && !r.comments.length && !(r.note && !r.noteDone));
   }
 
@@ -564,6 +631,7 @@ export class FakeHub {
     if (x.compiled !== undefined && row.kind !== 'latex') throw invalid(`${item}: compiled is for a latex item`);
     if (x.note !== undefined && (typeof x.note !== 'string' || x.note.length < 1 || x.note.length > 2000)) throw invalid(`${item}: a note is 1 to 2,000 characters`);
     if (row.state === 'evidence') throw invalid(`${item}: evidence takes no decision`);
+    if (row.state === 'standing') throw invalid(`${item} is open for master's comments and waits for no decision: its holder puts it in review (review need: true) when master is to approve it`);
     if (row.state === 'approved' && row.base === now) return row;      // the same approval: not told again
     const f = w.files.get(item.slice(row.worktree.length + 1));
     const next: Partial<Row> = { state: 'approved', held: true, news: false, last: 'approved', comments: [], note: x.note ?? '', noteDone: false, unchecked: !row.gone && this.gated(row) && !this.checkOn(p, w, row), at: this.now() };
@@ -602,9 +670,13 @@ export class FakeHub {
     let written = 0;
     for (const { row, comments, made } of todo) {
       if (made) p.rows.set(row.item, row);
+      const w = p.worktrees.get(row.worktree), rel = row.item.slice(row.worktree.length + 1);
+      // a comment on a region of a document's PDF, or of the PDF beside a latex item, is found in the document's sources
+      const doc = !w ? '' : row.kind === 'pdf' ? this.documentOf(w, rel) : row.kind === 'latex' ? this.documentOf(w, this.compiledOf(w, rel)?.path ?? '') : '';
       for (const c of comments) {
         const kind = c.kind === 'explain' || c.kind === 'approve' ? c.kind : 'comment', text = String(c.text ?? '').trim();
-        row.comments.push({ id: ++this.ids, kind, ...(c.anchor ? { anchor: c.anchor } : {}), text: text || (kind === 'explain' ? 'Explain this passage' : kind === 'approve' ? 'Approve' : 'rejected'), at, read: false });
+        const source = doc && w ? this.sourceOf(w, doc, c.anchor) : undefined;
+        row.comments.push({ id: ++this.ids, kind, ...(c.anchor ? { anchor: c.anchor } : {}), text: text || (kind === 'explain' ? 'Explain this passage' : kind === 'approve' ? 'Approve' : 'rejected'), at, read: false, ...(source ? { source } : {}) });
         written++;
       }
       if (row.state === 'needs_review') Object.assign(row, { state: 'commented', last: 'commented', at });
@@ -701,7 +773,7 @@ export class FakeHub {
     const docs = this.docsOf(p, worktree), files: Json[] = [];
     for (const [path, f] of [...docs].sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
       const name = path.slice(path.lastIndexOf('/') + 1), dir = path.slice(0, path.lastIndexOf('/') + 1);
-      if (hidden(path) || name === 'paper.yaml' || path === 'config.yaml' || path === 'config.yml' || BUILD.some((e) => name.endsWith(e) && docs.has(`${dir}${name.slice(0, -e.length)}.tex`))) continue;
+      if (hidden(path) || name === 'paper.yaml' || path === 'config.yaml' || path === 'config.yml' || path.startsWith('schemas/') || BUILD.some((e) => name.endsWith(e) && docs.has(`${dir}${name.slice(0, -e.length)}.tex`))) continue;
       files.push({ path, size: f.bytes.length, modified_at: f.at, type: typeOf(path, f.bytes), ...(isEvidence(path) ? { evidence: true } : {}) });
     }
     const top = worktree ? this.tree(p, worktree).path : p.repo;
@@ -873,7 +945,7 @@ export class FakeHub {
 
   private route(method: string, path: string, q: URLSearchParams, body: Json, req: IncomingMessage, res: ServerResponse): Json | Json[] | undefined {
     const parts = path.split('/').slice(2).map(decodeURIComponent), [a, b, c, d] = parts, is = (m: string, n: number) => method === m && parts.length === n;
-    if (a === 'health' && is('GET', 1)) return { ok: true, version: this.version, workspace: this.workspace, notify: this.notify.ready ? 'ready' : `not ready: ${this.notify.missing || this.notify.why}`, vault: this.vaultDir, orca: 'off' };
+    if (a === 'health' && is('GET', 1)) return { ok: true, version: this.version, workspace: this.workspace, notify: this.notify.ready ? 'ready' : `not ready: ${this.notify.missing || this.notify.why}`, vault: this.vaultDir, orca: 'off', synctex: 'off' };
     if (a === 'inbox' && is('GET', 1)) return this.inbox();
     if (a === 'away' && is('GET', 1)) return this.away;
     if (a === 'away' && is('PUT', 1)) {

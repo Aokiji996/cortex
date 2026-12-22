@@ -35,7 +35,9 @@ no part of it: the skills for that are reached through the menu `academic-writin
 ```
 
 Master reviews every file a change adds or alters, on the hub's page. A `.tex` file is
-reviewed beside the paper's PDF. Not reviewed: a change's `findings/`.
+reviewed beside the paper's PDF. The paper's PDF stands open for master's comments at any
+time, in every worktree ("A comment on the paper's PDF"). Not reviewed: a change's
+`findings/`.
 
 ## A piece of writing work is one change
 
@@ -190,8 +192,30 @@ build after an edit.
 - The tool `items` says where the build stands, in `builds`: `built`, `waiting`, `building`
   or `failed` with the error lines. The skill `paper-build` says how to read it.
 - A build that fails keeps the last good PDF. A failure in your own file you mend at once.
+- The hub builds with SyncTeX, into a folder of its own: the paper's folder gets the PDF and
+  nothing else. The SyncTeX data is how a comment on the PDF is found in the sources.
 - The hub never commits. The writer commits the PDF, in a commit of its own, before it puts a
   `.tex` file in review.
+
+## A comment on the paper's PDF
+
+The PDF beside the main file is open to master in every worktree, whether or not a text is in
+review. It waits for no one and takes no approval until the writer puts it in review at the
+last gate.
+
+- **A comment on a region of it** reaches the writer through `read`, like any comment. Beside
+  the page, the region (`where`) and the words under it, it carries `source`: the file from
+  the worktree's top and its lines (`by` is `synctex` or `words`), or `unresolved` with why.
+  Where it is unresolved, the page and the words show the place.
+- **A comment on wording or layout** is worked into the section it lies in, the file and the
+  lines `source` names.
+- **A comment that changes what the paper claims** is no wording. It enters at the proposal or
+  the spec it touches first, and comes down from there ("The order of review"). The writer
+  tells master so.
+- **Then** the hub builds the PDF again by itself. The changed section is checked and put in
+  review as any text. The writer says the comment is dealt with:
+  `review {agent, item: "openspec/paper/<main>.pdf", need: false}`. The PDF's comments drop,
+  and it stays open. Master sees on the page what changed since the comment.
 
 ## Before a text is put in review
 
@@ -253,8 +277,11 @@ only when the one before stands. They are the last tasks of the change.
   file it touches (the spec, the design) and comes down from there.
 - **After the last gate** the writer brings the spec delta into `openspec/specs/` (skill
   `openspec-sync-specs`) and puts the paper's PDF in review as an item of its own, as the hub
-  built it after the last edit. A comment of master's on a page is worked into the section it
-  lies in. Master's approval of the PDF is the approval of the version that goes out.
+  built it after the last edit. A comment of master's on a page is dealt with as "A comment on
+  the paper's PDF" says: worked into the section it lies in, or, where it changes what the
+  paper claims, entered at the proposal or the spec first, which master is told. Here the PDF
+  is then put in review again, not taken out. Master's approval of the PDF is the approval of
+  the version that goes out.
 
 ## A revision
 

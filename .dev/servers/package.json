@@ -1,0 +1,9 @@
+{
+  "name": "cortex-servers",
+  "private": true,
+  "description": "The MCP servers on Node that Cortex can run, at exact versions.",
+  "dependencies": {
+    "@playwright/mcp": "0.0.86",
+    "@upstash/context7-mcp": "4.9.3"
+  }
+}

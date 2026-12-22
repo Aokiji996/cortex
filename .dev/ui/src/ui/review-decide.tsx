@@ -17,7 +17,7 @@ import { Icon } from './icons.tsx';
 export const NOTE_MAX = 2000;
 
 export function DecideButtons({ it, o, s, store, busy, onNote }: { it: Item; o: Open | null; s: State; store: Store; busy: boolean; onNote(): void }) {
-  if (it.state === 'evidence') return null;              // read and commented on, never decided on
+  if (it.state === 'evidence' || it.state === 'standing') return null;      // read and commented on, never decided on (a paper's PDF: until it is put in review)
   const comments = s.drafts.filter((d) => !d.reject).length, rejected = s.drafts.some((d) => d.reject);
   // a text too large to draw is decided all the same: its hash was read
   const ready = !!o && (o.status === 'ready' || (!!o.tooLarge && !!o.hash)), can = ready && (it.kind === 'outer' || !!o?.hash), approved = it.state === 'approved';

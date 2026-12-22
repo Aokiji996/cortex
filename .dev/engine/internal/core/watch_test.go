@@ -137,7 +137,12 @@ func TestNewFileWaits(t *testing.T) {
 	f.write("openspec/.gitignore", "ignored/\n")
 	f.look()
 	want := map[string]string{"openspec/paper/references.bib": "text", "openspec/paper/main.tex": "latex", "openspec/handout.pdf": "pdf"}
-	names := f.names()
+	var names []string
+	for _, n := range f.names() {
+		if n != f.item("openspec/paper/main.pdf") { // the document's PDF stands open for comments
+			names = append(names, n)
+		}
+	}
 	if len(names) != len(want) {
 		t.Errorf("the new files listed: %v, want %v", names, want)
 	}
@@ -948,7 +953,7 @@ func TestLatexNeverApprovedBasePDF(t *testing.T) {
 	rvWriteBytes(t, filepath.Join(f.docs, "paper", "main.pdf"), append(rvPDF(true), []byte("% again\n")...))
 	f.write("openspec/notes/x.tex", "\\section{X}\n")
 	f.look()
-	if it := f.get(f.doc("paper/main.pdf")); it != nil {
+	if it := f.get(f.doc("paper/main.pdf")); it != nil && it.State != "standing" {
 		t.Errorf("the PDF of a latex item waits on its own: %+v", it)
 	}
 	s, err := f.e.Serve(f.p.ID, f.doc("paper/main.tex"), true, true)

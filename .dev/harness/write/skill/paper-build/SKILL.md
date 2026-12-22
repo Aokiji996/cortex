@@ -23,8 +23,13 @@ built from changes, whoever changed it: you, another agent, or master in an edit
   beside the main file. Keep everything the paper is built from in that folder.
 - **How it builds:** `latexmk`, with pdflatex, about two seconds after the last change. A
   `latexmkrc` beside the main file is followed, so a template that needs xelatex, lualatex or
-  biber is built as it asks. The build's files lie in the hub's own folder: the paper's folder
-  gets the PDF and nothing else.
+  biber is built as it asks. It builds with SyncTeX (`-synctex=1`). The build's files, the
+  SyncTeX data among them, lie in the hub's own folder: the paper's folder gets the PDF and
+  nothing else.
+- **The PDF stands open for master's comments** at any time. The hub finds each comment's
+  place in the sources by the SyncTeX data of that PDF, else by its words, and gives it as
+  `source` in `read`. What you do with such a comment is the rule `paper`'s ("A comment on the
+  paper's PDF").
 - **A build that fails keeps the last good PDF.** The PDF is replaced only by a build that
   stands.
 - **The hub never commits.** You commit the PDF (below).
@@ -54,7 +59,8 @@ Call the hub's tool `items {agent}` and read `builds`: one entry per document of
    section's place. No PDF is cut out for a section.
 
 Never copy a PDF into the paper's folder by hand, and never build inside the paper's folder:
-a build's files there would wait for master.
+the PDF there is the hub's alone, and only the hub's build has the SyncTeX data that finds
+master's comments in the sources.
 
 ## The checks
 

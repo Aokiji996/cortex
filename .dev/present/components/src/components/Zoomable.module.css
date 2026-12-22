@@ -1,0 +1,145 @@
+/*
+ * A picture looked at closely: its box takes the room, a thin bar under it says where one is. The bar
+ * is one line, whatever it says and however narrow: were it to grow with its words, the picture would
+ * shrink from under the pointer, the words for that point go, and the bar shrink again, without end.
+ */
+.zoomable {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.port {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.port[data-dragging] {
+  cursor: grabbing;
+}
+
+.port:focus-visible {
+  outline: 2px solid var(--pp-accent);
+  outline-offset: -2px;
+}
+
+.layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  max-width: none;
+  transform-origin: 0 0;
+}
+
+/* Past 1:1 every pixel of the picture is a sharp square, so single points can be told apart. */
+.layer[data-sharp] {
+  image-rendering: pixelated;
+}
+
+.layer > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  color: var(--pp-fg);
+}
+
+.bar {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 2px;
+  overflow: hidden;
+  padding-top: 8px;
+  color: var(--pp-muted);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.level {
+  flex: none;
+  min-width: 3.5em;
+  text-align: center;
+}
+
+.word {
+  flex: none;
+  height: 26px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--pp-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.word[aria-pressed='true'] {
+  color: var(--pp-fg);
+}
+
+@media (hover: hover) {
+  .word:hover {
+    background: color-mix(in srgb, var(--pp-accent) 14%, transparent);
+    color: var(--pp-accent);
+  }
+}
+
+.word:focus-visible {
+  outline: 2px solid var(--pp-accent);
+  outline-offset: -2px;
+}
+
+.pixel {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin-left: auto;
+  overflow: hidden;
+  padding: 0 12px;
+  white-space: nowrap;
+}
+
+.size {
+  white-space: nowrap;
+}
+
+/* A phone's window (phone.ts). While the picture is whole, a finger scrolls the page past it. */
+@media (max-width: 40em), (max-height: 31.25em) and (max-width: 60em) {
+  .port:not([data-pannable]) {
+    touch-action: pan-x pan-y;
+  }
+
+  .port:focus-visible {
+    outline: none;
+  }
+
+  .bar {
+    padding: 0 12px 0 4px;
+    font-size: 0.9375rem;
+  }
+
+  .word {
+    min-width: 44px;
+    height: 44px;
+    font-size: 0.9375rem;
+  }
+
+  .size {
+    font-size: 0.8125rem;
+  }
+
+  .pixel {
+    padding: 0 0 0 8px;
+  }
+
+  .pixel:not(:empty) + .size {
+    display: none;
+  }
+}

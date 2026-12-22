@@ -2,7 +2,8 @@
 // hub lists them (a project whose folder is gone says so and can be forgotten: the hub then drops
 // what it kept of it; the page makes no project, the workspace's own command does); and one
 // project's own view: `problem N` after its name in the head while questions of it wait for master's
-// answer (ui/problems.tsx); its worktrees (the races first: worktrees that share an OpenSpec change,
+// answer (ui/problems.tsx); first, when it holds a paper, "Paper": the PDF of each worktree's LaTeX
+// document, open for master's comments at any time (src/paper.ts); its worktrees (the races first: worktrees that share an OpenSpec change,
 // side by side under that change's name, each with the change's files and their marks, so master
 // can compare them; then the others), its questions, its items by state and its merged docs in the
 // main column; its folders and master's priority of it in a column on the right, 300 px and sticky;
@@ -11,6 +12,7 @@ import { shortPath } from '../paths.ts';
 import { useState } from 'preact/hooks';
 import { allRows, inboxRows, projectRows, vscodeLink, waitingByProject } from '../inbox.ts';
 import { problemsOf } from '../problems.ts';
+import { PaperSection } from './paper.tsx';
 import type { State, Store } from '../store.ts';
 import { plural } from '../text.ts';
 import { markOf } from '../tree.ts';
@@ -81,6 +83,7 @@ export function ProjectView({ project, s, store }: { project: string; s: State; 
         <Priority project={project} s={s} store={store} />
       </aside>}
       <div class="pv-main">
+      {p && s.items[project] && <PaperSection project={project} items={s.items[project]!} s={s} store={store} />}
       {p && <WorktreesSection project={project} s={s} />}
       {questions.length > 0 && <section class="group" data-group="questions">
         <h2 class="eyebrow list-head">Questions · {questions.length}</h2>

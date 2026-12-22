@@ -16,6 +16,14 @@ comments on the figure by it.>
 :::compare{caption="<what is compared, and what to see, as a sentence>"}
 ![<the first, in a word>](media/<first>.png)
 ![<the second, in a word>](media/<second>.png)
+![<a third, as many as the point needs>](media/<third>.png)
+:::
+
+<Charts, SVGs, videos and 3D scenes compare too, each a call with its label in brackets:>
+
+:::compare{caption="<what is compared, and what to see, as a sentence>"}
+::chart[<the first, in a word>]{src="media/<first>.json"}
+::chart[<the second, in a word>]{src="media/<second>.json"}
 :::
 
 ## Open

@@ -39,7 +39,7 @@ func (s *Server) Handler() http.Handler {
 	m := http.NewServeMux()
 	m.HandleFunc("GET /v1/health", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 200, map[string]any{"ok": true, "version": s.Version, "workspace": s.E.Workspace(), "notify": s.E.NotifyState(), "vault": s.E.Vault(),
-			"orca": s.E.WakeState(), "latexmk": s.E.BuildState()})
+			"orca": s.E.WakeState(), "latexmk": s.E.BuildState(), "synctex": s.E.SynctexState()})
 	})
 	m.HandleFunc("GET /v1/projects", s.wrap(func(r *http.Request) (any, error) { return s.E.Projects() }))
 	m.HandleFunc("DELETE /v1/projects/{id}", s.wrap(func(r *http.Request) (any, error) {

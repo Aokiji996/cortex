@@ -16,7 +16,7 @@
 // (the same words, kind and anchor) is dropped and the others are unsent again.
 import { ApiFailure } from './api.ts';
 import type { Anchor, Item, SendResult } from './types.ts';
-import { forgetCommented, rememberCommented } from './commented.ts';
+import { forgetCommented, rememberCommented, rememberCommentedPdf } from './commented.ts';
 import { itemKey } from './inbox.ts';
 import { placeOrder } from './keys.ts';
 import { shortName, treeKey } from './names.ts';
@@ -276,9 +276,19 @@ export async function sendProject(store: Store, project: string, asItStands = fa
 
 /** After a Send of comments on a text never approved: keeps the text master was shown, so the item's next round is
  *  compared with it (src/compare.ts). The open review's text when it is the one commented on, else the file read again,
- *  kept only when its hash is still the one the comments were bound to. */
+ *  kept only when its hash is still the one the comments were bound to. A paper's PDF open for comments keeps its bytes
+ *  so (src/commented.ts), whether or not it was ever approved: what changes after is shown "since your comments". */
 async function keepCommented(store: Store, project: string, item: string, hash: string | undefined): Promise<void> {
   const row = store.state.items[project]?.find((x) => x.item === item);
+  if (hash && row?.state === 'standing' && row.kind === 'pdf') {
+    const o = store.state.open;
+    if (o && o.project === project && o.item === item && !o.ro && o.hash === hash && o.bytes) { await rememberCommentedPdf(project, item, o.bytes, hash); return; }
+    try {
+      const f = await store.api.fileBytes(project, item);
+      if (f.hash === hash) await rememberCommentedPdf(project, item, f.bytes, hash);
+    } catch { /* the file is gone or the hub away: nothing is kept */ }
+    return;
+  }
   if (!hash || !row || row.base || row.gone || (row.kind !== 'markdown' && row.kind !== 'latex' && row.kind !== 'text')) return;
   const o = store.state.open;
   if (o && o.project === project && o.item === item && !o.ro && o.hash === hash && o.text !== undefined) { await rememberCommented(project, item, o.text, hash); return; }
@@ -343,6 +353,7 @@ async function decideOpen(store: Store, o: Open, then: 'back' | 'stay', note?: s
     heldOne(store, o.project);
     store.want('inbox', `items:${o.project}`, 'projects', `worktrees:${o.project}`);
     if (then === 'stay') return true;
+    store.setComposing(false);                             // the note is given: the keys are the page's again as the notice is said, not once the note's box is taken down
     store.notify('ok', approvedWords(o.item, entryOf(o.project, o.item).list.length, !!note));
     store.goBack();
     return true;

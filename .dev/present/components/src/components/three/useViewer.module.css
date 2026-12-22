@@ -51,6 +51,15 @@
   cursor: pointer;
 }
 
+/* A phone's window (phone.ts). */
+@media (max-width: 40em), (max-height: 31.25em) and (max-width: 60em) {
+  .enable {
+    min-width: 8em;
+    min-height: 44px;
+    font-size: 1em;
+  }
+}
+
 .enable:hover,
 .enable:focus-visible {
   background: var(--pp-accent);

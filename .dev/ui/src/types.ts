@@ -11,14 +11,18 @@
 export interface Project { id: string; repo: string; docs: string; there: boolean; priority: number; held: number; created_at?: string }
 
 export type Kind = 'markdown' | 'latex' | 'pdf' | 'outer' | 'code' | 'image' | 'text';
-/** `evidence`: a file of an evidence folder, read and commented on, never decided on. */
-export type State = 'needs_review' | 'commented' | 'approved' | 'evidence';
+/** `evidence`: a file of an evidence folder, read and commented on, never decided on. `standing`: the PDF of a LaTeX
+ *  document of a worktree, open for master's comments at any time and waiting for no decision (contract, "A paper's
+ *  PDF"). */
+export type State = 'needs_review' | 'commented' | 'approved' | 'evidence' | 'standing';
 
 /** A passage of a markdown doc, a LaTeX source or code (contract, "A comment's anchor"). */
 export interface Passage { lines: [number, number]; quote: string; prefix?: string; suffix?: string; nth?: number }
 /** A region of a PDF page, or of a LaTeX item's PDF: `rect` is [x, y, w, h] as fractions of the page from its upper left.
  *  `where`: the words the page gives the place, for an agent to read. */
-export interface Region { page: number; rect: [number, number, number, number]; quote?: string; lines?: [number, number]; where?: string }
+/** `bands`: a region made by selecting words: the box of each line they cover, fractions of the page, so that they are
+ *  underlined where they stand. */
+export interface Region { page: number; rect: [number, number, number, number]; quote?: string; lines?: [number, number]; where?: string; bands?: [number, number, number, number][] }
 /** A region of a picture: `rect` as fractions of the picture from its upper left (`w = h = 0` for a point), `size` its
  *  own pixels [w, h] as master saw it. */
 export interface PictureRegion { rect: [number, number, number, number]; size: [number, number] }
@@ -28,12 +32,21 @@ export type Anchor = Passage | Region | PictureRegion;
  *  approval; for an item never approved, the one at the merge base (`from: 'baseline'`). `none`: never approved
  *  (`first`), approved while no PDF was kept (`not-kept`), or a latex item never approved with no PDF at the merge base
  *  (`baseline`); `failed`: it could not be read from the hub. */
-export type PdfBase = { bytes: ArrayBuffer; hash: string; from?: 'baseline' } | { none: 'first' | 'not-kept' | 'baseline' } | { failed: string };
+export type PdfBase = { bytes: ArrayBuffer; hash: string; from?: 'baseline' | 'commented' } | { none: 'first' | 'not-kept' | 'baseline' } | { failed: string };
+/** `from: 'commented'`: a standing PDF compared with the PDF this browser kept when master's comments on it were sent. */
 
 /** `kind`: `comment`, `explain` (master asks for the passage to be explained) or `approve` (master approves that passage
  *  alone); left out by a hub from before comment kinds, which means `comment`. `where`: the hub's words for a
  *  region of a picture or a PDF ("on figures/loss.png, the region at the upper left, 20% × 15% (…)"). */
-export interface Comment { id: number; anchor?: unknown; text: string; at: string; kind?: 'comment' | 'explain' | 'approve'; where?: string }
+export interface Comment { id: number; anchor?: unknown; text: string; at: string; kind?: 'comment' | 'explain' | 'approve'; where?: string; read?: boolean; source?: Source }
+
+/** Where a comment on a region of a LaTeX document's PDF lies in the document's sources, as the hub found it at the
+ *  Send: the file (from the worktree's top) and its lines, by SyncTeX or by the words under it; or why none was found. */
+export interface Source { file?: string; lines?: [number, number]; by?: 'synctex' | 'words'; unresolved?: string }
+
+/** What an item says when its file is the PDF of a LaTeX document of its worktree: the document (from the worktree's
+ *  top), the PDF's pages (0 when the hub cannot read them) and when the PDF was written. */
+export interface Paper { document: string; pages: number; modified_at: string }
 
 /** An agent's clean check of exactly the bytes an item holds now. */
 export interface Check { by: string; at: string }
@@ -48,6 +61,8 @@ export interface Item {
   open?: string; at: string; hash?: string; comments: Comment[] | null;
   marked?: boolean; gone?: boolean; last?: string; held?: boolean;
   note?: string; note_done?: boolean; check?: Check | null; unchecked?: boolean; baseline?: boolean;
+  /** The file is the PDF of a LaTeX document of its worktree. */
+  paper?: Paper;
 }
 
 export interface Option { key: string; label: string; detail?: string }
@@ -122,7 +137,7 @@ export interface SendResult { items: Item[]; questions: Question[]; comments: nu
 
 /** `notify`: `ready`, or `not ready` with the name of the setting that is missing. `vault`: the vault's folder. `orca`:
  *  whether the wake has a command (`ready` or `off`). `latexmk`: whether LaTeX documents are built (`ready` or `off`). */
-export interface Health { ok: boolean; version: string; workspace?: string; notify?: string; vault?: string; orca?: string; latexmk?: string }
+export interface Health { ok: boolean; version: string; workspace?: string; notify?: string; vault?: string; orca?: string; latexmk?: string; synctex?: string }
 
 export type ErrorCode = 'invalid' | 'not_found' | 'conflict' | 'changed' | 'replaced' | 'internal';
 export interface ErrorBody { error: { code: ErrorCode; message: string } }

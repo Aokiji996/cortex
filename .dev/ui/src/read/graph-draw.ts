@@ -10,19 +10,31 @@ import { cut, fit, FORCES, lay, tick, type Cut, type Dot, type Forces, type Grap
 export interface GraphLook extends Forces { deep: boolean; names: boolean; fade: number; line: number; colours: Partial<Record<Tone, string>> }
 export const LOOK: GraphLook = { ...FORCES, deep: true, names: true, fade: 0, line: 1, colours: {} };
 
-/** The graph's colours, for a light and a dark page: its ground, its words, its links, what is pointed at, and the tones. */
+/** The graph's colours, for a light and a dark page: its ground, its words, its links, what is pointed at, and the tones.
+ *  The wiki's two stand 3:1 or more from the ground in both, and are told apart by more than their colour: a wiki node is
+ *  a square, and a page that is out of date an empty one. */
 export type Ground = Record<'bg' | 'text' | 'line' | 'accent' | Tone, string>;
 export const GROUNDS: Record<'light' | 'dark', Ground> = {
-  light: { bg: '#fffbef', text: '#7d8788', line: '#e0dcc7', accent: '#3a94c5', hub: '#b4dc8c', none: '#a6b0a0', begun: '#e8c33f', under: '#f57d26', done: '#df69ba', source: '#86bfdb' },
-  dark: { bg: '#2d353b', text: '#afa692', line: '#4f5b58', accent: '#7fbbb3', hub: '#c8e6a8', none: '#7a8478', begun: '#e6cf7d', under: '#f0905a', done: '#cf95d0', source: '#6c9fc0' },
+  light: { bg: '#fffbef', text: '#7d8788', line: '#e0dcc7', accent: '#3a94c5', hub: '#b4dc8c', none: '#a6b0a0', begun: '#e8c33f', under: '#f57d26', done: '#df69ba', wiki: '#6f63c9', stale: '#d0453f' },
+  dark: { bg: '#2d353b', text: '#afa692', line: '#4f5b58', accent: '#7fbbb3', hub: '#c8e6a8', none: '#7a8478', begun: '#e6cf7d', under: '#f0905a', done: '#cf95d0', wiki: '#a59cf0', stale: '#ef7d78' },
 };
+/** A node's outline at its place: a disc, or for a node of the wiki a square of the same area's feel, its corners rounded. */
+function outline(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, square: boolean): void {
+  ctx.beginPath();
+  if (!square) { ctx.arc(x, y, r, 0, 6.2832); return; }
+  const h = r * 0.9, c = Math.min(h * 0.3, 3);
+  ctx.roundRect(x - h, y - h, 2 * h, 2 * h, c);
+}
 
 /** What the drawing shows now. `lit`: the ids a search found, null for no search; `only`: the one tone that is lit. */
 export interface Scene { graph: Graph; root: string; look: GraphLook; ground: Ground; lit: ReadonlySet<string> | null; only: Tone | '' }
-export interface Hands { open(id: string, tab: boolean): void; aside(id: string): void; root(id: string): void }
+/** `pick`: what a tap in a phone's window landed on, null for the ground. */
+export interface Hands { open(id: string, tab: boolean): void; aside(id: string): void; root(id: string): void; pick(id: string | null): void }
 
 const FONT = 'ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif';
 const SMALL = 90, FEW = 12, WAY = 700;
+/** How far beside a node it is still pointed at, in px: with a pointer, with a finger. */
+const BESIDE = 3, FINGER = 22;
 const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v));
 
 /** What of a graph its layout stands on: its nodes, where they lie and its links, not their names or tones. */
@@ -49,13 +61,14 @@ export class GraphDrawing {
   private zoomTo = 1;
   private zoomAt: [number, number] | null = null;
   private hover: Dot | null = null;
-  private drag: { node: Dot | null; x: number; y: number; vx: number; vy: number; moved: boolean } | null = null;
+  private drag: { node: Dot | null; hit: Dot | null; x: number; y: number; vx: number; vy: number; moved: boolean } | null = null;
   private last: { x: number; y: number } | null = null;
   private follow = true;
   private tween: { from: { x: number; y: number; k: number }; to: { x: number; y: number; k: number }; at: number } | null = null;
   private frame = 0;
   private before = 0;
   private step = 1;
+  private taps = false;
 
   constructor(canvas: HTMLCanvasElement, hands: Hands) {
     this.canvas = canvas; this.hands = hands; this.ctx = canvas.getContext('2d')!;
@@ -90,6 +103,26 @@ export class GraphDrawing {
     if (old && old.graph !== scene.graph) for (const n of this.g?.dots ?? []) n.lines = null;
     this.wake();
   }
+
+  /** In a phone's window (`on`) a tap says what it landed on and opens nothing, a finger moves the whole graph and never a
+   *  node, and so does the wheel, which a swipe is in Orca's browser. The canvas shows no hand there: Orca would take it for
+   *  a button and press it without saying where. */
+  phone(on: boolean): void {
+    if (on === this.taps) return;
+    this.taps = on; this.last = null; this.hover = null; this.canvas.style.cursor = '';
+    this.wake();
+  }
+  /** Zooms about the middle of the view. */
+  zoom(by: number): void { this.zoomTo = clamp(this.zoomTo * by, 1 / 128, 8); this.zoomAt = null; this.follow = false; this.wake(); }
+  /** Everything in view again. */
+  fit(): void { if (this.g) { this.follow = true; this.go(fit(this.g.dots, this.size())); } }
+  /** Moves the lit node up when it stands under what covers the lowest `px` of the canvas. */
+  uncover(px: number): void {
+    const n = this.hover, over = n && !this.tween ? n.sy + n.sr + 40 - (this.h - px) : 0;
+    if (over > 0) { this.follow = true; this.go({ ...this.view, y: this.view.y - over }); }
+  }
+  /** Draws it anew at the window's density, which may change while its size does not. */
+  sharpen(): void { if (this.canvas.width !== Math.round(this.canvas.getBoundingClientRect().width * (devicePixelRatio || 1))) this.resize(); }
 
   /** Lights a node from outside the graph (its row in the tree); null lights none. */
   point(id: string | null): void { this.hover = id === null ? null : this.g?.by.get(id) ?? null; this.wake(); }
@@ -187,10 +220,15 @@ export class GraphDrawing {
     }
     for (const n of g.dots) {
       if (n.sx + n.sr < 0 || n.sx - n.sr > this.w || n.sy + n.sr < 0 || n.sy - n.sr > this.h) continue;
+      const node = graph.nodes.get(n.id), square = !!node?.square, tone = node?.tone ?? 'none';
       ctx.globalAlpha = n.fade * (n.parent ? 0.55 : 1);
-      ctx.fillStyle = n === me ? ground.accent : tint(graph.nodes.get(n.id)?.tone ?? 'none');
-      ctx.beginPath(); ctx.arc(n.sx, n.sy, n.sr, 0, 6.2832); ctx.fill();
-      if (n === me) { const w = Math.max(1, shrink); ctx.strokeStyle = ground.accent; ctx.lineWidth = w; ctx.beginPath(); ctx.arc(n.sx, n.sy, n.sr + w / 2, 0, 6.2832); ctx.stroke(); }
+      outline(ctx, n.sx, n.sy, n.sr, square);
+      if (tone === 'stale' && n !== me) {                                               // out of date: an empty square, its edge in its colour
+        const w = Math.max(1.5, n.sr * 0.38);
+        ctx.fillStyle = ground.bg; ctx.fill();
+        outline(ctx, n.sx, n.sy, n.sr - w / 2, square); ctx.strokeStyle = tint(tone); ctx.lineWidth = w; ctx.stroke();
+      } else { ctx.fillStyle = n === me ? ground.accent : tint(tone); ctx.fill(); }
+      if (n === me) { const w = Math.max(1, shrink); ctx.strokeStyle = ground.accent; ctx.lineWidth = w; outline(ctx, n.sx, n.sy, n.sr + w / 2, square); ctx.stroke(); }
     }
     // Names fade in with the zoom. A hub's stays, and every name of a small graph or of a few found, where no larger one stands
     const zoomed = clamp(Math.log2(k) + 1 - look.fade, 0, 1), taken: [number, number, number, number][] = [], small = g.dots.length <= SMALL, few = !!lit && lit.size <= FEW;
@@ -203,12 +241,13 @@ export class GraphDrawing {
       n.down = ease(n.down, mine ? 15 : 0);
       const alpha = mine ? 1 : n.fade * (kept ? 1 : zoomed);
       if (alpha < 0.01 || n.sx < -300 || n.sx > this.w + 300 || n.sy > this.h || n.sy < -200) continue;
-      const own = 14 + n.r / 4, size = mine && k < 1 ? own : kept ? Math.max(11, own * shrink) : own * shrink, up = n.parent ? '↑ ' : '';
+      const own = 14 + n.r / 4, size = mine && k < 1 ? own : kept ? Math.max(this.taps ? 13 : 11, own * shrink) : own * shrink, up = n.parent ? '↑ ' : '';
       let lines = n.lines, wide = n.wide;
       if (mine && node?.full) ({ lines, wide } = this.linesOf(up + node.full, own));
       else if (!lines) { ({ lines, wide } = this.linesOf(up + (node?.name ?? n.id), own)); n.lines = lines; n.wide = wide; }
       const half = (wide * size) / own / 2, tall = lines.length * size * 1.2, below = n.sy + n.sr + 5 * shrink + n.down;
-      let top = below;
+      // a long name pointed at (a wiki page's description) stands above its node where below it would run past the bottom
+      let top = mine && below + tall > this.h - 44 && n.sy - n.sr - tall - 3 * shrink > 0 ? n.sy - n.sr - 3 * shrink - tall : below;
       if (kept || mine) {
         const left = n.sx - half, right = n.sx + half;
         const clear = (y0: number) => !small || !g.dots.some((d) => d !== n && d.sx + d.sr > left && d.sx - d.sr < right && d.sy + d.sr > y0 && d.sy - d.sr < y0 + tall);      // of the nodes
@@ -233,12 +272,13 @@ export class GraphDrawing {
     return { x, y, node: this.under(x, y) };
   }
   private under(x: number, y: number): Dot | null {
-    let best: Dot | null = null, far = 3;
+    let best: Dot | null = null, far = this.taps ? FINGER : BESIDE;
     for (const n of this.g?.dots ?? []) { const d = Math.hypot(n.sx - x, n.sy - y) - n.sr; if (d < far) { far = d; best = n; } }
     return best;
   }
   /** What the resting pointer points at now; true when that changed. */
   private rest(): boolean {
+    if (this.taps) return false;                                                        // what was tapped stays lit
     const node = this.last ? this.under(this.last.x, this.last.y) : null, changed = node !== this.hover;
     this.canvas.style.cursor = node && this.leads(node) ? 'pointer' : 'default';
     this.hover = node;
@@ -249,16 +289,16 @@ export class GraphDrawing {
   private readonly down = (e: PointerEvent): void => {
     if (e.button !== 0) return;
     const { x, y, node } = this.at(e);
-    this.drag = { node, x, y, vx: this.view.x, vy: this.view.y, moved: false };
+    this.drag = { node: this.taps ? null : node, hit: node, x, y, vx: this.view.x, vy: this.view.y, moved: false };
     this.canvas.setPointerCapture(e.pointerId);
   };
   private readonly move = (e: PointerEvent): void => {
     const { x, y } = this.at(e), d = this.drag, g = this.g;
-    this.last = { x, y };
+    if (!this.taps) this.last = { x, y };
     if (!g) return;
     if (!d) { if (this.rest()) this.wake(); return; }
     if (!d.moved && Math.hypot(x - d.x, y - d.y) < 5) return;
-    d.moved = true; this.follow = false; this.canvas.style.cursor = 'grabbing';
+    d.moved = true; this.follow = false; if (!this.taps) this.canvas.style.cursor = 'grabbing';
     if (d.node && !this.tween) {                                                        // the node is held at the pointer, and the forces carry the rest along
       d.node.fx = (x - this.view.x) / this.view.k; d.node.fy = (y - this.view.y) / this.view.k;
       g.target = 0.3; g.alpha = Math.max(g.alpha, 0.3);
@@ -274,21 +314,23 @@ export class GraphDrawing {
   private readonly up = (e: PointerEvent): void => {
     const d = this.drag;
     this.drop();
+    if (this.taps) { if (d && !d.moved) { this.hover = d.hit; this.hands.pick(d.hit?.id ?? null); } return; }
     if (!d || d.moved || !d.node) return;
     const node = this.scene?.graph.nodes.get(d.node.id);
     if (node?.href) this.hands.open(node.id, e.ctrlKey || e.metaKey); else if (node?.hub && d.node !== this.g?.root) this.hands.root(node.id);
   };
-  private readonly leave = (): void => { this.last = null; if (!this.drag) { this.hover = null; this.wake(); } };
+  private readonly leave = (): void => { this.last = null; if (!this.drag && !this.taps) { this.hover = null; this.wake(); } };
   private readonly menu = (e: MouseEvent): void => {
     const { node } = this.at(e);
     if (!node) return;
     e.preventDefault();
     if (this.scene?.graph.nodes.get(node.id)?.aside) this.hands.aside(node.id);
   };
-  private readonly whole = (e: MouseEvent): void => { if (this.g && !this.at(e).node) { this.follow = true; this.go(fit(this.g.dots, this.size())); } };   // the ground pressed twice: everything in view again
+  private readonly whole = (e: MouseEvent): void => { if (!this.taps && !this.at(e).node) this.fit(); };   // the ground pressed twice: everything in view again
   private readonly wheel = (e: WheelEvent): void => {
     e.preventDefault();
-    const { x, y } = this.at(e);
+    const { x, y } = this.at(e), px = e.deltaMode ? 40 : 1;
+    if (this.taps && !e.ctrlKey) { this.view.x -= e.deltaX * px; this.view.y -= e.deltaY * px; this.follow = false; this.wake(); return; }
     this.zoomTo = clamp(this.zoomTo * 1.5 ** (-(e.deltaMode ? e.deltaY * 40 : e.deltaY) / 120), 1 / 128, 8);
     this.zoomAt = [x, y]; this.follow = false; this.wake();
   };

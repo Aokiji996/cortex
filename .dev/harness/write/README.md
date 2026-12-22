@@ -24,6 +24,8 @@ old workspace and are not in use yet.
   Send. The coordinator merges a settled worktree.
 - **The hub builds the PDF.** Whenever a file of the paper changes, the hub builds the paper
   with `latexmk` and puts the PDF beside the main file. No agent runs a build after an edit.
+  In every worktree that PDF stands open for master's comments at any time; the writer works
+  each into its section.
 
 ## What is here
 

@@ -48,6 +48,22 @@ it writes.
   picture that stands alone in its paragraph, a diagram, a chart, an SVG, an HTML file, a
   video, a comparison and a 3D scene. Master comments on a figure by its caption, so a figure
   without one cannot be commented on: the check reports it, and the export stops on it.
+- **A figure is looked at closely by the reader, not by its writer:** a picture and an SVG open
+  enlarged on a click and zoom to single pixels, a chart moves, zooms and shows its values under
+  the pointer. So a picture is given at its full resolution and a chart with all its points;
+  neither is cut down to a detail to make it readable.
+- **A comparison holds as many items as the point needs,** of any kind the page shows:
+  pictures, charts, SVGs, HTML files, videos, splats and point clouds, each labelled in
+  brackets, under one caption for the whole. The reader zooms, moves and turns them together and
+  shows one alone, so the items are given whole, not cut to the part that differs:
+
+  ```
+  :::compare{caption="The loss of three seeds falls alike until step 3k"}
+  ::chart[Seed 1]{src="media/loss-seed1.json"}
+  ::chart[Seed 2]{src="media/loss-seed2.json"}
+  ::chart[Seed 3]{src="media/loss-seed3.json"}
+  :::
+  ```
 - **A merged page is not rewritten.** What proves wrong later is corrected in a later page,
   which names the page it corrects. A slip of the pen is mended like any file: in a worktree,
   through review.

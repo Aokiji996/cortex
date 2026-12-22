@@ -11,7 +11,7 @@ import type { Item } from './types.ts';
 /** One fact of an item: `mark` names it (the tree's mark and the head's pill read it), `words` say it, `long` says it
  *  whole, for a title. */
 export interface Fact { mark: FactMark; words: string; long?: string }
-export type FactMark = 'changed' | 'gone' | 'evidence' | 'checked' | 'nocheck' | 'unchecked';
+export type FactMark = 'changed' | 'gone' | 'evidence' | 'standing' | 'checked' | 'nocheck' | 'unchecked';
 
 /** The words for a version no check stands on. */
 export const NO_CHECK_LONG = 'No check stands on this version: no agent checked the file as it is now, and you have not approved it as it is.';
@@ -39,11 +39,18 @@ export const gated = (it: Pick<Item, 'item' | 'kind'>): boolean => it.kind === '
 export const noCheckStands = (it: Item): boolean =>
   gated(it) && it.state === 'needs_review' && !it.check && !it.gone && it.kind !== 'outer' && it.kind !== 'code';
 
+/** What a paper's PDF open for comments is, in a sentence. */
+export const STANDING_LONG = 'The paper\'s PDF is open for your comments at any time, and waits for no approval: the writer works each comment into its section, and puts the PDF in review when the paper is done.';
+
 /** The facts of an item, in the order the head shows them. `now`: the clock, for a test. */
 export function factsOf(it: Item, now: number = Date.now()): Fact[] {
   const out: Fact[] = [];
   if (it.state === 'evidence') {
     out.push({ mark: 'evidence', words: 'Read, not decided on', long: 'Evidence: a record of an experiment or a finding. You read it and comment on it; you decide nothing on it.' });
+    return out;
+  }
+  if (it.state === 'standing') {
+    out.push({ mark: 'standing', words: 'Waits for no approval', long: STANDING_LONG });
     return out;
   }
   if (it.gone && it.state === 'needs_review') out.push({ mark: 'gone', words: 'Deleted · waits for you', long: 'The file was deleted: approve the deletion, or comment on what it held.' });

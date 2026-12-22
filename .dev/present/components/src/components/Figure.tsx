@@ -62,6 +62,13 @@ const ICONS = {
   reset: 'M3.2 9.2a5 5 0 1 0 1.1-4.6L2.5 6.4M2.5 2.9v3.5H6',
   save: 'M3 2.5h7.5L13 5v8.5H3zM5.5 2.5V6h4.5V2.5M5.5 13.5V9.5h5v4',
   off: 'M8 2v5.5M4.7 4.4a5 5 0 1 0 6.6 0',
+  zoomIn: 'M7 2.5a4.5 4.5 0 1 1 0 9a4.5 4.5 0 1 1 0-9M10.3 10.3l3.2 3.2M5 7h4M7 5v4',
+  zoomOut: 'M7 2.5a4.5 4.5 0 1 1 0 9a4.5 4.5 0 1 1 0-9M10.3 10.3l3.2 3.2M5 7h4',
+  region: 'M2.5 5V2.5H5M7 2.5h2M11 2.5h2.5V5M13.5 7v2M13.5 11v2.5H11M9 13.5H7M5 13.5H2.5V11M2.5 9V7',
+  enlarge: 'M9.5 2.5h4v4M13.5 2.5 9 7M6.5 13.5h-4v-4M2.5 13.5 7 9',
+  close: 'M4 4l8 8M12 4l-8 8',
+  prev: 'M10 3.5 5.5 8l4.5 4.5',
+  next: 'M6 3.5 10.5 8 6 12.5',
 } as const;
 
 /** Props of ToolButton. */
@@ -70,13 +77,24 @@ export interface ToolButtonProps {
   label: string;
   icon: keyof typeof ICONS;
   disabled?: boolean;
+  /** For a switch (a chart's "Select a region to zoom"): whether it is on, as `aria-pressed`. */
+  pressed?: boolean;
   onClick(): void;
 }
 
 /** One of a figure's tools: a small button showing a picture alone, named by `label`. */
-export function ToolButton({ label, icon, disabled, onClick }: ToolButtonProps) {
+export function ToolButton({ label, icon, disabled, pressed, onClick }: ToolButtonProps) {
   return (
-    <button type="button" className={styles.tool} aria-label={label} title={label} disabled={disabled} onClick={onClick}>
+    <button
+      type="button"
+      className={styles.tool}
+      data-pp-tool={icon}
+      aria-label={label}
+      title={label}
+      disabled={disabled}
+      aria-pressed={pressed}
+      onClick={onClick}
+    >
       <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d={ICONS[icon]} />
       </svg>
@@ -88,7 +106,9 @@ export function ToolButton({ label, icon, disabled, onClick }: ToolButtonProps) 
  * Renders `<figure data-component data-theme data-line>` (or the inline form) holding the drawing area
  * (`data-pp-content`), `below`, the caption, and the tools: a small bar in the figure's top right
  * corner (`data-pp-tools`) that shows while the pointer is over the figure or the keyboard is on
- * one of its buttons, and always, dimmed, where nothing hovers (a touch screen). It holds
+ * one of its buttons, and always, dimmed, where nothing hovers (a touch screen); in a phone's window
+ * the tools stand in a row under the drawing, 44 pixels each, without Fullscreen where the figure can
+ * be enlarged. It holds
  * `actions`, the host's own tools (FigureTools) and a button named "Fullscreen" that makes the
  * whole figure the fullscreen element; in fullscreen the drawing area is fitted to the screen
  * without cropping or stretching (object-fit: contain for pictures and video, a resize for

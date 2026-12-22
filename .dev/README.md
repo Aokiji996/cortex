@@ -14,6 +14,7 @@ What Cortex itself is made of. Research projects live in `01-projects/`, papers 
 | `library/`, `menu/` | The shared skills and rules, and the menus that name what each kind of work needs; the skill `cortex` is the way in |
 | `vendor/` | OpenSpec, pstack and pele as git submodules. `sync.sh` builds and regenerates what comes from them; `pele.sh` builds pele, the page's mermaid renderer, which the page takes from here and not from npm |
 | `present/` | What a progress page is drawn and exported with, copied from the framework 01-Present: `components/` (the chart, comparison, video, 3D and other components, and the rules a page is read by), `part/` and `part.sh` (the components built as a part of the hub's page), `site/` (a folder of pages as a static site), `scripts/` (`export`, `check`), `install.sh` (the export's packages, about 1.1 GB, out of git, installed on first use) |
+| `servers/` | The MCP servers Cortex can run itself: their exact versions, the guard that keeps them on this machine, and how paper-search is started |
 | `service/` | `build.sh`: builds the hub, the papers service, the command `cortex`, the page and the extension from the source |
 | `release/` | What makes the public Cortex: `publish.sh` (the public tree, and the check that nothing private is in it), `bundle.sh` (what a release adds for one system), `smoke.mjs` (one review round on an installed Cortex), and OpenSpec as a release brings it |
 | `harness/write/` | The write space: the rule every paper follows, what the coordinator hands a paper's writer and checker, and the skill `paper-build`; the rule every progress page follows, what the coordinator hands a page's writer and checker, and the skill `progress` |
@@ -29,6 +30,7 @@ What Cortex itself is made of. Research projects live in `01-projects/`, papers 
 | The papers service | `http://127.0.0.1:46601`; the hub passes `/v1/papers` on to it (`--papers`) | `.dev/bin/cortex-papers serve`, the service `cortex-hub-papers`. Its store is `.dev/var/papers` |
 | The hub's tools for agents | Each CLI starts `.dev/bin/hub mcp --client cc\|cx\|ag` from its own config: `.mcp.json`, `.codex/config.toml`, `.agents/mcp_config.json`, which `cortex setup` writes and git does not keep | The same binary |
 | MCP servers of your own | Where `mcp.local.json` says | `cortex setup` puts them into the three configs |
+| Zotero, paper search, a browser and library docs, once for every session | `http://127.0.0.1:8941` to `8944`, the services `cortex-mcp-<name>` | `cortex servers install <name>` (`servers/README.md`) |
 | The whole workspace on another device | One file: `cortex pack` | `cortex setup` there puts right the links, git's worktrees and the paths that named the old place |
 
 ## How work flows

@@ -104,7 +104,8 @@ body{--df-add:color-mix(in srgb,var(--ok) 30%,transparent);--df-del:color-mix(in
 .md pre code{background:none;padding:0;font-size:inherit;overflow-wrap:normal;white-space:pre}
 .md pre[data-lang]{padding-top:30px}
 .md pre[data-lang]::before{content:attr(data-lang);position:absolute;left:16px;top:8px;font-family:var(--font-ui);font-size:11px;letter-spacing:.5px;text-transform:uppercase;color:var(--ink-3)}
-.md .doc-body img{max-width:100%;height:auto;border-radius:var(--r-xs)}
+/* a picture inside a drawn component is that component's own: it is placed and zoomed there by its size in pixels */
+.md .doc-body img:not(.doc-call-view *){max-width:100%;height:auto;border-radius:var(--r-xs)}
 .md .doc-body p:empty{display:none}
 .img-off{font-size:13px;color:var(--ink-3);border:1px dashed var(--line-strong);border-radius:var(--r-xs);padding:1px 6px}
 .too-deep{min-width:0}
@@ -280,6 +281,12 @@ del.df-x{background:var(--df-del);color:var(--ink-3);text-decoration:line-throug
 .src-nums span.df-cur{outline:2px solid var(--focus);outline-offset:-2px;border-radius:0}
 .plain{margin:0;padding:14px 16px;color:var(--ink);overflow:auto;white-space:pre;tab-size:4;font-family:var(--font-mono);font-size:13px;line-height:1.55}
 .src .plain{border:0;border-radius:0;background:none}
+/* the lines a source was opened at (a comment on the paper's PDF was found there), banded for a moment */
+.src{position:relative}
+.src-goto{position:absolute;left:0;right:0;z-index:0;pointer-events:none;border-radius:2px;
+  background:color-mix(in srgb,var(--focus) 14%,transparent);box-shadow:inset 3px 0 0 var(--focus);animation:src-goto 2.4s ease-out forwards}
+@keyframes src-goto{0%,70%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.src-goto{animation:none}}
 
 /* ---------- an outer thing ---------- */
 .outer{display:grid;gap:var(--s-3);align-content:start}
@@ -297,23 +304,42 @@ del.df-x{background:var(--df-del);color:var(--ink-3);text-decoration:line-throug
 /* A component call drawn in place: the drawing is the component library's (.dev/present), in the page's own stage,
    and its caption is the caption's words of the call's source, in their place in it: one element, drawn as a caption
    while the source around it is hidden, and as a part of the source when that is shown. The source is hidden until
-   there is a reason to show it: master's switch (present.ts), a call changed in something other than its
-   caption, a component that could not be drawn, a comment that stands on the source, a call that was removed. */
+   there is a reason to show it: master's switch (present.ts), a component that could not be drawn, a comment that
+   stands on the source. A call that is new, changed or removed since master was shown it is no such reason: it is
+   drawn, and a word above it says which (below). */
 .doc-call{position:relative;margin-block:var(--s-4)}
 .doc-call-view{inline-size:100%;min-inline-size:0}
 .doc-call-view figure{margin:0}
 .md .doc-call>pre{display:block;margin:0;padding:0;border:0;border-radius:0;background:none;overflow:visible;font:inherit;white-space:normal}
 .md .doc-call>pre::before,.md .doc-call>pre>code{display:none}
 /* shown: the source as it is written, in one box, the caption in its place in it */
-.md .doc-call:is([data-source],[data-failed],.df-x,[data-df]:not(.review[data-diff="off"] *),:has(>pre>code mark.hl),:has(>pre.hl-lines),:has([data-pp-failure]:not([data-pp-failure="no-still"])))>pre{margin-block-start:var(--s-2);padding:6px 10px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface-2);
+.md .doc-call:is([data-source],[data-failed],:has(>pre>code mark.hl),:has(>pre.hl-lines),:has([data-pp-failure]:not([data-pp-failure="no-still"])))>pre{margin-block-start:var(--s-2);padding:6px 10px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface-2);
   font-family:var(--font-mono);font-size:12px;line-height:1.55;color:var(--ink-3);white-space:pre-wrap;overflow-wrap:anywhere}
-.md .doc-call:is([data-source],[data-failed],.df-x,[data-df]:not(.review[data-diff="off"] *),:has(>pre>code mark.hl),:has(>pre.hl-lines),:has([data-pp-failure]:not([data-pp-failure="no-still"])))>pre>code{display:inline;white-space:pre-wrap;overflow-wrap:anywhere}
-.md .doc-call:is([data-source],[data-failed],.df-x,[data-df]:not(.review[data-diff="off"] *),:has(>pre>code mark.hl),:has(>pre.hl-lines),:has([data-pp-failure]:not([data-pp-failure="no-still"])))>pre>figcaption{display:inline;margin:0;font-size:inherit;line-height:inherit;white-space:pre-wrap;color:var(--ink)}
-.doc-call[data-df="added"] figcaption{background:none}
+.md .doc-call:is([data-source],[data-failed],:has(>pre>code mark.hl),:has(>pre.hl-lines),:has([data-pp-failure]:not([data-pp-failure="no-still"])))>pre>code{display:inline;white-space:pre-wrap;overflow-wrap:anywhere}
+.md .doc-call:is([data-source],[data-failed],:has(>pre>code mark.hl),:has(>pre.hl-lines),:has([data-pp-failure]:not([data-pp-failure="no-still"])))>pre>figcaption{display:inline;margin:0;font-size:inherit;line-height:inherit;white-space:pre-wrap;color:var(--ink)}
+.doc-body .doc-call[data-df="added"],.doc-call[data-df="added"] figcaption{background:none}      /* a new call: its frame and its word say it */
 .doc-call code.df-form{outline:0}
 .doc-call[data-df="added"]>.doc-call-view{outline:2px solid var(--ok)}
 .doc-call[data-df="changed"]>.doc-call-view{outline:2px solid var(--warn)}
 .review[data-diff="off"] .doc-call[data-df]>.doc-call-view{outline:0}
+/* what changed in a call since master was shown it: one word above its frame's top left corner, in the colours of the
+   diff, clear of the figure's tools (top right) and of a compared item's label (top left of a cell, inside the frame).
+   It is the page's own text, not the doc's (a generated one): nothing selects, compares or comments on it. The source
+   stays hidden: the source switch shows it, with what changed marked in it. Nothing with the changes hidden.
+   (Its ::before is the bar in the left gutter, .df-bar: the word is its ::after, set in the room it makes above.) */
+.doc-call:is([data-df],.df-x):not(.review[data-diff="off"] *){padding-block-start:26px}
+.doc-call:is([data-df],.df-x)::after{position:absolute;inset-block-start:0;inset-inline-start:0;padding:0 7px;border-radius:var(--r-pill);
+  font-family:var(--font-ui);font-size:12px;font-weight:600;line-height:20px;letter-spacing:.01em;white-space:nowrap;pointer-events:none}
+.doc-call[data-df="added"]::after{content:"New";color:var(--ok);background:color-mix(in srgb,var(--ok) 13%,transparent)}
+.doc-call[data-df="changed"]::after{content:"Changed";color:var(--warn);background:color-mix(in srgb,var(--warn) 13%,transparent)}
+.review[data-diff="off"] .doc-call[data-df]::after{content:none}
+/* a call removed since then: drawn as it was, faded in a dashed red frame, its caption struck (and its source, when the
+   switch shows it); it goes with the changes hidden, as every removed thing does */
+.doc-call.df-x{background:none;color:inherit;text-decoration:none}
+.doc-call.df-x::after{content:"Removed";color:var(--err);background:var(--df-del)}
+.doc-call.df-x>.doc-call-view{outline:2px dashed var(--err)}
+.doc-call.df-x>.doc-call-view>*{opacity:.55}
+.doc-call.df-x>pre{color:var(--ink-3);text-decoration:line-through}
 /* the page's switch among a figure's tools, drawn as the library draws its own */
 .doc-call-tools{display:contents}
 .doc-call-tool{display:grid;place-items:center;inline-size:26px;block-size:26px;padding:0;border:0;border-radius:4px;background:none;color:var(--pp-muted);cursor:pointer}
@@ -321,6 +347,6 @@ del.df-x{background:var(--df-del);color:var(--ink-3);text-decoration:line-throug
 .doc-call-tool:focus-visible{outline:2px solid var(--pp-accent);outline-offset:-2px}
 /* a source that is shown for a reason is not switched off; read only (what is merged, the Progress view): no switch,
    and no line about a caption that is not there */
-.doc-call:is([data-failed],[data-df]:not(.review[data-diff="off"] *),:has(>pre>code mark.hl),:has(>pre.hl-lines),:has([data-pp-failure]:not([data-pp-failure="no-still"]))) .doc-call-tool,[data-ro] .doc-call-tool,[data-ro] .doc-nocaption{display:none}
+.doc-call:is([data-failed],:has(>pre>code mark.hl),:has(>pre.hl-lines),:has([data-pp-failure]:not([data-pp-failure="no-still"]))) .doc-call-tool,[data-ro] .doc-call-tool,[data-ro] .doc-nocaption{display:none}
 /* while a 3D viewer is enabled: a line that stays in sight over the doc, with "Disable all" */
 .doc-live{position:sticky;inset-block-start:0;z-index:3;display:flex;align-items:center;justify-content:flex-end;gap:var(--s-2);padding-block:var(--s-1);background:var(--bg)}

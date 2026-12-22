@@ -84,7 +84,7 @@ func (e *Engine) docsRoot(project, worktree string) (*Project, *docsRoot, error)
 // Tree lists every plain file of an openspec folder, by path, each with its type and whether it is
 // evidence: the main checkout's folder, what is merged, or with worktree that worktree's as it is
 // now. A file that says nothing of the content (a LaTeX build file, a paper.yaml, OpenSpec's
-// config.yaml, a file git ignores) is not listed. Nothing whose name starts with a dot is listed
+// config.yaml, a file under openspec/schemas/, a file git ignores) is not listed. Nothing whose name starts with a dot is listed
 // or entered, no link (symbolic, or a file with other names) is listed or followed, and the walk
 // stops at its bounds, saying so. It reads names and sizes only: no file is opened, and nothing is kept.
 func (e *Engine) Tree(project, worktree string) (*Tree, error) {

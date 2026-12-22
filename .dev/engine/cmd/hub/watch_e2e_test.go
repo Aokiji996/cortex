@@ -219,7 +219,8 @@ func TestWorktreesRoute(t *testing.T) {
 	}
 	// The tool items answers the worktrees as the request does, to any agent, and marks nothing read.
 	other := startMCPAs(t, e.url, "cx")
-	other.ok(t, "items", map[string]any{"project": "wat"}).decode(t, &st)
+	// (The paper's PDF stands open for comments beside it: state standing, asked for by none here.)
+	other.ok(t, "items", map[string]any{"project": "wat", "state": "approved"}).decode(t, &st)
 	if len(st.Worktrees) != 1 || st.Worktrees[0].Name != "calib" || !st.Worktrees[0].Settled || st.Worktrees[0].Unread != 1 ||
 		len(st.Items) != 1 || st.Items[0].Item != "calib:src/loss.py" || st.Items[0].State != "approved" {
 		t.Errorf("the tool items answers %+v", st)

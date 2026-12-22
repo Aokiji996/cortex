@@ -72,13 +72,17 @@ export interface ComponentSpec {
  *   video       leaf       src path!, start number (0), autoplay boolean (false),
  *                          loop boolean (false)                                    still
  *   compare     container  mode oneOf slider|wipe|side|grid, position number (50),
- *                          start number (0), sync boolean (true), caption string   still
+ *                          start number (0), sync boolean (true), link boolean (true),
+ *                          columns number, height number, caption string             still
  *
  * Components: Chart, Svg, Html, Splat, PointCloud, Video, Compare. `webgl` is true for splat and
- * pointcloud only. `compare`'s mode has no default text: the divider (slider) for two items, grid
- * for three or four videos (decided by the component). `slider` and `wipe` name the one divider
- * layout; `side` and `grid` compare videos only. `sync` false plays each video on its own, in
- * `side` and `grid` only (compareSyncProblem).
+ * pointcloud only. `compare` holds two or more items, each an image line (a picture, or a video
+ * by its file's ending) or a call of chart, svg, html, splat, pointcloud or video, its label in
+ * brackets (`::chart[Ours]{src=…}`). Its mode has no default text: the divider (slider) for two
+ * pictures or two videos, the grid for anything else (decided by the component, compareLayout).
+ * `slider` and `wipe` name the one divider layout, for two pictures or two videos; `side` is one
+ * row, `grid` rows of `columns`. `sync` false plays each video on its own, outside the divider
+ * (compareSyncProblem). `link` false frees the items' views from one another.
  */
 export const REGISTRY: readonly ComponentSpec[] = [
   {
@@ -166,12 +170,12 @@ export const REGISTRY: readonly ComponentSpec[] = [
     form: 'container',
     component: 'Compare',
     still: true,
-    description: 'A block comparing two images, or two to four videos.',
+    description: 'A block comparing two or more pictures, videos, charts, SVGs, HTML files or 3D scenes.',
     attributes: [
       {
         name: 'mode',
         type: { oneOf: ['slider', 'wipe', 'side', 'grid'] },
-        description: 'The layout: slider or wipe (a divider), side or grid (videos only).',
+        description: 'The layout: slider or wipe (a divider, two pictures or two videos), side (one row) or grid.',
       },
       { name: 'position', type: 'number', default: '50', description: 'Where the divider starts, in percent.' },
       { name: 'start', type: 'number', default: '0', description: "The videos' start, in seconds." },
@@ -179,7 +183,19 @@ export const REGISTRY: readonly ComponentSpec[] = [
         name: 'sync',
         type: 'boolean',
         default: 'true',
-        description: 'Keeps the videos on one time under one control bar; false plays each on its own (side and grid only).',
+        description: 'Keeps the videos on one time under one control bar; false plays each on its own (not under the divider).',
+      },
+      {
+        name: 'link',
+        type: 'boolean',
+        default: 'true',
+        description: "Links the items' views: one zoom and place for the pictures, one range and hover for the charts, one camera for the scenes; false frees them.",
+      },
+      { name: 'columns', type: 'number', description: 'The number of columns of the grid; by the number of items and the width when absent.' },
+      {
+        name: 'height',
+        type: 'number',
+        description: "The height of a cell in pixels, for items without a size of their own (a chart, an HTML file, a scene; 360 when absent); pictures and videos take their own proportions.",
       },
       caption(),
     ],
@@ -193,28 +209,64 @@ function caption(): AttributeSpec {
 /** The video file extensions; any other file inside a comparison is an image. */
 export const VIDEO_EXTENSIONS: readonly string[] = ['.mp4', '.m4v', '.mov', '.webm', '.mkv'];
 
+/** What one item of a comparison is: a picture or a video by its image line, or the call it is written as. */
+export type CompareKind = 'image' | 'video' | 'chart' | 'svg' | 'html' | 'splat' | 'pointcloud';
+
+/** The calls a comparison takes as items, written inside it as `::name[label]{…}`. */
+export const COMPARE_CALLS: readonly CompareKind[] = ['chart', 'svg', 'html', 'splat', 'pointcloud', 'video'];
+
+/** The 3D kinds: drawn together in one canvas, behind one Enable. */
+export const SCENE_KINDS: readonly CompareKind[] = ['splat', 'pointcloud'];
+
+/**
+ * The layout a comparison takes.
+ *
+ * @param kinds - Its items' kinds, in order.
+ * @param mode - The written `mode`, if any.
+ * @returns `divider` for `slider` and `wipe`, and when no mode is written for two pictures or two
+ *   videos (two pictures whose proportions differ are put in a grid by the component once it
+ *   knows them); `side` for `side`; `grid` otherwise.
+ */
+export function compareLayout(kinds: readonly CompareKind[], mode?: string): 'divider' | 'side' | 'grid' {
+  if (mode === 'slider' || mode === 'wipe') return 'divider';
+  if (mode === 'side') return 'side';
+  if (mode === 'grid') return 'grid';
+  const two = kinds.length === 2 && kinds[0] === kinds[1] && (kinds[0] === 'image' || kinds[0] === 'video');
+  return two ? 'divider' : 'grid';
+}
+
+/**
+ * The columns of a comparison's grid when `columns` is not written: two for two to four items
+ * (as a grid of videos always had), three for five to nine, four beyond; never more than the
+ * width holds at `minCell` pixels a cell, and at least one.
+ *
+ * @param n - The number of items.
+ * @param width - The comparison's width in pixels; no bound when absent.
+ * @param minCell - The narrowest cell, in pixels.
+ */
+export function autoColumns(n: number, width?: number, minCell = 220): number {
+  const wanted = n <= 4 ? Math.min(Math.max(n, 1), 2) : n <= 9 ? 3 : 4;
+  if (width === undefined || width <= 0) return wanted;
+  return Math.max(1, Math.min(wanted, Math.floor(width / minCell)));
+}
+
 /**
  * Returns why a comparison's `sync=false` cannot hold, or undefined when it can (or sync is on).
  *
- * `sync` applies to videos only: on a comparison whose item files are not all videos,
- * `sync=false` changes nothing and is reported so; with no item file known, the layout alone
- * decides. Videos on separate times are compared side by side or in a grid
- * only: under the divider two moments would share one picture, so there the comparison stays
- * synced. The layout is the written `mode`, else the one the comparison takes: the divider for
- * two videos, the grid for three or four.
+ * `sync` applies to videos only: on a comparison without a video, `sync=false` changes nothing
+ * and is reported so. Videos on separate times are not compared under the divider, where two
+ * moments would share one picture: there the comparison stays synced.
  *
  * @param sync - The `sync` value read (true when not written).
  * @param mode - The written `mode`, if any.
- * @param files - The paths of the comparison's items, in order.
+ * @param kinds - The kinds of the comparison's items, in order; with none known, the layout alone judges.
  */
-export function compareSyncProblem(sync: boolean, mode: string | undefined, files: readonly string[]): string | undefined {
+export function compareSyncProblem(sync: boolean, mode: string | undefined, kinds: readonly CompareKind[]): string | undefined {
   if (sync) return undefined;
-  const videos = files.length > 0 && files.every(isVideoPath);
-  // With no item file known, the mode alone judges.
-  if (files.length > 0 && !videos) return 'sync applies to videos only: these items are not all videos, so sync=false changes nothing';
-  const layout = mode ?? (videos && files.length >= 3 ? 'grid' : 'slider');
-  if (layout === 'side' || layout === 'grid') return undefined;
-  return 'sync=false needs the side or grid layout (mode=side, or mode=grid with three or four videos); under the divider the videos stay synced';
+  if (kinds.length > 0 && !kinds.includes('video')) return 'sync applies to videos only: this comparison holds none, so sync=false changes nothing';
+  const layout = kinds.length > 0 ? compareLayout(kinds, mode) : mode === 'slider' || mode === 'wipe' || mode === undefined ? 'divider' : 'grid';
+  if (layout !== 'divider') return undefined;
+  return 'sync=false needs the videos side by side or in a grid (mode=side or mode=grid); under the divider the videos stay synced';
 }
 
 const NUMBERS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
@@ -228,42 +280,54 @@ function inWords(n: number): string {
  * Checks a comparison's items against its mode. The comparison shows this as its `items` card,
  * and the reading rules report it on the block's line, so check says what the card would.
  *
- * @param items - The items, each an image or a video (by VIDEO_EXTENSIONS on its path).
+ * @param items - The items, each with its kind.
  * @param mode - The written `mode`, if any.
+ * @param columns - The written `columns`, if any.
  * @returns undefined when they fit, else the `items` card's text, the first that applies:
- *   "A comparison holds images or videos, not both." / "Side by side and grid compare videos;
- *   images compare with the slider." (images with `side` or `grid`) / "A slider compares exactly
- *   two items; this one has three." (also for `wipe`) / "Side by side compares exactly two
- *   items; …" / "A grid compares three or four items; …" / "A comparison needs two to four
- *   items; this one has <n>." (numbers in words up to ten).
+ *   "A comparison needs two items or more; this one has one." / "A divider compares two pictures
+ *   or two videos; …" (`slider` or `wipe` on anything else) / "\"columns\" is a whole number from
+ *   1 up; …". No number of items is too many, and items of different kinds share a grid.
  */
 export function checkItems(
-  items: readonly { kind: 'image' | 'video' }[],
+  items: readonly { kind: CompareKind }[],
   mode?: 'slider' | 'wipe' | 'side' | 'grid',
+  columns?: number,
 ): string | undefined {
   const n = items.length;
-  const has = `this one has ${inWords(n)}.`;
-  const images = items.some((i) => i.kind === 'image');
-  if (images && items.some((i) => i.kind === 'video')) return 'A comparison holds images or videos, not both.';
-  if (images && (mode === 'side' || mode === 'grid')) {
-    return 'Side by side and grid compare videos; images compare with the slider.';
+  if (n < 2) return `A comparison needs two items or more; this one has ${inWords(n)}.`;
+  if (mode === 'slider' || mode === 'wipe') {
+    const kinds = new Set(items.map((i) => i.kind));
+    const fits = n === 2 && kinds.size === 1 && (kinds.has('image') || kinds.has('video'));
+    if (!fits) return `A divider compares two pictures or two videos; this one has ${describe(items)}. Write mode=grid, or leave the mode out.`;
   }
-  // Images take the slider whatever the count, so without a mode they are held to its two.
-  const layout = mode ?? (images ? 'slider' : undefined);
-  if ((layout === 'slider' || layout === 'wipe') && n !== 2) return `A slider compares exactly two items; ${has}`;
-  if (layout === 'side' && n !== 2) return `Side by side compares exactly two items; ${has}`;
-  if (layout === 'grid' && (n < 3 || n > 4)) return `A grid compares three or four items; ${has}`;
-  if (n < 2 || n > 4) return `A comparison needs two to four items; ${has}`;
+  if (columns !== undefined && !(Number.isInteger(columns) && columns >= 1)) return `"columns" is a whole number from 1 up; this one is ${columns}.`;
   return undefined;
 }
 
+/** A comparison's items in words: "three pictures", "a picture and a chart", "two charts and a splat". */
+function describe(items: readonly { kind: CompareKind }[]): string {
+  const names: Record<CompareKind, [string, string]> = {
+    image: ['picture', 'pictures'],
+    video: ['video', 'videos'],
+    chart: ['chart', 'charts'],
+    svg: ['SVG', 'SVGs'],
+    html: ['HTML file', 'HTML files'],
+    splat: ['splat', 'splats'],
+    pointcloud: ['point cloud', 'point clouds'],
+  };
+  const counts = new Map<CompareKind, number>();
+  for (const i of items) counts.set(i.kind, (counts.get(i.kind) ?? 0) + 1);
+  const parts = [...counts].map(([k, c]) => (c === 1 ? `${/^[AEIOUH]|^SVG/.test(names[k][0]) ? 'an' : 'a'} ${names[k][0]}` : `${inWords(c)} ${names[k][1]}`));
+  return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0]!;
+}
+
 /**
- * The card's words for a comparison holding an item that is not an image line naming a file
- * under `talks/` — an image line naming a web address or a file outside `talks/`, a component
- * call, pasted HTML — which it never draws.
+ * The card's words for a comparison holding an item it does not draw: an image line naming a web
+ * address or a file outside `talks/`, a call of a component a comparison does not take (a
+ * comparison, a diagram), pasted HTML.
  */
 export const PASTED_ITEMS =
-  "A comparison draws image lines naming the talk's own files only: write each item as an image line, ![label](file), its file under talks/, not as a web address, a component or pasted HTML.";
+  "A comparison draws pictures, videos, charts, SVGs, HTML files, splats and point clouds of the talk's own files: write each item as an image line, ![label](file), or as a call, ::chart[label]{src=…}, its file under talks/, not as a web address, another component or pasted HTML.";
 
 /** Whether a path names a video, by VIDEO_EXTENSIONS, its query or fragment set aside. */
 export function isVideoPath(path: string): boolean {

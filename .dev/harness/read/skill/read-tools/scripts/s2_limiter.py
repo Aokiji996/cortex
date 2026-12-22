@@ -8,9 +8,11 @@ else:
     import locks
     import paths
 
+import math
 import os
 import threading
 import time
+from email.utils import parsedate_to_datetime
 from pathlib import Path
 
 STATE_ENV = "SEMANTIC_SCHOLAR_RATE_LIMIT_STATE_PATH"
@@ -63,15 +65,32 @@ def wait_for_slot(min_interval_s: float = MIN_INTERVAL_S) -> float:
     return waited
 
 
+def put_off(delay: float) -> None:
+    # After a 429: no process takes a slot before `delay` seconds from now. A later time that is
+    # booked already stays.
+    path = state_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with _thread_lock:
+        with path.open("a+", encoding="utf-8") as handle:
+            locks.take(handle)
+            try:
+                write_next_at(handle, max(read_next_at(handle), time.time() + delay))
+            finally:
+                locks.give(handle)
+
+
 def retry_delay(response) -> float:
-    # Read Retry-After on a 429, using at least one second and falling back for invalid values.
+    # Read Retry-After on a 429, seconds or a date, using at least one second and falling back for
+    # invalid values.
     retry_after = (response.headers.get("Retry-After") or "").strip()
-    if not retry_after:
-        return RETRY_FALLBACK_S
     try:
-        return max(float(retry_after), RETRY_FALLBACK_S)
+        delay = float(retry_after)
     except ValueError:
-        return RETRY_FALLBACK_S
+        try:
+            delay = parsedate_to_datetime(retry_after).timestamp() - time.time()
+        except (TypeError, ValueError, OverflowError, OSError):
+            return RETRY_FALLBACK_S
+    return max(delay, RETRY_FALLBACK_S) if math.isfinite(delay) else RETRY_FALLBACK_S
 
 
 def limit_searcher(searcher, attribute: str = 'search') -> bool:

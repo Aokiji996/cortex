@@ -7,7 +7,9 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { actual, boxHeight, FIT, fitScale, pannable, panBy, percent, placement, STEP, toPicture, wheelFactor, zoomAt, type Box, type View } from '../zoom.ts';
+import { holds } from '../layout.ts';
 import { Icon } from './icons.tsx';
+import { usePhone } from './phone.tsx';
 import { pageKey } from '../keys.ts';
 
 export type Bg = 'light' | 'dark' | 'checker';
@@ -50,7 +52,8 @@ interface Props {
   onFailed?(key: string): void;
   /** The browser loaded this layer's picture: the img it is drawn by, to look at what was drawn. */
   onDrawn?(key: string, img: HTMLImageElement): void;
-  /** While given, a drag draws from one point of the picture to another instead of panning. */
+  /** While given, a drag draws from one point of the picture to another instead of panning; in a phone's window two taps
+   *  do, one on each corner (a drag still does). */
   marking?: (from: At, to: At, done: boolean, stage: HTMLElement) => void;
   /** A click on the stage outside the picture. */
   onOutside?(): void;
@@ -67,6 +70,8 @@ export function Stage(p: Props) {
   // the newest of everything, for the handlers of a drag and of the wheel, which run between two drawings
   const live = useRef({ view: p.view, pic, size, p });
   live.current = { view: p.view, pic, size, p };
+  const phone = usePhone(), corner = useRef<At | null>(null);      // the first corner tapped
+  useEffect(() => { if (!p.marking) corner.current = null; }, [!p.marking]);
   const drag = useRef<{ from: { x: number; y: number }; last: { x: number; y: number }; moved: boolean; mark: At | null } | null>(null);
 
   useLayoutEffect(() => {
@@ -83,9 +88,18 @@ export function Stage(p: Props) {
     const el = port.current;
     if (!el) return;
     const wheel = (e: WheelEvent) => {
-      if (!e.ctrlKey && !e.metaKey) return;
+      const l = live.current;
+      if (!e.ctrlKey && !e.metaKey) {
+        // in a phone's window the finger that scrolls moves the picture while it is larger than its box, to its edge
+        if (!holds('phone') || !pannable(l.view, l.pic, l.size)) return;
+        const to = panBy(l.view, -e.deltaX, -e.deltaY, l.pic, l.size);
+        if (Math.abs(to.cx - l.view.cx) + Math.abs(to.cy - l.view.cy) < 1e-4) return;
+        e.preventDefault();
+        set(to);
+        return;
+      }
       e.preventDefault();
-      const l = live.current, r = el.getBoundingClientRect();
+      const r = el.getBoundingClientRect();
       set(zoomAt(l.view, wheelFactor(e.deltaY, e.deltaMode), l.pic, l.size, { x: e.clientX - r.left, y: e.clientY - r.top }));
     };
     el.addEventListener('wheel', wheel, { passive: false });
@@ -99,7 +113,7 @@ export function Stage(p: Props) {
   const down = (e: PointerEvent) => {
     if (e.button !== 0 || (e.target as Element).closest('button, a, input, [role="slider"]')) return;
     const at = local(e);
-    drag.current = { from: at, last: at, moved: false, mark: p.marking ? toPicture(at, p.view, pic, size) : null };
+    drag.current = { from: at, last: at, moved: false, mark: p.marking ? corner.current ?? toPicture(at, p.view, pic, size) : null };
     port.current!.setPointerCapture(e.pointerId);
     port.current!.focus({ preventScroll: true });
     e.preventDefault();                                 // no text selected, no picture dragged out of the page
@@ -118,7 +132,11 @@ export function Stage(p: Props) {
     drag.current = null;
     if (!d) return;
     const at = local(e), l = live.current;
-    if (d.mark && l.p.marking) l.p.marking(d.mark, toPicture(at, l.view, l.pic, l.size), true, port.current!);
+    if (d.mark && l.p.marking) {
+      const first = phone && !d.moved && !corner.current;
+      corner.current = first ? d.mark : null;
+      l.p.marking(d.mark, toPicture(at, l.view, l.pic, l.size), !first, port.current!);
+    }
     else if (!d.moved && l.p.onOutside && !onPicture(at)) l.p.onOutside();
   };
   const dbl = (e: MouseEvent) => {                     // a double click: in to the picture's own pixels (at least twice), or back to the fit
@@ -141,7 +159,7 @@ export function Stage(p: Props) {
   const h = p.fill ? undefined : boxHeight(pic, size.w);
   const can = pannable(p.view, pic, size);
   return <div class="stage" ref={port} data-bg={p.bg} data-pan={can && !p.marking ? '' : undefined} data-mark={p.marking ? '' : undefined} data-fill={p.fill ? '' : undefined}
-    style={h !== undefined ? `height:${h}px` : undefined} tabIndex={0} role="group"
+    style={h !== undefined ? `height:${h}px` : undefined} tabIndex={phone ? -1 : 0} role="group"
     aria-label={`${p.label}. Plus and minus zoom, 0 fits it, 1 shows its own pixels, the arrows move it once it is zoomed in.`}
     onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { drag.current = null; }} onDblClick={dbl} onKeyDown={key}>
     {p.layers.map((l) => {

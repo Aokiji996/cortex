@@ -295,6 +295,15 @@ func (e *Engine) worktreeStatesLocked(p *Project, list []worktree) ([]WorktreeSt
 			continue // its worktree is gone: its rows go with it
 		}
 		s := &out[at[wt]]
+		if state == "standing" {
+			// A document's PDF, open for comments, waits for no one; but master's comments on it
+			// hold the worktree back from settled until its holder deals with them, as any
+			// item's do: a merge that removed the worktree would lose them.
+			if comments > 0 {
+				c.open++
+			}
+			continue
+		}
 		if kind != "outer" {
 			if change := changeOf(strings.TrimPrefix(item, wt+":")); change != "" {
 				c.changes[change] = true

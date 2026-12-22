@@ -6,13 +6,14 @@
 // with the hub's reason) or may not have arrived, or that QQ holds for review ("never sent
 // again"). The page sends no message and has no Send again. The switch is the hub's: every tab
 // follows it (`away.changed`, `notify.changed`). A hub without the switch draws nothing here.
-// In a window 560 px wide and under the bar has no room for it: it stands as the first row of the
-// settings (`AwayRow`), and its panel opens from there.
+// In a phone's window the bar has no room for it: it stands as the first row of the settings
+// (`AwayRow`), which are the last part of the menu there, and its panel fills the window.
 // The gear's Notify is another thing: this browser's own notifications.
 import { useEffect, useState } from 'preact/hooks';
 import { awayLine, awaySays, channelName, channelSays, messageRow, type Notify } from '../away.ts';
 import type { State, Store } from '../store.ts';
 import { Icon } from './icons.tsx';
+import { PhoneHead, usePhone } from './phone.tsx';
 import { href, Words } from './parts.tsx';
 
 /** `s` holds the tab's lists; the switch and Notify's state are the hub's, the same in every tab. */
@@ -30,24 +31,11 @@ export function AwayBar({ s, store }: { s: State; store: Store }) {
   </div>;
 }
 
-/** Whether the window is too narrow for the bar to hold the switch: the width the bar's rule of src/styles/away.css names. */
-function useNarrow(): boolean {
-  const q = '(max-width:560px)';
-  const [narrow, set] = useState(() => window.matchMedia(q).matches);
-  useEffect(() => {
-    const m = window.matchMedia(q), on = () => set(m.matches);
-    m.addEventListener('change', on);
-    on();
-    return () => m.removeEventListener('change', on);
-  }, []);
-  return narrow;
-}
-
-/** The away switch as a row of the settings (the gear): where it stands in a window too narrow for the bar to hold it
- *  (560 px and under, src/styles/away.css). The same switch; its words open the same panel. */
+/** The away switch as a row of the settings, where it stands in a phone's window. The same switch; its words open the
+ *  same panel, over the menu. */
 export function AwayRow({ s, store }: { s: State; store: Store }) {
-  const t = s.notifyState, narrow = useNarrow();
-  if (!t || !narrow) return null;
+  const t = s.notifyState, phone = usePhone();
+  if (!t || !phone) return null;
   const line = awayLine(t), on = t.away, busy = !!s.busy.away;
   return <>
     <div class="pop-row away-row" data-tone={line.tone} data-away={on ? 'on' : 'off'}>
@@ -58,6 +46,7 @@ export function AwayRow({ s, store }: { s: State; store: Store }) {
         title={on ? 'Turn Away off: nothing is sent any more' : 'Turn Away on: the hub tells you what needs you while you are away'} onClick={() => void store.setAway(!on)} />
     </div>
     <div class="pop-sep away-row" />
+    {s.pop === 'away' && <div class="pop-wrap"><AwayPanel t={t} refused={s.refused.away} store={store} /></div>}
   </>;
 }
 
@@ -69,7 +58,7 @@ function useNow(ms = 30_000): number {
 }
 
 function AwayPanel({ t, refused, store }: { t: Notify; refused: string | undefined; store: Store }) {
-  const now = useNow(), on = t.away, by = channelName(t.channel), ch = channelSays(t, now);
+  const phone = usePhone(), now = useNow(), on = t.away, by = channelName(t.channel), ch = channelSays(t, now);
   const failed = t.failed.map((m) => messageRow(m, false, on, now, t.channel)), unsure = t.unsure.map((m) => messageRow(m, true, on, now, t.channel));
   const rows = (list: typeof failed) => list.map((r) => <div class="away-msg" key={r.key} data-state={r.state} data-project={r.project}>
     {r.project ? <a class="away-where" href={href({ view: 'project', project: r.project })} onClick={() => store.setPop('')}>{r.project}</a> : <span class="away-where">a message</span>}
@@ -78,6 +67,7 @@ function AwayPanel({ t, refused, store }: { t: Notify; refused: string | undefin
     {r.reason && <span class="cap away-bad away-reason">Reason: <Words text={r.reason} /></span>}
   </div>);
   return <div class="pop away-pop" id="awayPop" role="dialog" aria-label="Away: what the hub tells you">
+    {phone && <PhoneHead title="Away" sub="What the hub tells you" onBack={() => store.setPop('')} />}
     <p class="away-says">{awaySays(t, now)}</p>
     {refused && <p class="refused" role="alert">{refused}</p>}
     <div class="away-part" data-part="channel" data-ready={t.ready ? '' : undefined} data-last={t.last === undefined ? undefined : t.last?.result ?? 'none'}>

@@ -150,6 +150,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm run check
       - run: pnpm test
+      - run: node --test ../servers/loopback.test.cjs
 
   read:
     name: The read harness (${{ matrix.os }})
@@ -171,6 +172,8 @@ jobs:
       - run: uv run --no-project python -s -m pytest -q
         working-directory: .dev/harness/read/skill/console
         env: { PYTHONUTF8: 1, PYTHONWARNDEFAULTENCODING: 1 }
+      - run: uv run --no-project python -s -m pytest -q test_paper_search.py
+        working-directory: .dev/servers
 
   projects:
     name: Projects and papers (${{ matrix.os }})
@@ -270,6 +273,9 @@ jobs:
         run: |
           Get-Content -Raw install.ps1 | Invoke-Expression
           & "$HOME\cortex\.dev\bin\cortex.exe" check
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: The MCP servers run
+        run: ~/cortex/.dev/bin/cortex servers install zotero paper-search playwright context7
       - name: Move it to another device
         run: .dev/release/move.sh ~/cortex # not the one in there: Windows moves no folder a program was started from
         shell: bash

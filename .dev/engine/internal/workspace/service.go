@@ -27,6 +27,9 @@ type Service struct {
 	Args  []string
 	Look  string // an address that answers while it runs
 	After string // the one that starts before it
+
+	Env    map[string]string // variables of its own
+	Always bool              // started again also after it ended without an error
 }
 
 // Port is where the hub listens, on this machine only.
@@ -193,6 +196,19 @@ func (w *W) Run(ctx context.Context, logs bool) error {
 			}
 		}()
 	}
+	servers, err := w.shared()
+	if err != nil {
+		fmt.Fprintf(w.Err, "left     the MCP servers: %v\n", err)
+	}
+	for _, s := range servers {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if err := w.keep(ctx, s, logs); err != nil { // the hub goes on without it
+				fmt.Fprintf(w.Err, "left     %v\n", err)
+			}
+		}()
+	}
 	wg.Wait()
 	if err := context.Cause(ctx); err != nil && !errors.Is(err, context.Canceled) {
 		return err
@@ -205,6 +221,9 @@ func (w *W) keep(ctx context.Context, s Service, logs bool) error {
 	for {
 		cmd := exec.Command(s.Bin, s.Args...)
 		cmd.Dir = w.Root
+		if len(s.Env) > 0 {
+			cmd.Env = append(os.Environ(), s.variables()...)
+		}
 		cmd.Stdout, cmd.Stderr = w.Out, w.Err
 		if logs {
 			f, err := os.OpenFile(w.path(".dev", "var", "log", s.Name+".log"), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
@@ -265,11 +284,29 @@ func (w *W) Manage(what string) error {
 	}
 	switch what {
 	case "install":
-		if err := w.install(); err != nil {
+		none := w.install(w.Services(), true)
+		if none != nil && !errors.Is(none, errNoManager) {
+			return none
+		}
+		if none == nil {
+			if err := w.Answering(30 * time.Second); err != nil {
+				return err
+			}
+		}
+		if err := w.keepServers(); err != nil {
+			fmt.Fprintf(w.Err, "note     the MCP servers: %v (cortex servers install <name> tries again)\n", err)
+		}
+		return none
+	case "restart": // after a new build, which the MCP servers have no part in
+		if err := w.control(what, w.Services()); err != nil {
 			return err
 		}
-	case "start", "restart", "stop", "remove":
-		if err := w.control(what); err != nil {
+	case "start", "stop", "remove":
+		servers, err := w.shared()
+		if err != nil {
+			fmt.Fprintf(w.Err, "left     the MCP servers: %v\n", err)
+		}
+		if err := w.control(what, append(w.Services(), servers...)); err != nil {
 			return err
 		}
 	case "show":
@@ -280,7 +317,7 @@ func (w *W) Manage(what string) error {
 		return fmt.Errorf("no such thing to do with the services: %q (install, start, stop, restart, remove, check, show)", what)
 	}
 	if what == "stop" || what == "remove" {
-		w.say(map[string]string{"stop": "stopped", "remove": "removed"}[what], "cortex-hub and cortex-hub-papers; the store in .dev/var stays")
+		w.say(map[string]string{"stop": "stopped", "remove": "removed"}[what], "cortex-hub, cortex-hub-papers and the MCP servers Cortex runs; the store in .dev/var stays")
 		return nil
 	}
 	return w.Answering(30 * time.Second)

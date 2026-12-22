@@ -27,7 +27,9 @@ cortex link [<checkout>]                            link a project's checkout or
 cortex unlink <folder>                              forget a worktree that is gone
 cortex pack [<file>] [--no-data] [--list]           write the whole workspace into one file, for another device
 cortex service install|start|stop|restart|remove|check|show
-cortex run [--log]                                  run the hub and the papers service here, with no service
+cortex servers [install|remove|restart|check] [<name>...]
+                                                    the MCP servers Cortex runs once for every session
+cortex run [--log]                                  run the hub, the papers service and those servers here, with no service
 cortex orca <words>                                 run Orca's command line, wherever it lies here
 cortex root                                         print the workspace's folder
 cortex version
@@ -127,6 +129,14 @@ func cli(args []string, out, errw io.Writer) int {
 				return errors.New("say what to do: install, start, stop, restart, remove, check or show")
 			}
 			return w.Manage(words[0])
+		}
+	case "servers":
+		most = 9
+		act = func(w *workspace.W, words []string) error {
+			if len(words) == 0 {
+				return w.Shared("", nil)
+			}
+			return w.Shared(words[0], words[1:])
 		}
 	case "run":
 		logs := fs.Bool("log", false, "")

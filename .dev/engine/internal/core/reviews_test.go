@@ -127,7 +127,8 @@ func TestReviewsNeedTrueAndFalseForDocKinds(t *testing.T) {
 	}
 
 	// need: false is refused while master has something to decide: each file is new here.
-	for _, c := range cases {
+	// (The PDF of the document goes back to standing open for comments: below.)
+	for _, c := range cases[:2] {
 		_, err := e.Review(f.agent, f.item(c.rel), c.kind, false, "")
 		rvRefusal(t, "need false of the new file "+c.rel, err, http.StatusConflict, "")
 		if rvItem(t, e, p.ID, f.item(c.rel)) == nil {
@@ -151,6 +152,16 @@ func TestReviewsNeedTrueAndFalseForDocKinds(t *testing.T) {
 			t.Errorf("Review %s need false: %v", item, err)
 			continue
 		}
+		if c.kind == "pdf" {
+			// The PDF of a document is taken out of review into standing open for comments.
+			if r.Removed || r.State != "standing" {
+				t.Errorf("need false of the document's PDF: %+v", r)
+			}
+			if it := rvItem(t, e, p.ID, item); it == nil || it.State != "standing" {
+				t.Errorf("%s does not stand open after need false: %+v", item, it)
+			}
+			continue
+		}
 		if !r.Removed {
 			t.Errorf("need false result: %+v", r)
 		}
@@ -161,7 +172,7 @@ func TestReviewsNeedTrueAndFalseForDocKinds(t *testing.T) {
 	if n := rvCount(t, e, `SELECT count(*) FROM comments WHERE project = ?`, p.ID); n != 0 {
 		t.Errorf("need false left %d comments", n)
 	}
-	if n := rvCount(t, e, `SELECT count(*) FROM reviews WHERE project = ?`, p.ID); n != 0 {
+	if n := rvCount(t, e, `SELECT count(*) FROM reviews WHERE project = ? AND state != 'standing'`, p.ID); n != 0 {
 		t.Errorf("need false left %d rows", n)
 	}
 	// Files are never touched by review.
