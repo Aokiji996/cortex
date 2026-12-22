@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -187,5 +188,31 @@ func TestMirrorHoldsWhatItsSourceHolds(t *testing.T) {
 		if taken(filepath.Join(dst, filepath.FromSlash(path))) != want {
 			t.Errorf("%s is there: %v, want %v", path, !want, want)
 		}
+	}
+}
+
+// OpenSpec built in the workspace is started from where the workspace lies now.
+func TestOpenspecIsWrittenForThisPlace(t *testing.T) {
+	if _, err := exec.LookPath("node"); err != nil {
+		t.Skip("no node")
+	}
+	w, _ := open(t)
+	name := map[bool]string{true: "openspec.cmd", false: "openspec"}[sys.Windows]
+	write(t, w.path(".dev", "bin", name), "exec /old/place/.dev/vendor/openspec/bin/openspec.js\n")
+	write(t, w.path(".dev", "vendor", "openspec", "bin", "openspec.js"), "")
+	if err := w.commands(); err != nil {
+		t.Fatal(err)
+	}
+	if got := read(t, w.path(".dev", "bin", name)); !strings.Contains(got, "/old/place") {
+		t.Errorf("one that is not built was taken: %s", got)
+	}
+	if err := os.MkdirAll(w.path(".dev", "vendor", "openspec", "dist"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := w.commands(); err != nil {
+		t.Fatal(err)
+	}
+	if got := read(t, w.path(".dev", "bin", name)); !strings.Contains(got, w.path(".dev", "vendor", "openspec", "bin", "openspec.js")) {
+		t.Errorf("the command still starts another place's: %s", got)
 	}
 }

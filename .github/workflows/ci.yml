@@ -271,7 +271,7 @@ jobs:
           Get-Content -Raw install.ps1 | Invoke-Expression
           & "$HOME\cortex\.dev\bin\cortex.exe" check
       - name: Move it to another device
-        run: ~/cortex/.dev/release/move.sh ~/cortex
+        run: .dev/release/move.sh ~/cortex # not the one in there: Windows moves no folder a program was started from
         shell: bash
       - name: What the services said
         if: failure()

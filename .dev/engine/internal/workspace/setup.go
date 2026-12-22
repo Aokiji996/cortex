@@ -259,6 +259,9 @@ func (w *W) commands() error {
 		name += ".cmd"
 	}
 	own, script := w.path(".dev", "bin", name), w.path(".dev", "bin", "openspec-pkg", "node_modules", "@fission-ai", "openspec", "bin", "openspec.js")
+	if !taken(script) && isDir(w.path(".dev", "vendor", "openspec", "dist")) {
+		script = w.path(".dev", "vendor", "openspec", "bin", "openspec.js")
+	}
 	if _, err := os.Stat(script); err == nil {
 		node, err := exec.LookPath("node")
 		if err != nil {

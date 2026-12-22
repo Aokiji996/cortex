@@ -116,7 +116,8 @@ func settled(t *testing.T, w *W, far string) {
 				t.Errorf("%s in %s leads to %q, want %s", name, dir, to, w.path(name))
 			}
 		}
-		if got := read(t, filepath.Join(dir, "openspec", "config.yaml")); got != "presets:\n  - path: ../.claude/preset\n    use: [research]\n" {
+		// (git writes a worktree's files with this system's line ends: the project has no .gitattributes)
+		if got := strings.ReplaceAll(read(t, filepath.Join(dir, "openspec", "config.yaml")), "\r\n", "\n"); got != "presets:\n  - path: ../.claude/preset\n    use: [research]\n" {
 			t.Errorf("the config of %s is\n%s", dir, got)
 		}
 		if b, err := os.ReadFile(filepath.Join(dir, "openspec", "..", ".claude", "preset", "presets", "research.yaml")); err != nil || len(b) == 0 {
@@ -154,7 +155,7 @@ func again(t *testing.T, w *W) {
 }
 
 func TestAPackMakesTheWorkspaceOnAnotherDevice(t *testing.T) {
-	old, oldHome, _ := full(t)
+	old, oldHome, store := full(t)
 	file := filepath.Join(t.TempDir(), "all.tar.gz")
 	must(t, old.Pack(Pack{File: file}))
 	if st, err := os.Stat(file); err != nil || (!sys.Windows && st.Mode().Perm() != 0o600) {
@@ -168,6 +169,7 @@ func TestAPackMakesTheWorkspaceOnAnotherDevice(t *testing.T) {
 	}
 
 	// The other device: another home folder, and nothing at the old places.
+	store.Close()
 	must(t, os.Rename(old.Root, old.Root+"-gone"))
 	must(t, os.Rename(oldHome, oldHome+"-gone"))
 	home := filepath.Join(t.TempDir(), "someone else")
@@ -280,13 +282,14 @@ func TestAWorktreeOfAnotherRepositoryIsLeftToIt(t *testing.T) {
 
 func TestAListWritesNothingAndNamesWhatStays(t *testing.T) {
 	w, home, _ := full(t)
+	write(t, w.path(localServers), `{"servers":{"zotero":{"url":"http://127.0.0.1:8943/mcp"},"far":{"url":"https://example.org/mcp"},"own":{"command":"x"}}}`)
 	outside := filepath.Join(t.TempDir(), "disk")
 	must(t, os.MkdirAll(outside, 0o755))
 	must(t, symlink(outside, w.path(".data", "disk")))
 	var said bytes.Buffer
 	w.Out, w.Err = &said, &said
 	must(t, w.Pack(Pack{List: true, NoData: false}))
-	for _, want := range []string{".conda: ", ".dev/ui/node_modules: ", ".data/disk: a link to " + outside, filepath.Join(home, "orca", "workspaces", "depth", "far"), "would    pack "} {
+	for _, want := range []string{".conda: ", ".dev/ui/node_modules: ", ".data/disk: a link to " + outside, filepath.Join(home, "orca", "workspaces", "depth", "far"), "the MCP servers zotero run on this machine", "would    pack "} {
 		if !strings.Contains(said.String(), want) {
 			t.Errorf("it does not say %q:\n%s", want, said.String())
 		}

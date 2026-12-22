@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"net/url"
 	"os"
 	"os/exec"
 	"path"
@@ -396,6 +397,22 @@ func (k *packer) describe(extra, user string) {
 				continue
 			}
 			keep(fmt.Sprintf(to, d.Name()), out)
+		}
+	}
+	// A server at an address of this machine is started by something else than Cortex.
+	var own map[string]server
+	if taken(k.w.path(localServers)) { // else servers would write it
+		own, _ = k.w.servers()
+	}
+	if len(own) > 0 {
+		here := []string{}
+		for name, s := range own {
+			if u, err := url.Parse(s.URL); err == nil && (u.Hostname() == "127.0.0.1" || u.Hostname() == "localhost" || u.Hostname() == "::1") {
+				here = append(here, name)
+			}
+		}
+		if sort.Strings(here); len(here) > 0 {
+			k.notes = append(k.notes, fmt.Sprintf("the MCP servers %s run on this machine outside Cortex: they must run on the new device too, or leave %s", strings.Join(here, ", "), localServers))
 		}
 	}
 	conda := k.w.path(".conda", "bin", "conda")
