@@ -303,3 +303,23 @@ func TestAListWritesNothingAndNamesWhatStays(t *testing.T) {
 		t.Errorf("--no-data is not said:\n%s", said.String())
 	}
 }
+
+// tar makes a link before the folder it leads to, and Windows then takes it for a link to a file.
+func TestSetupMendsLinksMadeBeforeTheirFolders(t *testing.T) {
+	w, said := open(t)
+	first, second := w.path(".agents", "skills", "openspec"), w.path(".claude", "skills", "openspec")
+	for _, at := range []string{first, second} {
+		must(t, os.MkdirAll(filepath.Dir(at), 0o755))
+	}
+	must(t, os.Symlink(filepath.Join("..", "..", ".claude", "skills", "openspec"), first)) // to the other link
+	must(t, os.Symlink(filepath.Join("..", "..", ".dev", "library", "openspec"), second))
+	write(t, w.path(".dev", "library", "openspec", "SKILL.md"), "read me\n")
+	if err := w.Setup(Setup{NoService: true, NoVSCode: true}); err != nil {
+		t.Fatalf("%v\n%s", err, said)
+	}
+	for _, at := range []string{first, second} {
+		if got := read(t, filepath.Join(at, "SKILL.md")); got != "read me\n" {
+			t.Errorf("%s holds %q", at, got)
+		}
+	}
+}

@@ -31,7 +31,13 @@ func (w *W) Setup(s Setup) error {
 	if err := w.CanLink(); err != nil {
 		return err
 	}
-	if skill := w.path(".claude", "skills", "openspec"); taken(skill) && !isDir(skill) {
+	skill := w.path(".claude", "skills", "openspec")
+	if isLink(skill) && !isDir(skill) {
+		if err := w.mend(); err != nil {
+			return err
+		}
+	}
+	if taken(skill) && !isDir(skill) {
 		return errors.New("git wrote this checkout's links as plain files: run git config core.symlinks true, then git checkout -- .claude, then this again")
 	}
 	if err := w.home(); err != nil {

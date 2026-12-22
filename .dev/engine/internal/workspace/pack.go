@@ -566,8 +566,7 @@ func (w *W) Settle() error {
 }
 
 // adapt makes what came from another system this one's: what git noted of the disk when each
-// repository was made there, and on Windows the links to folders, which tar makes before the folder
-// is there and so as links to files.
+// repository was made there, and the links.
 func (w *W) adapt(from string) error {
 	if from != runtime.GOOS {
 		yes := map[bool]string{true: "true", false: "false"}
@@ -585,29 +584,41 @@ func (w *W) adapt(from string) error {
 		}
 		w.say("moved", "git's settings of each repository, from %s to %s", from, runtime.GOOS)
 	}
-	if !sys.Windows {
-		return nil
-	}
-	return filepath.WalkDir(w.Root, func(at string, d fs.DirEntry, err error) error {
-		if err != nil || d.Type()&fs.ModeSymlink == 0 {
-			return nil
-		}
-		to, err := os.Readlink(at)
+	return w.mend()
+}
+
+// mend makes links to folders work that Windows took for links to files: there a link is of one
+// kind or the other, and tar makes it before the folder it leads to is there. A link may lead to
+// another of them, so it looks again until nothing changes.
+func (w *W) mend() error {
+	for mended := sys.Windows; mended; {
+		mended = false
+		err := filepath.WalkDir(w.Root, func(at string, d fs.DirEntry, err error) error {
+			if err != nil || d.Type()&fs.ModeSymlink == 0 {
+				return nil
+			}
+			to, err := os.Readlink(at)
+			if err != nil {
+				return nil
+			}
+			target := to
+			if !filepath.IsAbs(target) {
+				target = filepath.Join(filepath.Dir(at), to)
+			}
+			if _, err := os.ReadDir(at); err == nil || !isDir(target) {
+				return nil
+			}
+			if err := os.Remove(at); err != nil {
+				return err
+			}
+			mended = true
+			return symlink(to, at)
+		})
 		if err != nil {
-			return nil
-		}
-		target := to
-		if !filepath.IsAbs(target) {
-			target = filepath.Join(filepath.Dir(at), to)
-		}
-		if _, err := os.ReadDir(at); err == nil || !isDir(target) {
-			return nil
-		}
-		if err := os.Remove(at); err != nil {
 			return err
 		}
-		return symlink(to, at)
-	})
+	}
+	return nil
 }
 
 // repair makes a repository and its worktrees find each other again after it was moved, or they
