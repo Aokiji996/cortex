@@ -49,9 +49,9 @@ describe('AF-1 the frontmatter', () => {
 
 describe('AF-2 the project line', () => {
   it('AF-2/1 reads a project, and a project with its subproject, without a problem', () => {
-    const one = parseTalk('---\ntitle: T\nproject: _3dv\n---\n\nText.\n', FILE, opts);
+    const one = parseTalk('---\ntitle: T\nproject: _depth\n---\n\nText.\n', FILE, opts);
     const two = parseTalk('---\ntitle: T\nproject: _depth/data_gen\n---\n\nText.\n', FILE, opts);
-    expect(one.frontmatter.project).toBe('_3dv');
+    expect(one.frontmatter.project).toBe('_depth');
     expect(two.frontmatter.project).toBe('_depth/data_gen');
     expect([...one.warnings, ...two.warnings]).toEqual([]);
   });
@@ -81,8 +81,8 @@ describe('AF-2 the project line', () => {
 
 describe('AF-3 the project rule', () => {
   it('AF-3/1 splits a project into its project and subproject', () => {
-    expect(splitProject('_depth/data_gen')).toEqual({ project: '_3dv', subproject: 'blender_data_gen' });
-    expect(splitProject('_3dv')).toEqual({ project: '_3dv' });
+    expect(splitProject('_depth/data_gen')).toEqual({ project: '_depth', subproject: 'blender_data_gen' });
+    expect(splitProject('_depth')).toEqual({ project: '_depth' });
   });
 
   it('AF-3/2 writes the line so the frontmatter reads it back as the same text', () => {
