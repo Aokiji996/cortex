@@ -1,0 +1,18 @@
+/* `problem N`: how many questions of a project wait for master's answer (ui/problems.tsx), a link to the first. One
+   soft pill, the same wherever it stands: the warning colour as a tint under it and, deepened with the ink so that
+   small words read on the tint in every theme, as its words; the height, radius and type of the small
+   counts beside it in the side menu, and of the head's pills in a head. The link's box asks for the room of the
+   words (its ::before, never seen) and may be shrunk by its row; the pill is drawn at the box's right end: the words
+   while the box has their room, else the question mark and the number. No rule here draws with --accent. */
+.problem{--pb-h:18px;--pb-pad:6px;position:relative;display:block;flex:0 10000 auto;height:var(--pb-h);
+  min-width:calc(var(--pb-pad)*2 + 15px + var(--pb-d,1)*.62em);                      /* the short form's room; --pb-d: the digits of its number */
+  font-size:11px;font-weight:500;line-height:var(--pb-h);white-space:nowrap;font-variant-numeric:tabular-nums}
+.problem::before{content:attr(data-label);visibility:hidden;padding:0 var(--pb-pad)}
+.problem .pb-pill{position:absolute;inset:0 0 0 auto;display:inline-flex;align-items:center;gap:3px;padding:0 var(--pb-pad);border-radius:var(--r-pill);
+  background:color-mix(in srgb,var(--warn) 16%,transparent);color:color-mix(in srgb,var(--warn) 70%,var(--ink))}
+.problem .pb-pill svg.ic{width:12px;height:12px}
+.problem:hover .pb-pill{background:color-mix(in srgb,var(--warn) 30%,transparent);color:var(--ink)}
+.problem:focus-visible{outline:none}
+.problem:focus-visible .pb-pill{outline:2px solid var(--focus);outline-offset:2px}
+/* in a head it ends the crumb, before the head's other pills and with their size; the crumb wraps, so it keeps its words */
+.crumb>.problem{--pb-h:22px;--pb-pad:8px;display:inline-block;vertical-align:middle;margin:-1px 0 -1px 6px;font-size:var(--cap);font-weight:400}

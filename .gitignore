@@ -1,0 +1,47 @@
+# Not synced: the vault and the projects (each project is a repository of its own)
+/00-brain/
+/01-projects/
+# Not synced: master's own notes, presentations, releases and business files
+/02-daily/
+/03-present/
+/04-release/
+/05-business/
+# Not synced: the Zotero library
+/.zotero/
+# Not synced: running logs, browser logs, checkpoints
+/.logs/
+/.playwright-mcp/
+/.ckpts/
+# Tokens and API keys of this machine; never synced
+/.settings/
+# The projects' conda: a link to the Miniconda that holds each project's environment
+/.conda
+# The workspace's own uv: binary, pythons, cache, tools, environments. The env file is synced
+/.uv/*
+!/.uv/env
+# Worktrees of the workspace's own repository
+/.worktrees/
+# What cortex setup writes for this machine: how each CLI finds its MCP servers, and the servers of
+# your own it takes in (mcp.local.json, by the pattern of mcp.local.example.json)
+/.mcp.json
+/.codex/config.toml
+/.agents/mcp_config.json
+/mcp.local.json
+# Claude Code's own record of which project servers master enabled on this machine
+/.claude/settings.local.json
+# The install step's record of what it wrote on this machine, each file with its hash
+/.claude/cortex-installed.json
+# Python environments of projects
+.venv/
+__pycache__/
+.pytest_cache/
+# Node packages, installed where a package.json and its lock file lie
+node_modules/
+# The engine's build output and what the running engine keeps (its store, its address)
+/.dev/bin/
+/.dev/var/
+# All data the projects need (datasets and the like); never synced
+/.data/
+
+# Scratch checkouts a session makes for its own subagents
+.claude/worktrees/

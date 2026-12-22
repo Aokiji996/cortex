@@ -1,0 +1,6 @@
+{
+  "name": "cortex-openspec",
+  "private": true,
+  "description": "OpenSpec as a release of Cortex brings it: the version of the submodule .dev/vendor/openspec.",
+  "dependencies": { "@fission-ai/openspec": "2.4.1" }
+}

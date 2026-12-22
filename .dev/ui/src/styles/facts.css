@@ -1,0 +1,18 @@
+/* What an item says in a review's head: its marks and words. Each rule that draws with --accent stands again with --accent-line for the Write and Read
+   spaces in this file (test/unit/space.test.ts). */
+/* the facts beside the state: changed since a decision, evidence, a check */
+.pill.fact{white-space:nowrap}
+.pill.fact[data-fact="changed"]{background:color-mix(in srgb,var(--warn) 16%,var(--surface));color:var(--ink)}
+.pill.fact[data-fact="evidence"]{background:var(--surface-2);color:var(--ink-3)}
+.pill.fact[data-fact="checked"]{background:color-mix(in srgb,var(--ok) 14%,var(--surface));color:var(--ink)}
+.pill.fact[data-fact="nocheck"],.pill.fact[data-fact="unchecked"]{background:color-mix(in srgb,var(--warn) 12%,var(--surface));color:var(--ink)}
+.pill.fact[data-fact="nocheck"] svg.ic{width:13px;height:13px;color:var(--warn)}
+.rv-meta[data-marked="no"]{font-style:italic}
+/* "‹ 3 / 12 ›": the previous and next file of the docs tree */
+.filenav{display:inline-flex;align-items:center;gap:2px;flex:none}
+.filenav .icon-btn{width:24px;height:24px}
+.filenav .icon-btn:disabled{opacity:.35;cursor:default}
+.filenav-at{font-variant-numeric:tabular-nums;color:var(--ink-3);min-width:3.5em;text-align:center}
+svg.ic.left{transform:rotate(180deg)}
+/* the line under a review's head: its kind, who marked it, when, and its facts */
+.rv-facts{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:4px var(--s-2);padding:4px var(--s-4);border-bottom:1px solid transparent}

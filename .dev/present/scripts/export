@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Export one project's merged progress pages as a site of its own.
+#
+# Usage: export <project> [--from <folder>] [--to <folder>] [--base </address/>] [--title <title>]
+#
+#   <project>   the project's folder under openspec/progress/ of the progress project
+#   --from      the progress project's main checkout; 03-present/progress of the workspace
+#               (or CORTEX_PROGRESS)
+#   --to        the folder releases go to; 04-release of the workspace (or CORTEX_RELEASE)
+#   --base      the address the site will be served under; /
+#   --title     the site's title; "<project>: progress"
+#
+# It builds a static site of the pages that are merged (the main checkout's HEAD, never a
+# worktree's and never an uncommitted edit), with the project's media, into
+# <to>/<project>-progress, and prints that folder on a line of its own. When something fails it
+# prints the failing lines and exits 1; the release folder is then as it was. It never pushes or
+# publishes anything. It never writes into, replaces or removes a folder it did not make itself:
+# its own folders carry the mark .cortex-progress-export.
+#
+# The first run installs what it needs (install.sh: about 1.1 GB of Node packages under
+# .dev/present, out of git); later runs find it there.
+set -euo pipefail
+
+present="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+"$present/install.sh" >&2
+exec node "$present/scripts/run.mjs" export "$@"

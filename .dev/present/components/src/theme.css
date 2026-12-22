@@ -1,0 +1,42 @@
+/*
+ * The library's shared colours and fonts. The deck maps them to Reveal.js's --r-* variables and
+ * the docs site to Infima's --ifm-* variables, so a talk's deck and page look like one family.
+ * Light is the default; `[data-theme='dark']` switches a subtree to dark. Both styles set it on
+ * the document root (the deck from the talk's `deck: { theme: dark }`, the docs site from its
+ * switch), and every component root repeats its host's theme. Values: a white
+ * academic look, grey and blue palette, the highlight in orange.
+ */
+:root,
+[data-theme='light'] {
+  --pp-bg: #ffffff;
+  --pp-fg: #222222;
+  --pp-muted: #6b7280;
+  --pp-accent: #1f5fa8;
+  --pp-highlight: #e8740c;
+  --pp-border: #d0d4da;
+  --pp-font-body: system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --pp-font-heading: system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --pp-font-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', monospace;
+  --pp-chart-1: #1f5fa8;
+  --pp-chart-2: #8c939d;
+  --pp-chart-3: #6fa0d8;
+  --pp-chart-4: #4b5563;
+  --pp-chart-5: #b4c7e0;
+}
+
+[data-theme='dark'] {
+  --pp-bg: #16181d;
+  --pp-fg: #e6e8eb;
+  --pp-muted: #9aa3ae;
+  --pp-accent: #6ea8e8;
+  --pp-highlight: #f59a3c;
+  --pp-border: #343a44;
+  --pp-font-body: system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --pp-font-heading: system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --pp-font-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', monospace;
+  --pp-chart-1: #6ea8e8;
+  --pp-chart-2: #a0a8b3;
+  --pp-chart-3: #3d7cc4;
+  --pp-chart-4: #d0d5dc;
+  --pp-chart-5: #9ec3ec;
+}

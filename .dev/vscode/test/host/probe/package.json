@@ -1,0 +1,17 @@
+{
+  "name": "hub-review-probe",
+  "displayName": "Cortex Review test probe",
+  "description": "For the real key test (test/host/cold.ts) only: says from inside a VS Code window what the test cannot see from outside, and puts the keyboard where the test asks. Never shipped.",
+  "publisher": "cortex-test",
+  "version": "0.0.1",
+  "private": true,
+  "engines": { "vscode": "^1.95.0" },
+  "main": "./extension.js",
+  "activationEvents": ["onStartupFinished"],
+  "contributes": {
+    "commands": [{ "command": "hubReviewProbe.reportFocus", "title": "Cortex Review test probe: say where the keyboard is" }]
+  },
+  "capabilities": {
+    "untrustedWorkspaces": { "supported": true, "description": "It reads settings, the editor in front and the review's own state, and runs no file of the folder." }
+  }
+}

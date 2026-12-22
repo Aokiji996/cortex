@@ -1,0 +1,89 @@
+/**
+ * The page's live budget: which components may run live on a scrolled page.
+ *
+ * A browser keeps at most 16 live 3D surfaces per page and silently kills the oldest, so a page
+ * host grants live only to components near the screen and never more than a cap at once. The
+ * docs host builds its requestLive from this; the deck gates on its current slide instead.
+ * Safe to import on the server: nothing touches the browser until requestLive is called.
+ */
+import type { Host } from './context';
+
+/** Settings of one budget. */
+export interface LiveBudgetOptions {
+  /** The most components live at once. 8 by default: half the browser's 16 surfaces. */
+  max?: number;
+  /** How near the visible area counts as near, as an IntersectionObserver margin. '200px'. */
+  margin?: string;
+  /** The scrolled element whose visible area counts; the browser window when absent. */
+  root?: Element | null;
+}
+
+/**
+ * Makes one live budget.
+ *
+ * @param options - The cap, the margin and the scrolled area.
+ * @returns The requestLive function the docs host puts in its Host; one budget per page.
+ */
+export function createLiveBudget(options: LiveBudgetOptions = {}): Host['requestLive'] {
+  const { max = 8, margin = '200px', root = null } = options;
+  // Kept in arrival order, so waiting ones are granted longest-waiting first.
+  const requests: LiveRequest[] = [];
+  let observer: IntersectionObserver | undefined;
+
+  function settle(): void {
+    for (const r of requests) if (r.granted && !r.near) setGrant(r, false);
+    let held = requests.filter((r) => r.granted).length;
+    for (const r of requests) {
+      if (held >= max) break;
+      if (r.near && !r.granted) {
+        setGrant(r, true);
+        held++;
+      }
+    }
+  }
+
+  function observe(): IntersectionObserver {
+    // Made on the first request, so a server render never touches the browser.
+    observer ??= new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          const r = requests.find((q) => q.el === entry.target);
+          // An element only touching the margin's edge intersects with no overlap: not near.
+          if (r) r.near = entry.isIntersecting && entry.intersectionRatio > 0;
+        }
+        settle();
+      },
+      // The tiny second threshold reports the step from touching the edge to overlapping it.
+      { root, rootMargin: margin, threshold: [0, 1e-6] },
+    );
+    return observer;
+  }
+
+  return (el, onChange) => {
+    const request: LiveRequest = { el, onChange, near: false, granted: false };
+    requests.push(request);
+    observe().observe(el);
+    return () => {
+      const at = requests.indexOf(request);
+      if (at < 0) return;
+      requests.splice(at, 1);
+      observer?.unobserve(el);
+      settle();
+    };
+  };
+}
+
+/** One element's request, as the budget tracks it. */
+interface LiveRequest {
+  el: HTMLElement;
+  onChange: (live: boolean) => void;
+  near: boolean;
+  granted: boolean;
+}
+
+/** Changes a request's grant and tells its component, only when the grant actually changes. */
+function setGrant(request: LiveRequest, granted: boolean): void {
+  if (request.granted === granted) return;
+  request.granted = granted;
+  request.onChange(granted);
+}

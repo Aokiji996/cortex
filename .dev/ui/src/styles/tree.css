@@ -1,0 +1,147 @@
+/* The side menu's rows and a project's docs tree: the projects, their folds, the folders and files with
+   their marks, the code rows, the legend. Moved out of app.css whole, in its order. */
+.tree-item{display:flex;align-items:center;gap:8px;width:100%;min-height:32px;padding:3px 8px;border:0;border-radius:var(--r-sm);background:none;color:var(--ink-2);font-size:14px;text-align:left;line-height:1.35}
+.tree-item:hover{background:var(--side-hover)}
+.tree-item[aria-current="true"]{background:var(--side-active);color:var(--ink);font-weight:500}
+/* the open place is seen at a glance: a tint of the accent with a bar in it at its row's leading edge */
+.side :is(.tree-item,.proj-row)[aria-current="true"]{background:color-mix(in srgb,var(--accent) 16%,var(--side-bg));box-shadow:inset 3px 0 0 var(--accent)}
+/* a name is shown whole: a long one wraps inside its row, at its joints (`Name`, ui/parts.tsx) or, where a part is still too long, anywhere */
+.tree-item .nm{flex:1;min-width:0;overflow-wrap:anywhere}
+.tree-item .ct{font-size:12px;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.tree-item svg.ic{color:var(--ink-3)}
+.tree-group{padding:2px 0 6px 13px}
+/* one row per project: fold button, name, what waits there (the old page's) */
+.proj-row{--fl:30px;display:flex;align-items:flex-start;gap:6px;min-height:30px;padding:0 8px 0 2px;border-radius:var(--r-sm)}
+.proj-row:hover{background:var(--side-hover)}
+.proj-row[aria-current="true"]{background:var(--side-active)}
+.proj-fold{display:grid;place-items:center;width:24px;height:28px;padding:0;border:0;border-radius:var(--r-xs);background:none;color:var(--ink-3);flex:none}
+.proj-fold:hover{color:var(--ink)}
+.proj-fold .chev{transition:transform .15s}
+.proj-fold[aria-expanded="true"] .chev{transform:rotate(90deg)}
+.proj-open{display:block;flex:1;min-width:0;line-height:20px;padding:5px 0;color:var(--ink);font-size:14px;font-weight:500;overflow-wrap:anywhere}
+/* a project's docs tree: folders that fold, files with their marks (the old page's task tree) */
+.ftree{display:grid;grid-template-columns:minmax(0,1fr)}
+.ft-row{padding-left:calc(8px + var(--d,0)*14px);font-size:13px;min-height:32px;padding-top:0;padding-bottom:0;gap:6px;position:relative}
+/* a row whose name wraps: the name's first line is as high as a row of one line (--fl), and what stands beside the
+   name (the chevron, the mark, the counters) keeps to the middle of that first line */
+body{--fl:26px}
+.ft-row,.ft-line,.ft-open,.proj-row{align-items:flex-start}
+.ft-row .nm{line-height:18px;padding:calc((var(--fl) - 18px)/2) 0}
+:is(.ft-row,.ft-line,.ft-open,.proj-row)>:not(.nm,.ft-row,.ft-open,.proj-open){position:relative;top:calc(var(--fl)/2);translate:0 -50%}
+/* guide lines: a line runs down from an unfolded row's chevron to its last child, and an elbow turns from it into
+   each child at the child's first line, so a file is seen to hang on its folder, a folder on its worktree, a worktree on
+   its project. Each level has its own colour (six, then again from the first), 12 levels of folders told apart. A child
+   (a file's row, or a folder's box .ft-dir with all it holds) draws its own piece: the elbow, and, unless it is the last,
+   the line past it; the row above draws the start under its chevron, however many lines its name takes. */
+body{--tgw:2px;--tgr:8px;                     /* the six colours, --tg1 to --tg6, are the theme's (app.css) */
+  --tgc1:var(--tg6);--tgc2:var(--tg1);--tgc3:var(--tg2);--tgc4:var(--tg3);--tgc5:var(--tg4);--tgc6:var(--tg5)}
+/* the first line drawn has the first colour: in a tree that stands alone its top folders' (--tgc2: its top rows hang on
+   nothing), in the side menu the project's, so there a worktree's rows hang on the second (--tgc1) */
+.tree-group{--tgc1:var(--tg2);--tgc2:var(--tg3);--tgc3:var(--tg4);--tgc4:var(--tg5);--tgc5:var(--tg6);--tgc6:var(--tg1)}
+.proj-row,.tree-group>.wt-branch{--tg:var(--tg1)}
+.ftree,.wt-branch>.ft-row{--tg:var(--tgc1)}
+.ft-dir>*{--tg:var(--tgc2)}
+.ft-dir .ft-dir>*{--tg:var(--tgc3)}
+.ft-dir .ft-dir .ft-dir>*{--tg:var(--tgc4)}
+.ft-dir .ft-dir .ft-dir .ft-dir>*{--tg:var(--tgc5)}
+.ft-dir .ft-dir .ft-dir .ft-dir .ft-dir>*{--tg:var(--tgc6)}
+.ft-dir .ft-dir .ft-dir .ft-dir .ft-dir .ft-dir>*{--tg:var(--tgc1)}
+.ft-dir .ft-dir .ft-dir .ft-dir .ft-dir .ft-dir .ft-dir>*{--tg:var(--tgc2)}
+.ft-dir .ft-dir .ft-dir .ft-dir .ft-dir .ft-dir .ft-dir .ft-dir>*{--tg:var(--tgc3)}
+.ft-dir .ft-dir .ft-dir .ft-dir .ft-dir .ft-dir .ft-dir .ft-dir .ft-dir>*{--tg:var(--tgc4)}
+.ft-dir .ft-dir .ft-dir .ft-dir .ft-dir .ft-dir .ft-dir .ft-dir .ft-dir .ft-dir>*{--tg:var(--tgc5)}
+.ft-dir .ft-dir .ft-dir .ft-dir .ft-dir .ft-dir .ft-dir .ft-dir .ft-dir .ft-dir .ft-dir>*{--tg:var(--tgc6)}
+.ft-dir,.wt-branch{position:relative}
+/* the elbow of a child, and the line past a child that is not the last */
+:is(.ft-dir>.ft-row,.ft-dir>.ft-dir,.wt-branch .ftree>*,.tree-group>.wt-branch)::before{content:"";position:absolute;z-index:1;pointer-events:none;box-sizing:border-box;
+  left:calc(1px + var(--d,0)*14px - var(--tgw)/2);top:0;width:7px;height:calc(var(--fl)/2 + var(--tgw)/2);
+  border:solid var(--tg);border-width:0 0 var(--tgw) var(--tgw);border-bottom-left-radius:var(--tgr)}
+:is(.ft-dir>.ft-row,.ft-dir>.ft-dir,.wt-branch .ftree>*,.tree-group>.wt-branch):not(:last-child)::after,.wt-branch .docs-tree>.ftree:not(:last-child)>:last-child::after{content:"";position:absolute;z-index:1;pointer-events:none;
+  left:calc(1px + var(--d,0)*14px - var(--tgw)/2);top:0;bottom:0;border-left:var(--tgw) solid var(--tg)}
+/* a file with no mark: its elbow runs on through the mark's empty place, toward the name */
+:is(.ft-dir,.wt-branch .ftree)>.ft-file:has(>.st-none)::before{width:20px}
+/* the start of the line, under the chevron of an unfolded row */
+.ft-folder[aria-expanded="true"]::after,:is(.ft-page,.ft-wt):not([data-folded])::after,.proj-row:has(>.proj-fold[aria-expanded="true"])::after{content:"";position:absolute;z-index:1;pointer-events:none;
+  left:calc(15px + var(--d,0)*14px - var(--tgw)/2);top:calc(var(--fl)/2 + 7px);bottom:0;border-left:var(--tgw) solid var(--tg)}
+.proj-row{position:relative}
+.proj-row:has(>.proj-fold[aria-expanded="true"])::after{left:calc(14px - var(--tgw)/2);bottom:-2px}
+.ft-folder{color:var(--ink-2)}
+.ft-folder .chev{width:14px;height:14px;transition:transform .15s}
+.ft-folder[aria-expanded="true"] .chev{transform:rotate(90deg)}
+.ft-file .nm,.ft-code .nm{color:var(--ink-2)}
+.ft-file[aria-current="true"] .nm{color:var(--ink)}
+.ft-file[data-settled]>*,.ft-code[data-settled]>*{opacity:.5}
+.ft-file[data-settled]:hover>*,.ft-file[data-settled][aria-current="true"]>*,.ft-code[data-settled]:hover>*{opacity:1}
+.st{width:14px;height:14px;flex:none;display:inline-grid;place-items:center}
+.st svg.ic{width:14px;height:14px}
+.st .vscode-icon{width:14px;height:14px}
+.st-approved{color:var(--ok)}
+.st-approved svg.ic,.st-sentback svg.ic{stroke-width:2.4}
+.st-sentback{color:var(--warn)}
+.wait{min-width:18px;height:18px;padding:0 4px;border-radius:9px;border:1.5px solid var(--wait);color:var(--wait);
+  font-size:11px;font-weight:600;line-height:15px;text-align:center;font-variant-numeric:tabular-nums;flex:none}
+.ft-legend{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:10px;padding:10px 8px 0;border-top:1px solid var(--line);font-size:12px;color:var(--ink-3)}
+.ft-legend>span{display:inline-flex;align-items:center;gap:5px}
+.docs-tree>.side-empty{padding:4px 8px}
+/* the vault's entry */
+.side-entry svg.ic{color:var(--ink-3)}
+/* "Needs you" over all projects, and one row per project: fold button, name, what waits there */
+.needs-link{font-weight:500;color:var(--ink);margin-bottom:var(--s-2)}
+.pj{color:var(--ink-3);font-weight:400}
+.side-empty{padding:8px;color:var(--ink-3);font-size:13px}
+.side-failed{color:var(--err);overflow-wrap:anywhere}
+/* a file's own mark beside its name (a picture, a text, a file the page does not draw), a deletion that waits, a folder's grid */
+.ft-type{display:inline-grid;place-items:center;flex:none;color:var(--ink-4)}
+.ft-type svg.ic{width:13px;height:13px}
+.ft-file[data-type="other"] .nm{color:var(--ink-4)}
+.ft-file[data-gone] .nm{text-decoration:line-through;text-decoration-color:var(--err)}
+.ft-line{display:flex;min-width:0}
+.ft-line>.ft-folder{flex:1;min-width:0}
+.ft-grid{display:inline-flex;align-items:center;gap:3px;flex:none;height:22px;padding:0 6px;margin-right:4px;border-radius:var(--r-xs);color:var(--ink-3);font-size:11px;font-variant-numeric:tabular-nums}
+.ft-grid svg.ic{width:13px;height:13px}
+.ft-grid:hover{background:var(--side-hover);color:var(--ink)}
+.ft-grid[aria-current="true"]{background:var(--side-active);color:var(--accent-text)}
+/* the marks of P9: evidence, the warning where no check stands, what waits to be sent, Approve all, a settled worktree */
+.st-evidence{color:var(--ink-4)}
+.ft-file[data-mark="evidence"] .nm{color:var(--ink-3)}
+.ft-nocheck{display:inline-flex;align-items:center;flex:none}
+.ft-nocheck svg.ic{width:13px;height:13px;color:var(--warn)}
+.ft-send,.send-dot{width:7px;height:7px;border-radius:50%;flex:none;background:var(--warn)}
+.ft-legend .ft-send{display:inline-block}
+.lg-gone{text-decoration-color:var(--err)}
+.ft-merged{color:var(--ok);font-size:11px;flex:none}
+.ft-line>.ft-approve{flex:none}
+.icon-btn.ft-approve{width:22px;height:22px;opacity:0}
+.ft-approve svg.ic{width:14px;height:14px;color:var(--ok)}
+.ft-line:is(:hover,:focus-within)>.ft-approve,.ft-approve[data-expanded]{opacity:1}
+.icon-btn.ft-approve[data-expanded]{width:auto;padding:0 6px;font-size:11px;white-space:nowrap;background:var(--surface);color:var(--ink);border:1px solid var(--line);opacity:1}
+@media (hover:none){.icon-btn.ft-approve{opacity:1}}
+/* armed, Approve all says what it will do: short of room beside the folder's name it stands on a line under the row,
+   whole, and the name keeps its room */
+.ft-line{flex-wrap:wrap}
+.ft-line:has(>.ft-approve[data-expanded])>.ft-row{min-width:min(100%,9em)}
+.ft-line>.icon-btn.ft-approve[data-expanded]{margin-left:auto;margin-bottom:3px;max-width:100%;height:auto;min-height:22px;padding:3px 6px;line-height:1.3;white-space:normal;text-align:left;overflow-wrap:anywhere}
+/* a row whose chevron folds and whose name is a link: a worktree's row, and a module of specs/ */
+.ft-page,.ft-wt{padding-right:8px}
+.ft-page .ft-fold,.ft-wt .ft-fold{display:grid;place-items:center;width:14px;height:22px;margin:0;padding:0;border:0;border-radius:var(--r-xs);background:none;color:var(--ink-3);flex:none}
+.ft-page .ft-fold:hover,.ft-wt .ft-fold:hover{color:var(--ink)}
+.ft-page .ft-fold .chev,.ft-wt .ft-fold .chev{width:14px;height:14px;transition:transform .15s}
+.ft-page .ft-fold[aria-expanded="true"] .chev,.ft-wt .ft-fold[aria-expanded="true"] .chev{transform:rotate(90deg)}
+.ft-page .ft-open,.ft-wt .ft-open{display:flex;gap:6px;flex:1;min-width:0;min-height:var(--fl);color:var(--ink-2)}
+.ft-page .ft-open:hover .nm,.ft-wt .ft-open:hover .nm{color:var(--ink)}
+.ft-page .ft-open .st svg.ic,.ft-wt .ft-open .st svg.ic{color:var(--ink-3)}
+.ft-page[aria-current="true"] .ft-open,.ft-wt[aria-current="true"] .ft-open{color:var(--ink)}
+/* a worktree's row: its name in the code font, the type of its holder, what its holder has not read */
+.ft-wt .nm{font-family:var(--font-mono);font-size:var(--mono-size)}
+.ft-wt[aria-current="true"]{background:var(--side-active)}
+.ft-wt[data-settled] .ft-open{opacity:.6}
+.wt-holder{flex:none;padding:0 5px;border-radius:var(--r-xs);background:var(--surface-2);color:var(--ink-3);font-family:var(--font-mono);font-size:11px;line-height:16px}
+.wt-nobody{display:inline-flex;align-items:center;background:none;padding:0}
+.wt-nobody svg.ic{width:13px;height:13px;color:var(--warn)}
+.wt-unread{display:inline-block;width:7px;height:7px;flex:none;border-radius:2px;background:var(--err)}
+/* the merged docs' row */
+.ft-docs .ft-docs-what{margin-left:auto;font-size:11px}
+.ft-docs .st svg.ic{color:var(--ink-3)}
+/* the menu's names are a step paler than the text; the open place and the row under the pointer have the ink */
+.side :is(.tree-item,.ft-folder,.ft-file .nm,.ft-code .nm,.ft-open){color:var(--ink-3)}
+.side :is(.tree-item:hover,.tree-item[aria-current="true"],.tree-item:hover .nm,[aria-current="true"] .nm,[aria-current="true"] .ft-open,.ft-open:hover .nm){color:var(--ink)}

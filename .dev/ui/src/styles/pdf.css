@@ -1,0 +1,100 @@
+/* A PDF drawn by the page (src/ui/viewers/pdf.tsx): pages as paper, the text over each page
+   invisible and selectable (pdf.js's own text-layer rules, from its viewer's stylesheet), the
+   regions of comments drawn on it, and what changed since master's approval. From the old page's
+   pdf.css and pictures.css. */
+.pdf-wrap{display:grid;gap:var(--s-2);padding:0 var(--s-3) 48px;min-width:0}
+.pdf-bar{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;min-width:0;padding:6px 0;background:var(--bg);white-space:nowrap}
+.pdf-name{color:var(--ink);font-weight:500;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.pdf-where{font-variant-numeric:tabular-nums}
+.pdf-zoom{display:inline-flex;align-items:center;gap:2px}
+.pdf-zoom .icon-btn{width:28px;height:28px}
+.pdf-pct{min-width:3.4em;text-align:center;font-variant-numeric:tabular-nums}
+.pdf-zoom .btn[aria-pressed="true"],.pdf-mark[aria-pressed="true"]{color:var(--ink);background:var(--surface-2)}
+.pdf-loading,.pdf-hint{margin:0}
+.pdf-stale{border:1px solid color-mix(in srgb,var(--warn) 40%,var(--line));border-radius:var(--r-md);background:color-mix(in srgb,var(--warn) 14%,var(--bg))}
+.pdf-missing{margin:var(--s-4) var(--s-3)}
+/* the build of a LaTeX document, said over its PDF while it is not built: a quiet line while it is built anew, the
+   log's error lines under a build that failed. It stands over the pane's scroll, so it stays in sight wherever the
+   PDF is read */
+.pdf-build{flex:0 0 auto;min-width:0;margin:var(--s-2) var(--s-3) 0;border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden;background:var(--surface-2);color:var(--ink-2)}
+.pdf-build .line{border-bottom:0}
+.pdf-build[data-state="failed"]{border-color:color-mix(in srgb,var(--err) 40%,var(--line));background:color-mix(in srgb,var(--err) 10%,var(--bg));color:var(--ink)}
+.pdf-build[data-state="failed"] svg.ic{color:var(--err)}
+.build-errors{margin:0;padding:8px var(--s-4) 10px;border-top:1px solid color-mix(in srgb,var(--err) 25%,var(--line));max-height:240px;overflow:auto;
+  background:var(--bg);color:var(--ink);font-family:var(--font-mono);font-size:var(--mono-size);line-height:1.5;white-space:pre}
+.pdf-pages{display:grid;gap:var(--s-4);justify-items:safe center;overflow-x:auto;padding-bottom:var(--s-2)}
+.pdf-sheet{margin:0;display:grid;gap:4px;justify-items:start;max-width:none}
+.pdf-pg{position:relative;background:#fff;box-shadow:0 0 0 1px var(--line-strong),0 2px 12px rgba(0,0,0,.18);border-radius:1px;overflow:hidden;isolation:isolate}
+.pdf-ink{position:absolute;inset:0}
+.pdf-canvas{display:block;width:100%;height:100%}
+body[data-theme="dark"] :is(.pdf-canvas,.pdf-was){filter:brightness(.94)}
+.pdf-pages[data-mark] .pdf-pg{cursor:wait;touch-action:none}
+.pdf-pages[data-mark] .pdf-pg:has(.textLayer){cursor:crosshair}
+.pdf-pages[data-mark] .pdf-pg *{pointer-events:none}
+.pdf-pages .textLayer{z-index:1}
+
+/* a comment on a region of a page: drawn over it in fractions of it */
+.pic-region{position:absolute;z-index:2;box-sizing:border-box;padding:0;margin:0;pointer-events:none;border-radius:3px;
+  border:2px solid var(--hl-comment-line);background:color-mix(in srgb,var(--hl-comment-line) 16%,transparent);box-shadow:0 0 0 1px rgba(255,255,255,.7)}
+.pic-region[data-draft],.pic-region.is-drawing{border-color:var(--focus);border-style:dashed;background:color-mix(in srgb,var(--focus) 14%,transparent)}
+.pic-region[data-point]{width:16px;height:16px;transform:translate(-50%,-50%);border-radius:50%;border:2px solid #ffffff;background:var(--hl-comment-line);box-shadow:0 0 0 1px rgba(0,0,0,.45)}
+.pic-region[data-point][data-draft],.pic-region[data-point].is-drawing{border-style:solid;background:var(--focus)}
+.pic-region.is-active{outline:2px solid var(--focus);outline-offset:2px;z-index:3}
+
+/* pdf.js's text layer: each run of text placed over its glyphs, transparent, scaled to their width */
+.textLayer{position:absolute;text-align:initial;inset:0;overflow:clip;opacity:1;line-height:1;letter-spacing:normal;word-spacing:normal;
+  -webkit-text-size-adjust:none;text-size-adjust:none;forced-color-adjust:none;transform-origin:0 0;caret-color:CanvasText;z-index:0;
+  --scale-round-x:1px;--scale-round-y:1px;--min-font-size:1;--text-scale-factor:calc(var(--total-scale-factor) * var(--min-font-size));--min-font-size-inv:calc(1 / var(--min-font-size))}
+.textLayer :is(span,br){color:transparent;position:absolute;white-space:pre;cursor:text;transform-origin:0% 0%;user-select:text}
+.textLayer > :not(.markedContent),.textLayer .markedContent span:not(.markedContent){z-index:1;--font-height:0;font-size:calc(var(--text-scale-factor) * var(--font-height));
+  --scale-x:1;--rotate:0deg;transform:rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv))}
+.textLayer .markedContent{display:contents}
+.textLayer[data-main-rotation="90"]{transform:rotate(90deg) translateY(-100%)}
+.textLayer[data-main-rotation="180"]{transform:rotate(180deg) translate(-100%,-100%)}
+.textLayer[data-main-rotation="270"]{transform:rotate(270deg) translateX(-100%)}
+.textLayer ::selection{background:color-mix(in srgb,AccentColor,transparent 50%);color:transparent}
+.textLayer br::selection{background:transparent}
+.textLayer .endOfContent{display:block;position:absolute;inset:100% 0 0;z-index:0;cursor:default;user-select:none}
+.textLayer.selecting .endOfContent{top:0}
+
+/* what changed since master's approval, said once, on the pages: the frames of the pages that
+   differ, the new words green where they stand, the bands of a page's picture that changed, a note
+   where a page was removed; all of it hidden while the review's diff is (h). No page has a label
+   above it. The line under the bar says only why nothing is compared, or that a section's place
+   was not found */
+.rv-pdf .pane-scroll{overflow-anchor:none}                  /* the viewer keeps master's place itself */
+.pdf-line{margin:0;padding:6px 10px;border:1px solid var(--line);border-left:3px solid var(--line-strong);border-radius:var(--r-sm);background:var(--surface);color:var(--ink-2)}
+.pdf-sheet:is([data-df="changed"],[data-df="moved"]) .pdf-pg{box-shadow:0 0 0 2px var(--warn),0 2px 12px rgba(0,0,0,.18)}
+.pdf-sheet[data-df="added"] .pdf-pg{box-shadow:0 0 0 3px var(--ok),0 2px 12px rgba(0,0,0,.18)}
+.pdf-band{position:absolute;z-index:0;outline:2px solid var(--warn);outline-offset:1px;pointer-events:none}
+.pdf-removed{justify-self:stretch;display:grid;gap:4px;padding:10px 14px;border:1px dashed var(--err);border-radius:var(--r-sm);background:var(--df-del);font-size:13px;color:var(--ink-2)}
+.pdf-removed .pdf-out{display:block;color:var(--ink-3);text-decoration:line-through;overflow-wrap:anywhere}
+.textLayer ins.df{color:transparent;background:color-mix(in srgb,var(--ok) 32%,transparent);text-decoration:none;border-radius:0}
+.pdf-sheet.df-cur{outline:none}
+.pdf-sheet.df-cur .pdf-pg,.pdf-removed.df-cur{box-shadow:0 0 0 3px var(--focus),0 2px 12px rgba(0,0,0,.18)}
+.pdf-band.df-cur{outline:3px solid var(--focus);outline-offset:2px}
+[data-diff="off"] :is(.pdf-removed,.pdf-band){display:none}
+[data-diff="off"] .pdf-sheet[data-df] .pdf-pg{box-shadow:0 0 0 1px var(--line-strong),0 2px 12px rgba(0,0,0,.18)}
+[data-diff="off"] .textLayer ins.df{background:none}
+
+/* f: a changed page drawn as master approved it, over the page as it is now */
+.pdf-was{position:absolute;inset:0;width:100%;height:100%;z-index:2;background:#fff}
+.pdf-flip-note{font-size:12px}
+.pdf-flip{font-weight:600;color:var(--focus)}
+.pdf-sheet[data-flipped] .pdf-pg{box-shadow:0 0 0 3px var(--focus),0 2px 12px rgba(0,0,0,.18)}
+
+/* beside a LaTeX source: the place in the PDF of the lines master reads there */
+.pdf-here{position:absolute;left:0;width:3px;background:color-mix(in srgb,var(--focus) 70%,transparent);z-index:2;pointer-events:none}
+
+/* "Every change" in the bar of a PDF reviewed on its own opens the list of every change (56); a PDF opened in a new tab (55) */
+.pdf-line-row{display:flex;align-items:center;gap:8px;min-width:0}
+.pdf-line-row>.pdf-line{flex:1;min-width:0}
+.pdf-more{flex:none}
+.pdf-more[aria-expanded="true"]{color:var(--ink);background:var(--surface-2)}
+.pdf-more svg.ic{width:13px;height:13px}
+.pdf-panel{display:grid;gap:6px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface)}
+.pdf-panel h2{margin:0}
+.pdf-panel p{margin:0}
+.pdf-panel ol{margin:0;padding-left:20px;display:grid;gap:2px;font-size:13px}
+.pdf-removed.df-cur,.pdf-sheet.df-cur .pdf-pg{box-shadow:0 0 0 3px var(--focus)}
+.pdf-open svg.ic{width:14px;height:14px}

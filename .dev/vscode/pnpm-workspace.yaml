@@ -1,0 +1,5 @@
+# The two dependencies that bring an install script are reviewed here: neither script is run.
+# (esbuild's only checks its own binary, which comes as a package of its own; the signing tool's is not needed to build the package.)
+allowBuilds:
+  esbuild: false
+  '@vscode/vsce-sign': false

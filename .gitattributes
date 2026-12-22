@@ -1,0 +1,3 @@
+# Every file has the same bytes on every system: reviews are bound to exact bytes, and the shell
+# scripts do not run with CRLF. Nothing is converted, on checkout or on commit.
+* -text

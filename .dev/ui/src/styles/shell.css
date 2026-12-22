@@ -1,0 +1,35 @@
+/* The shell's later parts: drawers in a narrow window, Skip to content, the notices of the top bar. Each rule that draws with --accent stands again with --accent-line for the Write and Read
+   spaces in this file (test/unit/space.test.ts). */
+
+/* Skip to content (79): the first Tab shows it (.skip in app.css); the main view takes the focus */
+.main:focus{outline:none}
+.line-connecting{background:var(--surface-2);color:var(--ink-2)}
+
+/* The row of the words this tab keeps on another file (47) */
+.writing-row{grid-column:1 / -1;display:flex;align-items:center;gap:10px;padding:4px var(--s-4);background:var(--surface-2);border-bottom:1px solid var(--line);color:var(--ink-2)}
+
+/* The page's own notices of what came to wait (71), above the toast */
+.need-notices{position:fixed;right:16px;bottom:64px;z-index:85;display:grid;gap:6px;max-width:min(420px,90vw)}
+.need-notice{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:var(--r-md);background:var(--surface-pop);border:1px solid var(--pop-line);box-shadow:var(--shadow-pop);font-size:13px;color:var(--ink)}
+.need-notice .toast-act{color:var(--accent-text)}
+
+/* Drawers in a narrow window (78): under 1,100 px the side menu stands behind the menu button, under 900 px the
+   comments behind "Comments 3". The menu button and "Comments" stand only where their drawer is one. */
+.topbar .menu-btn,.titlerow .margin-btn{display:none}
+.scrim{display:none}
+@media (max-width:68.75em){
+  .topbar .menu-btn{display:inline-grid}
+  .side{position:fixed;z-index:75;top:var(--topbar-h);bottom:0;left:0;width:min(max(320px,var(--side-w)),86vw);transform:translateX(-105%);visibility:hidden;box-shadow:var(--shadow-pop)}
+  .side[data-open]{transform:none;visibility:visible}
+  .side-edge{display:none}
+  .scrim{display:block;position:fixed;inset:var(--topbar-h) 0 0 0;z-index:74;background:rgba(0,0,0,.28)}
+}
+@media (max-width:56.25em){
+  .titlerow .margin-btn{display:inline-flex}
+  .margin{position:fixed;z-index:75;top:var(--topbar-h);bottom:0;right:0;width:min(360px,92vw);transform:translateX(105%);visibility:hidden;border-left:1px solid var(--line);box-shadow:var(--shadow-pop)}
+  .margin[data-open]{transform:none;visibility:visible}
+}
+
+/* Text and controls grow above a window of 120em (80): by 0.3% of the width beyond it, up to 137.5%; the page's
+   zoom is set by src/layout.ts (`fitWide`) */
+html[data-wide]{zoom:var(--wide,1)}

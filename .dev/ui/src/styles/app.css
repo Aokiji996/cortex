@@ -1,0 +1,407 @@
+/* The page's look: its type, its shape and its colours, light and dark (tokens, base, frame), and the
+   inbox, projects, questions and review of the page. A file's text (doc.css), a PDF (pdf.css),
+   and KaTeX's formulas are imported here, and one stylesheet per feature after them (tree.css, the
+   side menu and its trees; inbox.css, the lists of rows; worktrees.css, a project's worktrees and a
+   worktree's page; the others for other parts of the page). */
+@import "./layout.css";                                  /* the layout's numbers to tune, all in one place */
+@import "katex/dist/katex.css";
+@import "./doc.css";
+@import "./pdf.css";
+@import "./tree.css";
+@import "./inbox.css";
+@import "./guards.css";
+@import "./shell.css";
+@import "./comments.css";
+@import "./send.css";
+@import "./pictures.css";
+@import "./facts.css";
+@import "./worktrees.css";
+@import "./away.css";
+@import "./problems.css";
+/* ==========================================================================
+   1. TOKENS
+   The page's one look, Bean: a document's text lies on a sheet of its own, white in the light theme, and the menus
+   and the comments share a soft bean-green ground around it (hue 140, chroma 0.032) with no line between them; a
+   leaf green (hue 156) for what is active or selected; the ink a deep green-black. Larger, rounder type, soft corners.
+   The colours of meaning are not the theme's green: approved a yellower green (hue 135), what waits a red-orange
+   (--wait), a comment's mark and what is changed amber, an error red, an explanation and information blue-cyan
+   (hue 230). Each text colour measures 4.5:1 or more on every ground it stands on, in both themes (WCAG 2, 1.4.3);
+   the focus ring 3:1 or more (1.4.11).
+   ========================================================================== */
+:root{
+  --r-xs:5px; --r-sm:8px; --r-md:10px; --r-lg:14px; --r-xl:18px; --r-pill:9999px;
+  --s-1:4px; --s-2:8px; --s-3:12px; --s-4:16px; --s-5:24px; --s-6:32px;
+  --topbar-h:52px; --title-h:48px;
+  --side-w:var(--side-least); --margin-w:var(--margin-full);   /* the widths at work (layout.css): src/side.ts writes them on the root */
+  --paper:#ffffff; --paper-ink:#1a1a1a; --paper-ink-2:#55534e;
+}
+
+/* ---------- type, shape ---------- */
+body{
+  --font-ui:Lato,Seravek,"Gill Sans Nova",Cabin,Ubuntu,Calibri,"Trebuchet MS","Noto Sans",sans-serif;
+  --font-display:var(--font-ui);
+  --font-mono:"JetBrains Mono",ui-monospace,monospace;
+  --h1:700 31px/1.25 var(--font-ui); --h1-track:-.2px;
+  --h2:700 22px/1.35 var(--font-ui); --h2-track:0;
+  --h3:700 18.5px/1.4 var(--font-ui); --h3-track:0;
+  --body:400 17.5px/1.8 var(--font-ui); --body-track:0;
+  --ui-size:14px; --cap:13px; --mono-size:14px;
+  --eb-size:12.5px; --eb-w:700; --eb-track:.02em; --eb-case:none;
+  --btn-h:38px; --btn-px:18px; --btn-w:500;
+  --tab-r:var(--r-md); --tab-pad:8px 14px; --tab-line:transparent; --tab-ink:var(--ink-3);
+  --tab-on-bg:var(--surface); --tab-on-ink:var(--ink); --tab-on-line:transparent;
+  --kind-r:var(--r-pill); --kind-w:500; --kind-line:transparent;
+  --doc-bg:transparent; --doc-line:transparent; --doc-r:0; --doc-pad:8px 8px;
+  --card-bg:var(--surface); --card-line:transparent;
+  --k-choose-bg:var(--accent); --k-choose-ink:var(--on-accent);
+}
+/* --hl-comment-line: a comment's colour (a card's passage, a diagram's part, a region); --hl-comment-mark: the line
+   under a comment's words, darker in the light theme to stand apart on every highlight (doc.css). --sheet: the white
+   under a document's text; --sheet-surface, -surface-2, -line: a code block's, a table head's and
+   a line's colours on it. --wait: what waits for master (a ring, a count). --tg1 to --tg6: the trees' guide lines,
+   quiet tones of the ground (tree.css). */
+body[data-theme="light"]{
+  --bg:#dbecd8; --sheet:#ffffff; --side-bg:#dbecd8; --side-hover:#d0e3cc; --side-active:#c6dcc1;
+  --surface:#d3e4cf; --surface-2:#cadcc6; --surface-pop:#f3f9f1;
+  --line:#cdddca; --line-strong:#b3c3af; --pop-line:#b3c3af;
+  --ink:#1e271d; --ink-2:#2f392d; --ink-3:#4d5a4a; --ink-4:#556252;
+  --accent:#286a45; --accent-hover:#1f5d3c; --accent-press:#175132; --on-accent:#ffffff;
+  --accent-text:#1a5e3a; --focus:#277e50; --brand:#286a45;
+  --btn2-bg:#f3f9f1; --btn2-line:#b3c3af; --input-bg:#f3f9f1; --input-line:#b3c3af;
+  --card-shadow:0 1px 2px rgba(38,50,35,0.07); --shadow-pop:0 2px 6px rgba(38,50,35,0.08),0 14px 40px rgba(38,50,35,0.13);
+  --sheet-shadow:0 1px 2px rgba(38,50,35,0.05),0 10px 36px rgba(38,50,35,0.07);
+  --sheet-surface:#eff6ed; --sheet-surface-2:#e7f0e5; --sheet-line:#dce6da;
+  --hl-comment:rgba(240,190,90,.38); --hl-comment-line:#b37903; --hl-comment-mark:#794400; --hl-decided:rgba(246,215,84,.55);
+  --hl-explain:rgba(41,107,136,0.2); --hl-explain-line:#296b88;
+  --ok:#346014; --warn:#7e4f04; --err:#9e2822; --info:#0e5d7b; --wait:#a63412;
+  --tg1:#96bba6; --tg2:#b3bd99; --tg3:#94b9bd; --tg4:#cabd9a; --tg5:#9badc1; --tg6:#d1b49e;
+}
+body[data-theme="dark"]{
+  --bg:#0f160d; --sheet:#171e15; --side-bg:#0f160d; --side-hover:#151d13; --side-active:#1c281a;
+  --surface:#171e15; --surface-2:#1e271c; --surface-pop:#1a2218;
+  --line:#20281e; --line-strong:#333e30; --pop-line:#333e30;
+  --ink:#dee8dc; --ink-2:#c6d2c4; --ink-3:#96a393; --ink-4:#8d998a;
+  --accent:#61ab7e; --accent-hover:#6db78a; --accent-press:#559a71; --on-accent:#0b1209;
+  --accent-text:#80cb9d; --focus:#73c694; --brand:#61ab7e;
+  --btn2-bg:#1a2218; --btn2-line:#333e30; --input-bg:#0f160d; --input-line:#333e30;
+  --card-shadow:none; --shadow-pop:0 0 0 1px rgba(0,0,0,.4),0 12px 32px rgba(0,0,0,.55);
+  --sheet-shadow:0 0 0 1px rgba(222,232,220,0.04);
+  --sheet-surface:#1d261b; --sheet-surface-2:#242d22; --sheet-line:#283125;
+  --hl-comment:rgba(226,170,74,.26); --hl-comment-line:#e6b55d; --hl-comment-mark:#e6b55d; --hl-decided:rgba(214,182,52,.34);
+  --hl-explain:rgba(106,186,217,0.22); --hl-explain-line:#6abad9;
+  --ok:#89c566; --warn:#e6b55d; --err:#eb827b; --info:#6abad9; --wait:#f19266;
+  --tg1:#42604f; --tg2:#5a6245; --tg3:#3d5f63; --tg4:#6d6245; --tg5:#475768; --tg6:#725b4a;
+  --paper:#eef0ea; --paper-ink:#0f160d;                   /* a PDF page stays paper, a little dimmed */
+}
+
+/* ==========================================================================
+   2. BASE
+   ========================================================================== */
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column;overflow:hidden;background:var(--bg);color:var(--ink-2);
+  font:400 var(--ui-size)/1.5 var(--font-ui);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+[hidden]{display:none!important}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+h1,h2,h3,p,ul,ol,blockquote,figure{margin:0}
+ul,ol{padding:0;list-style:none}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:var(--r-xs)}
+.skip{position:absolute;left:8px;top:-40px;background:var(--accent);color:var(--on-accent);padding:6px 10px;border-radius:var(--r-md);z-index:100}
+.skip:focus{top:8px}
+svg.ic{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.mono{font-family:var(--font-mono);font-size:var(--mono-size)}
+.eyebrow{font-size:var(--eb-size);font-weight:var(--eb-w);letter-spacing:var(--eb-track);text-transform:var(--eb-case);color:var(--ink-3);line-height:1.3}
+.muted{color:var(--ink-3)}
+.cap{font-size:var(--cap);line-height:1.4}
+.spacer{flex:1 1 auto;min-width:0}
+@media (prefers-reduced-motion:no-preference){ .side,.margin,.btn,.tab,.tree-item{transition:background-color .15s,transform .18s ease} }
+
+/* ---------- buttons ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:var(--btn-h);padding:0 var(--btn-px);
+  border:1px solid transparent;border-radius:var(--r-md);font-size:14px;font-weight:var(--btn-w);line-height:1;white-space:nowrap;background:none}
+.btn-primary{background:var(--accent);color:var(--on-accent)}
+.btn-primary:hover{background:var(--accent-hover)}
+.btn-primary:active{background:var(--accent-press)}
+.btn-primary:disabled{background:var(--surface-2);color:var(--ink-4);cursor:default}
+.btn-secondary{background:var(--btn2-bg);color:var(--ink);border-color:var(--btn2-line)}
+.btn-secondary:hover{background:var(--surface-2)}
+.btn-ghost{color:var(--ink-2)}
+.btn-ghost:hover{background:var(--surface-2)}
+.btn-ghost[aria-pressed="true"]{background:var(--surface-2);color:var(--ink)}
+.btn-sm{height:28px;padding:0 10px;font-size:13px;border-radius:var(--r-sm)}
+.btn-link{background:none;border:0;padding:0;color:var(--accent-text);font-weight:500;font-size:13px}
+.btn-link:hover{text-decoration:underline}
+.icon-btn{display:inline-grid;place-items:center;width:32px;height:32px;border:0;border-radius:var(--r-md);background:none;color:var(--ink-2)}
+.icon-btn:hover,.icon-btn[aria-expanded="true"]{background:var(--surface-2);color:var(--ink)}
+.icon-btn svg.ic{width:18px;height:18px}
+
+/* ---------- tabs ---------- */
+.tabs{display:flex;align-items:center;gap:4px;min-width:0}
+.tab{display:inline-flex;align-items:center;gap:6px;padding:var(--tab-pad);border:1px solid var(--tab-line);border-radius:var(--tab-r);
+  background:transparent;color:var(--tab-ink);font-size:14px;font-weight:500;line-height:1.3;white-space:nowrap}
+.tab:hover{color:var(--ink)}
+.tab[aria-selected="true"],.tab[aria-pressed="true"]{background:var(--tab-on-bg);color:var(--tab-on-ink);border-color:var(--tab-on-line)}
+.tabs-sm .tab{padding:4px 10px;font-size:13px}
+
+/* ---------- pills, kinds, status ---------- */
+.pill{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:var(--r-pill);background:var(--surface-2);color:var(--ink-2);font-size:var(--cap);line-height:1.4;white-space:nowrap}
+.kind{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:var(--kind-r);border:1px solid var(--kind-line);
+  font-size:var(--cap);font-weight:var(--kind-w);line-height:1.4;white-space:nowrap}
+.kind svg.ic{width:13px;height:13px}
+.kind-choose{background:var(--k-choose-bg);color:var(--k-choose-ink)}
+.dot{width:8px;height:8px;border-radius:50%;flex:none;background:var(--ink-4)}
+.dot-review{background:transparent;border:2.5px solid var(--wait)}
+
+/* ---------- inputs ---------- */
+.field{display:grid;gap:4px}
+.field label{font-size:var(--cap);font-weight:500;color:var(--ink-2)}
+.input{width:100%;background:var(--input-bg);color:var(--ink);border:1px solid var(--input-line);border-radius:var(--r-md);padding:8px 12px;font-size:14px;line-height:1.5;resize:vertical}
+.input::placeholder{color:var(--ink-4)}
+.input:focus{outline:2px solid var(--focus);outline-offset:0;border-color:var(--focus)}
+.switch{position:relative;width:34px;height:20px;border-radius:var(--r-pill);border:1px solid var(--line-strong);background:var(--surface-2);padding:0;flex:none}
+.switch::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--ink-3);transition:transform .15s}
+.switch[aria-checked="true"]{background:var(--brand);border-color:var(--brand)}
+.switch[aria-checked="true"]::after{transform:translateX(14px);background:var(--on-accent)}
+
+/* ---------- popovers ---------- */
+.pop-wrap{position:relative}
+.pop{position:absolute;right:0;top:calc(100% + 6px);z-index:60;min-width:260px;padding:8px;background:var(--surface-pop);
+  border:1px solid var(--pop-line);border-radius:var(--r-lg);box-shadow:var(--shadow-pop);color:var(--ink-2)}
+.pop-row{display:flex;align-items:center;gap:10px;padding:8px;border-radius:var(--r-sm)}
+.pop-row .lbl{flex:1;min-width:0}
+.pop-row .lbl b{display:block;color:var(--ink);font-weight:500}
+.pop-sep{height:1px;background:var(--line);margin:4px 0}
+/* the gear's Layout part (ui/tune.tsx): small and quiet, its two controls on lines under its label */
+.tune-row{flex-wrap:wrap;row-gap:4px}
+.tune-row .tune-reset{font-size:var(--cap)}
+.tune-row .tune-reset:disabled{color:var(--ink-4);cursor:default;text-decoration:none}
+.tune-body{flex:1 1 100%;display:grid;gap:6px;padding-left:26px}
+.tune-line{display:flex;align-items:center;gap:8px;font-size:var(--cap);color:var(--ink-2)}
+.tune-line input{margin:0;accent-color:var(--accent)}
+.tune-line input[type="range"]{flex:1;min-width:0}
+.tune-val{min-width:2.6em;text-align:end;font-variant-numeric:tabular-nums;color:var(--ink)}
+/* the list of the page's keys */
+.keys-wrap{position:fixed;inset:0;z-index:90;display:grid;place-items:center;pointer-events:none}
+.keys{pointer-events:auto;width:min(440px,calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:auto;padding:16px 18px;background:var(--surface-pop);border:1px solid var(--pop-line);border-radius:var(--r-lg);box-shadow:var(--shadow-pop);color:var(--ink-2)}
+.keys h2{margin:0 0 8px}
+.keys dl{margin:0 0 10px;display:grid;gap:4px}
+.keys dl>div{display:grid;grid-template-columns:92px minmax(0,1fr);align-items:baseline;gap:8px}
+.keys dt,.keys dd{margin:0;font-size:13px}
+kbd{display:inline-block;min-width:20px;padding:0 5px;font:inherit;font-size:12px;line-height:18px;text-align:center;color:var(--ink);background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r-xs)}
+
+
+/* ==========================================================================
+   3. APP FRAME
+   ========================================================================== */
+.app{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:var(--side-w) minmax(0,1fr);grid-template-rows:var(--topbar-h) minmax(0,1fr)}
+.topbar{grid-column:1/-1;display:flex;align-items:center;gap:var(--s-3);padding:0 var(--s-3) 0 var(--s-4);border-bottom:1px solid transparent;background:var(--bg);min-width:0}
+.brand{display:flex;align-items:center;gap:8px;color:var(--ink);font-weight:600;font-size:15px;letter-spacing:var(--h3-track);width:calc(var(--side-w) - var(--s-4) - var(--s-3));flex:none}
+.brand-mark{width:22px;height:22px;border-radius:var(--r-sm);background:var(--brand);display:grid;place-items:center;color:var(--on-accent)}
+.brand-mark svg.ic{width:14px;height:14px;stroke-width:2.2}
+.side{grid-row:2;grid-column:1;background:var(--side-bg);border-right:1px solid transparent;overflow:auto;scrollbar-gutter:stable;padding:var(--s-3) var(--s-2) var(--s-5)}
+/* the side menu's width (src/side.ts): as wide as its longest row shows, from --side-least up to a largest width, or as
+   master dragged its edge. The edge is a line in the focus colour under the pointer; a double-click on it gives the
+   menu back to its rows. A copy of the menu, out of sight, is what the rows are measured on, each on one line and in
+   the weight of the open row; a box of the reading column's width, out of sight, tells the column's width */
+.side-edge{grid-row:2;grid-column:1;justify-self:end;position:relative;z-index:6;width:9px;margin-right:-5px;cursor:col-resize;touch-action:none}
+.side-edge::after{content:"";position:absolute;top:0;bottom:0;left:3.5px;width:2px;background:transparent}
+.side-edge:hover::after,.side-edge:focus-visible::after,.app[data-sizing] .side-edge::after{background:var(--focus)}
+.side-edge:focus-visible{outline:none}
+.app[data-sizing]{cursor:col-resize;user-select:none;-webkit-user-select:none}
+.side.side-probe{position:absolute;left:0;top:0;width:max-content;height:auto;max-height:none;visibility:hidden;overflow-y:scroll;transform:none;pointer-events:none;contain:layout style}
+.side-probe :is(.tree-item,.proj-open){font-weight:500}
+.doc.md.side-column-probe{position:absolute;left:-10000px;top:0;visibility:hidden;width:var(--read-measure)!important;max-width:none!important;height:0;margin:0;padding:0!important;overflow:hidden;pointer-events:none;box-shadow:none}
+
+.main{position:relative;grid-row:2;grid-column:2;min-width:0;min-height:0;display:flex;flex-direction:column;background:var(--bg);container-type:inline-size;container-name:main}
+.view{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+.titlerow{flex:none;display:flex;align-items:center;gap:var(--s-3);min-height:var(--title-h);padding:0 var(--s-4);border-bottom:1px solid transparent;white-space:nowrap;min-width:0}
+.titlerow>*{flex:none}
+.titlerow>.spacer{flex:1 1 0}
+/* a head's crumb is text that wraps: a project's, a worktree's, a folder's and a file's name are shown whole, however
+   long, at their joints (`Name`, ui/parts.tsx) or anywhere; the head grows with it. One line of it is as high as the
+   head, so a head of one line stands as it always did */
+.titlerow>.crumb{flex:0 1 auto;padding:calc((var(--title-h) - 22px)/2) 0}
+.crumb{display:block;min-width:0;font-size:14px;line-height:21px;color:var(--ink-3);white-space:normal;overflow-wrap:anywhere}
+.crumb>*{margin-right:6px}
+.crumb>:last-child{margin-right:0}
+.crumb b,.crumb-dir,.crumb-name{color:var(--ink);font-weight:600}
+.crumb>.kind-icon{display:inline-grid;vertical-align:middle;margin-top:-5px;margin-bottom:-5px}
+.crumb>svg.ic{vertical-align:-3px}
+/* under an icon that starts the crumb, the lines that follow start where the first line's words do */
+.crumb:has(>.kind-icon:first-child){padding-left:36px;text-indent:-36px}
+.crumb:has(>svg.ic:first-child){padding-left:22px;text-indent:-22px}
+.crumb>*{text-indent:0}
+.crumb .path{white-space:normal}
+/* a name moves whole to the next line before it is broken: it breaks only where it is longer than the line */
+.crumb :is(.crumb-link,.crumb-wt,.crumb-dir,.crumb-name),.crumb>b{display:inline-block;max-width:100%}
+.crumb .mono,.crumb-wt{line-height:1}
+/* a review's head: the crumb keeps to the first line beside Back, and what does not fit beside it stands on a line
+   under it; Back and the rest are as high as one line of the head (--back-w: the room Back takes) */
+.review .titlerow{flex-wrap:wrap;row-gap:0}
+.review .titlerow>.crumb{align-self:flex-start;max-width:calc(100% - var(--back-w,6rem));padding-bottom:3px}
+.review .titlerow>:not(.crumb,.spacer){margin-top:calc((var(--title-h) - 29px)/2);margin-bottom:calc((var(--title-h) - 29px)/2)}
+.review .titlerow>.btn:first-child{align-self:flex-start}
+/* the decision (Reject, Approve with a note, Approve) is one group on one line: short of room, the crumb wraps and the
+   group moves whole to the line under it, never split */
+.titlerow>.decide{display:inline-flex;flex:none;flex-wrap:nowrap;align-items:center;gap:var(--s-2)}
+.titlerow>.decide:empty{display:none}
+.progress-page .titlerow{--back-w:8rem}
+.crumb button{background:none;border:0;padding:0;color:var(--ink-3)}
+.crumb button:hover{color:var(--ink)}
+.scroll{position:relative;flex:1 1 auto;min-height:0;overflow:auto;scrollbar-gutter:stable}
+
+/* the menu at a selection (step 2) */
+.sel-menu{position:fixed;z-index:80;display:flex;gap:2px;padding:4px;background:var(--surface-pop);border:1px solid var(--pop-line);border-radius:var(--r-md);box-shadow:var(--shadow-pop)}
+.sel-menu .btn{height:28px;padding:0 10px;font-size:13px}
+
+/* ---------- empty states ---------- */
+.empty{flex:1;display:grid;place-items:center;padding:var(--s-6)}
+.empty-box{max-width:420px;text-align:center;display:grid;gap:var(--s-2);justify-items:center}
+.empty-box h1{font:var(--h1);letter-spacing:var(--h1-track);color:var(--ink)}
+.empty-box .glyph{width:48px;height:48px;border-radius:var(--r-lg);background:var(--surface);display:grid;place-items:center;color:var(--ink-3);margin-bottom:var(--s-2)}
+.empty-box .glyph svg.ic{width:22px;height:22px}
+
+.toast{position:fixed;left:50%;bottom:calc(0px + 16px);transform:translateX(-50%);z-index:90;max-width:min(560px,90vw);padding:10px 16px;border-radius:var(--r-md);
+  background:var(--ink);color:var(--bg);font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+
+
+/* ==========================================================================
+   4. THE PAGE: shell lines, rows, projects, questions
+   ========================================================================== */
+#root{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+a{color:inherit;text-decoration:none}
+code{font-family:var(--font-mono);font-size:.92em}
+.topbar-right{display:flex;align-items:center;gap:var(--s-2);margin-left:auto;flex:none}
+.conn{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 4px;border-radius:var(--r-pill);color:var(--ink-3);font-size:12px}
+.conn .dot{background:var(--ink-4)}
+.conn[data-conn="live"] .dot{background:var(--ok)}
+.conn[data-conn="lost"]{color:var(--err)}
+.conn[data-conn="lost"] .dot{background:var(--err)}
+.tree-label{display:block;margin-top:var(--s-3);padding:8px 8px 4px;color:var(--ink-3)}
+.tree-label:hover,.tree-label[aria-current="true"]{color:var(--ink)}
+/* a count of what waits, filled in the colour of what waits: strong on the quiet ground */
+.need{display:inline-block;min-width:20px;height:18px;padding:0 6px;border-radius:9px;border:0;
+  background:var(--wait);color:var(--sheet);font-size:11px;font-weight:600;line-height:18px;text-align:center;font-variant-numeric:tabular-nums;flex:none}
+.line{display:flex;align-items:center;gap:8px;padding:8px var(--s-4);border-bottom:1px solid var(--line);font-size:13px}
+.line-lost{background:color-mix(in srgb,var(--err) 12%,var(--bg));color:var(--err)}
+.line-updated{background:color-mix(in srgb,var(--warn) 14%,var(--bg));color:var(--ink)}
+.crumb-link{color:var(--ink-3)}
+.crumb-link:hover{color:var(--ink)}
+.btn-danger{background:var(--err);color:#fff}
+.btn-danger:hover{filter:brightness(.92)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn svg.ic{width:14px;height:14px}
+.toast-err{background:var(--err);color:#fff}
+.refused{display:block;margin-top:4px;color:var(--err);font-size:13px;overflow-wrap:anywhere}
+.refused.bar{margin:0;padding:8px var(--s-4);border-bottom:1px solid var(--line);background:var(--surface-pop)}
+/* a line that comes (the hub does not answer, the file changed, a refusal) lies over the page's foot and moves no text */
+.review{position:relative}
+:is(.main,.review)>:is(.line,.refused.bar){position:absolute;z-index:40;left:50%;bottom:16px;transform:translateX(-50%);width:max-content;max-width:min(44rem,calc(100% - 32px));
+  border:1px solid var(--line-strong);border-radius:var(--r-md);box-shadow:var(--shadow-pop)}
+:is(.main,.review)>:is(.line,.refused.bar)~:is(.line,.refused.bar){bottom:64px}
+.warn-text{color:var(--warn)}
+.path{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+.cmd{display:block;padding:10px 12px;border-radius:var(--r-md);background:var(--input-bg);border:1px solid var(--input-line);color:var(--ink);font-family:var(--font-mono);font-size:var(--mono-size);line-height:1.5;overflow-x:auto;white-space:pre}
+.empty-note{padding:14px;border:1px dashed var(--line-strong);border-radius:var(--r-lg);color:var(--ink-3);font-size:14px}
+
+/* ---------- a question ---------- */
+.qcard{display:grid;gap:var(--s-2);padding:var(--s-4);border:1px solid var(--line);border-radius:var(--r-lg);background:var(--bg);min-width:0}
+.qcard:focus{outline:none}
+.qcard:focus-within{border-color:var(--line-strong)}
+.qcard-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.qcard-head .who{font-size:var(--cap);color:var(--ink-3)}
+.qcard-text{color:var(--ink);font-weight:500;font-size:15px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+.qcard-context{color:var(--ink-2);font-size:14px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.qcard-answer{font-size:13px;color:var(--ink);padding:8px 10px;border-radius:var(--r-md);background:var(--surface)}
+.qcard-foot{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.opts{display:grid;gap:6px}
+.opt{display:grid;grid-template-columns:16px 24px 1fr;gap:10px;align-items:start;width:100%;text-align:left;padding:8px 10px;border:1px solid var(--input-line);border-radius:var(--r-md);background:var(--input-bg);color:var(--ink-2);font-size:14px;line-height:1.45}
+.opt:hover{border-color:var(--accent)}
+.opt .ltr{width:22px;height:22px;border-radius:var(--r-xs);display:grid;place-items:center;background:var(--surface-2);color:var(--ink);font-weight:600;font-size:12px}
+.opt b{color:var(--ink);font-weight:500}
+.opt small{display:block;color:var(--ink-3);font-size:13px}
+.opt-mark{display:grid;place-items:center;padding-top:3px;color:var(--accent-text)}
+.opt-mark svg.ic{width:14px;height:14px}
+.opt[aria-checked="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.opt[aria-checked="true"] .ltr{background:var(--accent);color:var(--on-accent)}
+.opt:disabled{cursor:default;opacity:.7}
+
+/* ---------- the review of one item ---------- */
+.review .titlerow{overflow-x:auto}
+.titlerow>.rv-meta{flex:0 8 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}   /* the kind, the agent and the time give way before the item's name */
+.line-stale{background:color-mix(in srgb,var(--warn) 14%,var(--bg));color:var(--ink)}
+.rv-body{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) var(--margin-w)}
+.rv-main{min-width:0;min-height:0;display:flex;flex-direction:column;border-right:1px solid transparent}
+.rv-main>.pane-scroll,.rv-main>.empty{flex:1 1 auto}
+.rv-loading{padding:var(--s-4)}
+.pane-scroll{position:relative;flex:1 1 auto;min-height:0;overflow:auto;scrollbar-gutter:stable}
+/* a pane keeps the room of its scroll bar, on both sides where a document is centred in it */
+:is(.pane-scroll,.scroll):has(.doc.md){scrollbar-gutter:stable both-edges}
+.rv-split{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+.rv-pane{min-width:0;min-height:0;display:flex;flex-direction:column}
+.rv-pane+.rv-pane{border-left:1px solid var(--line)}
+.rv-pdf{background:var(--surface)}
+.rv-doc .doc:not(.md){padding-top:var(--s-4)}
+.review[data-ro] .rv-body{grid-template-columns:minmax(0,1fr)}
+.review[data-ro] .rv-main{border-right:0}
+/* a project's docs tree in its own view: only where the side menu shows none (a narrow window) */
+.pv-tree{display:none}
+.pv-tree-box{padding:6px;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--side-bg)}
+/* the head's diff button, the count of changes and the steps through them */
+.diffbox{display:flex;align-items:center;gap:2px;flex:none}
+.diffbox .dfn{padding:0 6px;white-space:nowrap;color:var(--ink-2)}
+.diffbox .dfn b{color:var(--ink);font-weight:600}
+.diffbox .icon-btn{width:28px;height:28px}
+.diffbox .dft[disabled]{opacity:.75;cursor:default}
+.dft kbd{font:inherit;font-size:11px;line-height:16px;min-width:0;padding:0 4px;margin-left:2px;border:1px solid var(--line-strong);border-radius:3px;color:var(--ink-3);background:none}
+svg.ic.up{transform:rotate(-90deg)}
+svg.ic.down{transform:rotate(90deg)}
+
+/* the margin: the comment being written and the unsent ones (a sent comment is not shown) */
+.margin{min-width:0;min-height:0;overflow:auto;scrollbar-gutter:stable;padding:var(--s-3) var(--s-3) 64px;display:flex;flex-direction:column;gap:var(--s-3);background:var(--bg)}
+.margin-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 8px;min-height:28px}
+.cmt-group{display:grid;gap:var(--s-2)}
+/* a comment is a note laid on the ground beside the sheet; the box being written keeps its frame */
+.cmt,.composer{display:grid;gap:6px;padding:var(--s-3);border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface);min-width:0}
+.cmt{cursor:pointer;border:0;background:var(--surface-pop);box-shadow:var(--card-shadow)}
+.cmt[data-lost]{box-shadow:var(--card-shadow),inset 3px 0 0 var(--warn)}
+.composer{border-color:var(--focus);box-shadow:0 0 0 1px var(--focus)}
+.cmt-where{display:flex;align-items:center;gap:6px;color:var(--ink-3);min-width:0}
+.cmt-pill{font-size:11px;padding:0 6px}
+.cmt-quote{margin:0;padding:2px 0 2px 10px;border-left:3px solid var(--hl-comment-line);color:var(--ink-2);font-size:13px;overflow-wrap:anywhere}
+.cmt-text{color:var(--ink);font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.cmt-acts{display:flex;gap:12px}
+.composer-foot{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+
+@media (max-width:899px){
+  .rv-split[data-layout="latex"]{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr)}
+  .rv-split[data-layout="latex"] .rv-pane+.rv-pane{border-left:0;border-top:1px solid var(--line)}
+}
+
+/* ==========================================================================
+   5. NARROW WINDOWS: the side menu and the comments are drawers (shell.css)
+   ========================================================================== */
+@media (max-width:68.75em){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .main{grid-column:1}
+}
+@media (max-width:56.25em){
+  .rv-body{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:820px){
+  .brand{width:auto}
+  .pv-tree{display:grid}
+  .topbar{gap:var(--s-2)}
+  .row{grid-template-columns:auto minmax(0,1fr)}
+  .row-acts{grid-column:2}
+  .row-go{display:none}
+  .review .titlerow>.crumb{flex:1 1 100%;order:-1;max-width:100%}
+  .review .rv-meta{display:none}
+  .diffbox .dfn,.diffbox kbd{display:none}
+}
+@media (max-width:560px){
+  .topbar-right{gap:4px}
+  .brand{font-size:0;gap:0}
+  .conn{font-size:0;gap:0;padding:0 8px}
+}

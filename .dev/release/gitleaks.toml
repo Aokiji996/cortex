@@ -1,0 +1,16 @@
+# What gitleaks looks for: its own rules. Left out are the made-up keys the tests hold, the citation
+# keys of papers, and the letters Zotero makes its keys of.
+[extend]
+useDefault = true
+
+[allowlist]
+paths = [
+  '''_test\.go$''',
+  '''\.dev/harness/read/skill/read-tools/tests/''',
+  '''\.dev/library/skill/stitch-extract-static-html/tests/''',
+]
+regexes = [
+  '''(?i)citekey''',
+  '''KEY_LETTERS''',
+]
+regexTarget = "line"

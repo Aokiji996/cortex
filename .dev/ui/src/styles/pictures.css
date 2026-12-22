@@ -1,0 +1,113 @@
+/* Pictures under review, the lightbox, a folder's pictures as a grid (src/ui/stage.tsx,
+   src/ui/viewers/picture.tsx, src/ui/lightbox.tsx, src/ui/grid.tsx), and a file the page does not
+   draw. From the old page's pictures.css. The three grounds are the picture's own, not the theme's:
+   light is white and dark near black in both themes. No rule here draws with --accent, so none needs
+   its --accent-line twin for the Write and Read spaces (test/unit/space.test.ts). */
+.rv-picture>.pane-scroll{padding:var(--s-3) var(--s-4) var(--s-5)}
+figure.imgview{display:grid;gap:var(--s-2);justify-items:stretch;min-width:0;margin:0}
+.pic-bar{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;min-height:32px;font-size:13px;color:var(--ink-3)}
+.pic-sizes{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+.pic-sizes b{color:var(--ink);font-weight:500}
+.pic-sizes svg.ic{width:14px;height:14px;color:var(--ink-4)}
+.pic-name{overflow-wrap:anywhere}
+.pic-line{margin:0}
+
+/* the zoom's buttons, the comparison's modes, the grounds */
+.zt{display:inline-flex;align-items:center;gap:2px;padding:2px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface-pop)}
+.zt .icon-btn{width:28px;height:28px}
+.zt .btn-sm{height:28px;padding:0 8px}
+.zt .btn-sm kbd{margin-left:6px}
+.zt .btn[aria-pressed="true"]{color:var(--ink);background:var(--surface-2)}
+.zt-level{min-width:46px;text-align:center;font-variant-numeric:tabular-nums;color:var(--ink);font-size:13px}
+.zt-sw{width:22px;height:22px;margin:3px;padding:0;border-radius:var(--r-sm);border:1px solid var(--line-strong);cursor:pointer}
+.zt-sw[aria-pressed="true"]{box-shadow:0 0 0 2px var(--surface-pop),0 0 0 4px var(--focus)}
+.zt-sw[data-bg="light"],.stage[data-bg="light"],.pgrid[data-bg="light"] .pg-thumb{background:#ffffff}
+.zt-sw[data-bg="dark"],.stage[data-bg="dark"],.pgrid[data-bg="dark"] .pg-thumb{background:#1c1b19}
+.zt-sw[data-bg="checker"],.stage[data-bg="checker"],.pgrid[data-bg="checker"] .pg-thumb{background-color:#ffffff;
+  background-image:conic-gradient(#d4d1ca 25%,transparent 0 50%,#d4d1ca 0 75%,transparent 0);background-size:16px 16px}
+.zt-sw[data-bg="checker"]{background-size:10px 10px}
+
+/* the stage: the picture placed by one transform; what is drawn over it is in fractions of it */
+.stage{position:relative;width:100%;overflow:hidden;border:1px solid var(--line);border-radius:var(--r-md);touch-action:none;user-select:none;-webkit-user-select:none}
+.stage:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.stage[data-pan]{cursor:grab}
+.stage[data-pan]:active{cursor:grabbing}
+.stage[data-mark]{cursor:crosshair}
+.stage[data-fill]{height:100%}
+.stage:not([data-fill]){min-height:160px;max-height:max(240px,calc(100dvh - 240px))}
+.stage-clip{position:absolute;inset:0;pointer-events:none}
+.stage-clip[hidden]{display:none}
+.stage-pic{position:absolute;left:0;top:0;transform-origin:0 0}
+.stage-pic img{display:block;width:100%;height:100%;max-width:none;min-width:0;object-fit:contain;border:0;border-radius:0;background:none}
+.stage-pic[data-sharp] img{image-rendering:pixelated}
+
+/* the comparison: Swipe and Blink in one column; Side by side when master picks it */
+.pic-sides{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--s-3);align-items:start}
+.pic-side{margin:0;display:grid;gap:4px;min-width:0}
+.pic-side figcaption{color:var(--ink-3)}
+@media (max-width:899px){ .pic-sides{grid-template-columns:minmax(0,1fr)} }
+.pic-tag{position:absolute;top:10px;z-index:3;pointer-events:none;background:var(--surface-pop);border:1px solid var(--pop-line);color:var(--ink)}
+.pic-tag[data-at="left"]{left:10px}
+.pic-tag[data-at="right"]{right:10px}
+.pic-swipe{position:absolute;top:0;bottom:0;width:0;z-index:2;border-left:2px solid #ffffff;box-shadow:0 0 0 1px rgba(0,0,0,.45);margin-left:-1px}
+.pic-handle{position:absolute;top:50%;left:0;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;width:34px;height:34px;padding:0;
+  border-radius:50%;border:1px solid var(--pop-line);background:var(--surface-pop);color:var(--ink);cursor:ew-resize;touch-action:none;box-shadow:var(--shadow-pop);pointer-events:auto}
+.pic-handle svg.ic{width:13px;height:13px;margin:0 -2px}
+.pic-handle svg.ic.flip{transform:scaleX(-1)}
+.pic-hint{top:auto;bottom:10px}
+.pic-mark-btn[aria-pressed="true"]{color:var(--accent-text);background:var(--surface-2)}
+
+/* a comment's region on a picture: its border keeps its width at any zoom (--s is the stage's scale) */
+.stage .pic-region{position:absolute;box-sizing:border-box;pointer-events:auto;border-radius:calc(3px / var(--s,1));
+  border:calc(2px / var(--s,1)) solid var(--hl-comment-line);background:color-mix(in srgb,var(--hl-comment-line) 16%,transparent);box-shadow:0 0 0 calc(1px / var(--s,1)) rgba(255,255,255,.7)}
+.stage .pic-region[data-kind="explain"]{border-color:var(--hl-explain-line);border-style:dotted;background:color-mix(in srgb,var(--hl-explain-line) 16%,transparent)}
+.stage .pic-region[data-kind="approve"]{border:calc(4px / var(--s,1)) double var(--ok);background:color-mix(in srgb,var(--ok) 16%,transparent)}
+.stage .pic-region[data-draft]{border-style:dashed}
+.stage .pic-region.is-drawing{pointer-events:none;border-color:var(--focus);border-style:dashed;background:color-mix(in srgb,var(--focus) 14%,transparent)}
+.stage .pic-region[data-point]{width:calc(16px / var(--s,1));height:calc(16px / var(--s,1));transform:translate(-50%,-50%);border-radius:50%;
+  border:calc(2px / var(--s,1)) solid #ffffff;background:var(--hl-comment-line);box-shadow:0 0 0 calc(1px / var(--s,1)) rgba(0,0,0,.45)}
+.stage .pic-region.is-active{outline:calc(2px / var(--s,1)) solid var(--focus);outline-offset:calc(2px / var(--s,1));z-index:1}
+.stage[data-mark] .pic-region{pointer-events:none}
+
+/* a picture drawn as one flat colour, and one that could not be drawn inside a doc or a grid */
+.pic-note{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line-strong);border-left:3px solid var(--warn);border-radius:var(--r-sm);background:var(--surface);font-size:13px;color:var(--ink)}
+.pic-note>svg.ic{width:16px;height:16px;flex:none;color:var(--warn);margin-top:2px}
+.pic-note p{margin:0 0 6px}
+.pic-note p:last-child{margin-bottom:0}
+.pic-off{display:inline-flex;gap:6px;align-items:flex-start;max-width:100%;padding:6px 10px;border:1px dashed var(--line-strong);border-left:3px solid var(--warn);border-radius:var(--r-xs);background:var(--surface);font-size:13px;line-height:1.4;color:var(--ink-2);text-align:left}
+.pic-off svg.ic{width:14px;height:14px;flex:none;color:var(--warn);margin-top:2px}
+.doc-body .pic-off::before{content:"⚠";color:var(--warn);flex:none}
+.doc-body .pic-off::after{content:attr(data-why)}
+.doc-body img[data-zoom]{cursor:zoom-in}
+
+/* the lightbox over a doc */
+.lb-place{position:fixed;inset:0;z-index:300}
+.lb{position:absolute;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr);gap:10px;padding:12px 16px 16px;background:rgba(10,10,9,.78)}
+.lb-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0;padding:6px 8px 6px 12px;border-radius:var(--r-md);background:var(--surface-pop);border:1px solid var(--pop-line);color:var(--ink);font-size:13px}
+.lb-bar>svg.ic{color:var(--ink-3)}
+.lb-name{font-weight:500;min-width:0;max-width:min(42vw,520px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb-alt{color:var(--ink-3);min-width:0;max-width:30vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb-body{min-height:0;display:grid}
+.lb .stage{border-color:transparent}
+
+/* a folder's pictures as a grid */
+.grid-scroll{padding:var(--s-4)}
+.pgrid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:var(--s-4)}
+.pg-item{display:grid;gap:6px;padding:6px;border-radius:var(--r-md);color:var(--ink-2);text-decoration:none}
+.pg-item:hover{background:var(--surface)}
+.pg-thumb{display:grid;place-items:center;aspect-ratio:4/3;overflow:hidden;border:1px solid var(--line);border-radius:var(--r-sm);color:var(--ink-4)}
+.pg-thumb img{display:block;width:100%;height:100%;object-fit:contain}
+.pg-thumb>svg.ic{width:28px;height:28px}
+.pg-thumb[data-undrawn]{place-items:stretch;padding:8px}
+.pg-thumb .pic-off{display:flex;overflow:auto;border:0;padding:0;background:none;font-size:12px}
+.pg-name{display:grid;gap:1px;min-width:0}
+.pg-name .nm{font-size:13px;color:var(--ink);overflow-wrap:anywhere}
+.pg-state{color:var(--ink-3)}
+.pg-item[data-mark="review"] .pg-state{color:var(--ink);font-weight:500}
+@media (max-width:560px){ .pgrid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))} }
+
+/* a deletion that waits, a file the page does not draw */
+.line-gone{background:color-mix(in srgb,var(--err) 10%,var(--bg));color:var(--ink)}
+.line-gone svg.ic{color:var(--err)}
+.pill.said[data-said="gone"]{color:var(--err)}
+.other-file{padding:var(--s-4)}

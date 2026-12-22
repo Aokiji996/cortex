@@ -1,0 +1,9 @@
+[submodule ".dev/vendor/openspec"]
+	path = .dev/vendor/openspec
+	url = https://github.com/Fission-AI/OpenSpec
+[submodule ".dev/vendor/pstack"]
+	path = .dev/vendor/pstack
+	url = https://github.com/backnotprop/pstack
+[submodule ".dev/vendor/pele"]
+	path = .dev/vendor/pele
+	url = https://github.com/obsidianmd/pele

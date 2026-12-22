@@ -1,0 +1,326 @@
+/* A file's text: a markdown doc drawn, a text as it is with its line numbers, formulas, diagrams,
+   the marks of comments, and what changed since the approval drawn in place, with its bars. From the
+   old page's "A FILE'S TEXT", its formula and diagram rules, and its diff marks. Every mark of a
+   change is gone under .review[data-diff="off"]: the text reads as it is now. */
+body{--df-add:color-mix(in srgb,var(--ok) 30%,transparent);--df-del:color-mix(in srgb,var(--err) 22%,transparent)}
+
+/* ---------- the file: a compact head line with the folded properties ---------- */
+.doc{position:relative;min-width:0;color:var(--ink-2);font:var(--body);letter-spacing:var(--body-track);padding:var(--s-4) var(--s-5) 64px}
+.fm{font-size:13px;letter-spacing:0;color:var(--ink-3);margin-bottom:var(--s-5)}
+.fm summary{display:flex;align-items:center;gap:12px;flex-wrap:wrap;cursor:pointer;list-style:none;width:fit-content;max-width:100%;border-radius:var(--r-xs)}
+.fm summary::-webkit-details-marker{display:none}
+.fm-path{font-family:var(--font-mono);font-size:12.5px;color:var(--ink-4);overflow-wrap:anywhere}
+.fm-path .dir{color:var(--ink-4)}
+.fm-more{color:var(--accent-text);font-weight:500}
+.fm-more::after{content:" ▸"}
+.fm[open] .fm-more::after{content:" ▾"}
+.fm dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 16px;margin:10px 0 0;padding:12px 14px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface-2)}
+.fm dt{color:var(--ink-3)}
+.fm dd{margin:0;color:var(--ink-2);overflow-wrap:anywhere}
+
+/* ---------- the reading column ---------- */
+/* A document is read in one column, centred in its pane: --measure, half the window's width (--read-share, layout.css), never less than its
+   least measure (--read-measure, widths of the body text's "0") and never wider than the pane. It follows
+   the window alone: the side menu and the comments column move it, and narrow it only where the pane is narrower
+   (src/side.ts says what gives way, and in which order). Everything in it
+   has its width, one left edge and one right edge: the prose, a table (or less: layout.css), a code block, a diagram, a picture, a callout,
+   a progress page's figure; what needs more room scrolls inside itself (a wide table, a long line of code) or is drawn
+   smaller (a picture, a diagram). The measure is set once, on the document, where `ch` is the body text's (a
+   registered length is handed down as it was computed there), so every block inside takes the same width whatever
+   its own type size is. The page's zoom on a very wide screen (--wide, src/layout.ts) scales `vw` as it scales the
+   text, so the half is divided by it: half the screen as master sees it. Long lines (about 110 letters at 2,560 px)
+   take a more generous leading and a clear space between paragraphs. */
+@property --measure{syntax:"<length>";inherits:true;initial-value:684px}
+/* The sheet: a document's text lies on a white of its own (dark in the dark theme), the only white of the page. It hugs
+   the reading column: the column's width and a page's margin on each side (--sheet-pad, less in a narrow pane), the
+   ground showing beside it; where the pane has no room for sheet and ground, the sheet fills it. On it, a code block,
+   a table's head and a line take the sheet's own tones. */
+.doc.md{--measure:max(var(--read-measure),calc(100vw * var(--read-share) / var(--wide,1)));
+  --bg:var(--sheet);--surface:var(--sheet-surface);--surface-2:var(--sheet-surface-2);--line:var(--sheet-line);
+  --sheet-margin:clamp(var(--s-4),6%,var(--sheet-pad));width:100%;max-width:calc(var(--measure) + 2*var(--sheet-margin));margin:var(--s-4) auto var(--s-6);padding:44px var(--sheet-margin) 72px;
+  background:var(--sheet);border-radius:var(--r-xl);box-shadow:var(--sheet-shadow)}
+.doc.md>*,.doc.md>.doc-body>*{max-width:var(--measure);margin-left:max(0px,calc((100% - var(--measure))/2));margin-right:max(0px,calc((100% - var(--measure))/2))}
+.doc.md>.doc-body{max-width:none;margin-left:0;margin-right:0}
+/* a picture that stands alone in its paragraph stands in the middle of the column, drawn smaller when wider */
+.doc.md>.doc-body>.doc-figure{text-align:center}
+
+/* ---------- rendered markdown ---------- */
+.doc h1{font:var(--h1);letter-spacing:var(--h1-track);color:var(--ink);margin-bottom:var(--s-3)}
+.doc h2{font:var(--h2);letter-spacing:var(--h2-track);color:var(--ink);margin:2.1em 0 .5em}
+.doc p{margin:1em 0}
+.md .doc-body :is(p,li){text-wrap:pretty}                /* no lone word on a paragraph's last line */
+.doc ul{list-style:disc;padding-left:22px;margin:1em 0;display:grid;gap:.4em}
+.doc strong{color:var(--ink);font-weight:600}
+.doc code{font-family:var(--font-mono);font-size:.84em;background:var(--surface-2);padding:1px 5px;border-radius:var(--r-xs)}
+.md .doc-body{overflow-wrap:break-word}
+.md .doc-body>:first-child{margin-top:0}
+.md h1{margin:0 0 .75em}
+.md h3{font:var(--h3);letter-spacing:var(--h3-track);color:var(--ink);margin:1.7em 0 .4em}
+.md h4,.md h5,.md h6{font:700 16.5px/1.5 var(--font-ui);color:var(--ink);margin:1.4em 0 .2em}
+.md a{color:var(--accent-text);text-decoration:underline;text-underline-offset:2px;text-decoration-thickness:1px}
+.md a.ext::after{content:"↗";font-size:.8em;margin-left:2px;text-decoration:none;display:inline-block}
+.md a.zotero::after{content:"↗";font-size:.8em;margin-left:2px;text-decoration:none;display:inline-block}
+.md .wiki-out{color:var(--ink-2);cursor:help}
+.md a.dead{color:var(--ink-3);text-decoration:underline dotted;cursor:help}
+.md code{overflow-wrap:anywhere}
+.md ol{list-style:decimal;padding-left:24px;margin:1em 0;display:grid;gap:.4em}
+.md li>ul,.md li>ol{margin:6px 0 0}
+.md ul ul{list-style:circle}
+.md ul ul ul{list-style:square}
+.md li>p{margin:0}
+.md li>p+p{margin-top:6px}
+.md li.task{list-style:none;position:relative}
+.cbx{position:absolute;left:-21px;top:.3em;width:14px;height:14px;border:1.5px solid var(--ink-3);border-radius:3px;background:var(--input-bg)}
+.cbx[data-on]{background:var(--accent);border-color:var(--accent)}
+.cbx[data-on]::after{content:"";position:absolute;left:3.5px;top:.5px;width:4px;height:8px;border:solid var(--on-accent);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.md hr{border:0;border-top:1px solid var(--line);margin:var(--s-5) 0}
+.md del{color:var(--ink-3)}
+.md blockquote{margin:var(--s-3) 0;padding:2px 0 2px 16px;border-left:3px solid var(--line-strong);color:var(--ink-2)}
+.md blockquote>:first-child{margin-top:0}
+.md blockquote>:last-child{margin-bottom:0}
+.md blockquote.callout{--tone:var(--info);border:0;border-left:3px solid var(--tone);
+  border-radius:var(--r-sm);padding:12px 16px;background:color-mix(in srgb,var(--tone) 9%,transparent)}
+.callout-warn{--tone:var(--warn)!important}
+.callout-err{--tone:var(--err)!important}
+.callout-ok{--tone:var(--ok)!important}
+.callout-plain{--tone:var(--ink-3)!important}
+.callout-title{display:flex;align-items:center;gap:8px;font-weight:600;color:var(--ink);margin-bottom:4px;font-size:15px}
+.callout-title+p{margin-top:0}
+.md summary.callout-title{display:list-item;cursor:pointer}
+.md .callout details:not([open])>.callout-title,.md .callout details>:last-child{margin-bottom:0}
+.dataview-source{margin:var(--s-2) 0 var(--s-3)}
+.dataview-source>summary{width:fit-content;cursor:pointer;color:var(--ink-3);font-size:var(--cap)}
+.paper-state{width:fit-content;max-width:100%;margin:var(--s-3) 0 var(--s-1);padding:var(--s-2) var(--s-3);
+  border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface)}
+.paper-state dl{display:flex;flex-wrap:wrap;gap:var(--s-2) var(--s-4);margin:0;font-size:var(--cap)}
+.paper-state dt{color:var(--ink-3)}
+.paper-state dd{margin:0;color:var(--ink);font-variant-numeric:tabular-nums}
+.paper-status{padding:1px var(--s-2);border:1px solid var(--line-strong);border-radius:var(--r-pill);background:var(--surface-pop)}
+.paper-stars{white-space:nowrap;letter-spacing:.04em}
+.paper-state .dataview-source{margin:var(--s-2) 0 0}
+.paper-state .dataview-source>pre{margin-bottom:0}
+.md pre{position:relative;margin:var(--s-3) 0;padding:14px 16px;border-radius:var(--r-lg);border:1px solid transparent;background:var(--surface);overflow-x:auto;
+  font-family:var(--font-mono);font-size:14px;line-height:1.65;letter-spacing:0;color:var(--ink);tab-size:4}
+.md pre code{background:none;padding:0;font-size:inherit;overflow-wrap:normal;white-space:pre}
+.md pre[data-lang]{padding-top:30px}
+.md pre[data-lang]::before{content:attr(data-lang);position:absolute;left:16px;top:8px;font-family:var(--font-ui);font-size:11px;letter-spacing:.5px;text-transform:uppercase;color:var(--ink-3)}
+.md .doc-body img{max-width:100%;height:auto;border-radius:var(--r-xs)}
+.md .doc-body p:empty{display:none}
+.img-off{font-size:13px;color:var(--ink-3);border:1px dashed var(--line-strong);border-radius:var(--r-xs);padding:1px 6px}
+.too-deep{min-width:0}
+.too-deep-why{font-family:var(--font-ui);font-size:var(--cap);color:var(--ink-3);margin:0 0 var(--s-1)}
+.too-deep pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:60vh;overflow:auto}
+/* A highlight written in a document (`<mark style="background: #FFD40080;">`, read by src/markdown.ts as the nearest
+   of Zotero's eight colours, `hl-<colour>`; a mark of no colour, or `==words==`, as the yellow) is drawn strong, in the
+   page's own colour for it: a highlighter's full colour, not the half strength written, so that it catches the eye at
+   once on the white sheet and on a dark one, each of the eight told apart from the others (no two within 0.08 of
+   each other in OKLab) and the green a yellow-green apart from a green design's own. The text on it is near-black
+   in both themes: 7:1 or more on each colour. Obsidian draws the same files its own way. */
+.doc-body{--annotation-ink:#141413;--annotation-yellow:#ffe63e;--annotation-red:#ff9693;--annotation-green:#a4e86d;
+  --annotation-blue:#79d0fd;--annotation-purple:#bfacfa;--annotation-magenta:#f398eb;--annotation-orange:#ffb160;--annotation-grey:#cacaca}
+body[data-theme="dark"] .doc-body{--annotation-ink:#121512;--annotation-yellow:#eed133;--annotation-red:#f68482;--annotation-green:#8cd55e;
+  --annotation-blue:#64bced;--annotation-purple:#ad98eb;--annotation-magenta:#df86d7;--annotation-orange:#f59d4f;--annotation-grey:#b1b1b1}
+.doc-body mark:not(.hl){--annotation-colour:var(--annotation-yellow);background:var(--annotation-colour);color:var(--annotation-ink);border-radius:2px;padding:1px 2px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.doc-body mark.hl-yellow{--annotation-colour:var(--annotation-yellow)}
+.doc-body mark.hl-red{--annotation-colour:var(--annotation-red)}
+.doc-body mark.hl-green{--annotation-colour:var(--annotation-green)}
+.doc-body mark.hl-blue{--annotation-colour:var(--annotation-blue)}
+.doc-body mark.hl-purple{--annotation-colour:var(--annotation-purple)}
+.doc-body mark.hl-magenta{--annotation-colour:var(--annotation-magenta)}
+.doc-body mark.hl-orange{--annotation-colour:var(--annotation-orange)}
+.doc-body mark.hl-grey{--annotation-colour:var(--annotation-grey)}
+.doc-body mark:not(.hl) :is(code,a,strong,em){color:inherit}
+.md .doc-body mark[class^="hl-"] a{color:inherit}
+
+/* A table (layout.css, "tables"): never wider than the text, nor than --table-share of it; one whose columns would be
+   narrower than --table-col-least scrolls inside itself, never the page. With --table-fit: content (the default) a
+   table that needs less room keeps to its content's width, at the text's left edge, so a narrow table of two columns
+   is not stretched sparse across the column; with stretch every table is drawn at that width. */
+.table-wrap{margin:var(--s-3) 0;overflow-x:auto;border:1px solid var(--line);border-radius:var(--r-md);max-width:100%}
+.md .table-wrap,.doc.md>.doc-body>.table-wrap{width:fit-content;max-width:calc(var(--table-share,1) * min(100%, var(--measure,100%)))}
+.table-wrap[data-wide]{border-right-style:dashed;box-shadow:inset -14px 0 12px -12px rgba(0,0,0,.35)}
+.md .table-wrap table{margin:0;width:auto;min-width:calc(var(--cols,1) * var(--table-col-least,150px));border-collapse:collapse;font-size:15px;line-height:1.5}
+@container style(--table-fit: stretch){
+  .md .table-wrap,.doc.md>.doc-body>.table-wrap{width:100%}
+  .md .table-wrap table{width:100%}
+}
+.md th,.md td{text-align:left;vertical-align:top;padding:8px 12px;border-bottom:1px solid var(--line)}
+.md td[style*="right"]{font-variant-numeric:tabular-nums}
+.md th{background:var(--surface);white-space:nowrap;color:var(--ink-3);font-weight:500;font-size:13.5px}
+.md tbody tr:last-child td{border-bottom:0}
+
+/* ---------- formulas: the source is the doc's text (kept, out of sight), the drawing beside it is the page's ---------- */
+.math{position:relative}
+.math-src{position:absolute;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;opacity:0;pointer-events:none}
+.math-view{max-width:100%}
+.math:not([data-math="display"]) .math-view{display:inline-block;vertical-align:bottom;contain:paint;overflow:clip;overflow-clip-margin:4px}
+.math-block{display:flow-root;text-align:center;max-width:100%}
+.math[data-math="display"] .math-view{display:flow-root;overflow-x:auto;overflow-y:hidden}
+.math-bad .math-view{font-family:var(--font-mono);font-size:.9em;color:var(--ink-3)}
+.math:has(.math-src mark.hl) .math-view{background:color-mix(in srgb,var(--accent) 18%,transparent);border-radius:var(--r-xs)}
+
+/* ---------- diagrams ---------- */
+.doc-diagram{
+  --pele-bg:var(--bg);--pele-fg:var(--ink);--pele-muted:var(--ink-3);--pele-line:var(--ink-3);
+  --pele-surface:var(--surface);--pele-surface-alt:var(--surface-2);--pele-border:var(--line-strong);--pele-accent:var(--accent-text);
+  --pele-critical:var(--err);--pele-font:var(--font-ui);--pele-font-mono:var(--font-mono);--pele-radius:var(--r-sm);
+  --pele-series-1:var(--accent-text);--pele-series-2:var(--info);--pele-series-3:var(--ok);--pele-series-4:var(--warn);
+  --pele-series-5:var(--err);--pele-series-6:var(--ink-3);--pele-series-7:var(--brand);--pele-series-8:var(--ink-2);
+  position:relative;inline-size:100%;min-inline-size:0;max-inline-size:100%;font-size:var(--ui-size);margin-block:var(--s-3)
+}
+.doc-diagram>pre{margin:0}
+.doc-diagram-view{inline-size:100%;min-inline-size:0;overflow-x:auto;border:1px solid var(--line);border-radius:var(--r-md)}
+.doc-diagram-view:empty{border:0}
+.doc-diagram-view>.pele{display:block;margin-inline:auto}
+/* in a document's column a drawing wider than the column is drawn smaller, whole, never cut or scrolled */
+.doc.md .doc-diagram-view>svg.pele{max-inline-size:100%;block-size:auto}
+.doc-diagram-toggle,.doc-diagram-error{margin-block-end:var(--s-1)}
+.doc-diagram-error{color:var(--err);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.doc-diagram-font{position:absolute;visibility:hidden;inline-size:1em;block-size:1em;pointer-events:none}
+/* The parts of a drawing (diagram.ts). Where the doc takes comments, a click on a part is a comment on its words in
+   the source, and the part under the pointer shows it; a part that carries a comment not sent yet is drawn in the
+   colour of such a comment's mark, dashed as that mark is; a part that changed since the approval in the colour of a
+   change. An edge's line is thin: a wide one over it, not painted, takes the pointer. */
+.doc-diagram-hit{fill:none;stroke:transparent;stroke-width:14px;stroke-dasharray:none;pointer-events:stroke}
+.review:not([data-ro]) .doc-diagram-view>svg{cursor:pointer;user-select:none;-webkit-user-select:none}
+/* a part's colour: of its change, over it of its comment, over it of the pointer */
+.doc-diagram-view [data-changed="changed"]{--part:var(--warn)}
+.doc-diagram-view [data-changed="added"]{--part:var(--ok)}
+.doc-diagram-view [data-comments]{--part:var(--hl-comment-line)}
+.doc-diagram-view [data-comment-kind="explain"]{--part:var(--hl-explain-line)}
+.doc-diagram-view [data-comment-kind="approve"]{--part:var(--ok)}
+.doc-diagram-view .is-over{--part:var(--focus)}
+.doc-diagram-view g:is(.is-over,[data-comments],[data-changed]:not(:is(.review,.learn-doc)[data-diff="off"] *)) :is(rect,path,circle,ellipse,polygon,polyline,line):not(.doc-diagram-hit,.pele-marker),
+.doc-diagram-view :is(path,line,rect,circle,ellipse,polygon,polyline):is(.is-over,[data-comments],[data-changed]:not(:is(.review,.learn-doc)[data-diff="off"] *)){stroke:var(--part);stroke-width:2px}
+.doc-diagram-view g:is(.is-over,[data-comments],[data-changed]:not(:is(.review,.learn-doc)[data-diff="off"] *)) .pele-marker{fill:var(--part)}
+.doc-diagram-view g[data-comments] :is(rect,path,circle,ellipse,polygon,polyline,line):not(.doc-diagram-hit,.pele-marker),.doc-diagram-view :is(path,line)[data-comments]{stroke-dasharray:5 3}
+.doc-diagram-view g:is(.pele-node,.pele-cluster,.pele-edge-label,.pele-note)[data-comments] :is(rect,path,circle,ellipse,polygon):not(.pele-marker){fill:color-mix(in srgb,var(--part) 18%,var(--surface))}
+.doc-diagram-view g:is(.pele-node,.pele-edge-label,.pele-note)[data-changed="added"]:not(:is(.review,.learn-doc)[data-diff="off"] *) :is(rect,path,circle,ellipse,polygon):not(.pele-marker){fill:color-mix(in srgb,var(--ok) 22%,var(--surface))}
+.doc-diagram-view :is(text,.pele-edge-label,.pele-cluster-title):is(.is-over,[data-comments],[data-changed]:not(:is(.review,.learn-doc)[data-diff="off"] *)) text,
+.doc-diagram-view text:is(.is-over,[data-comments],[data-changed]:not(:is(.review,.learn-doc)[data-diff="off"] *)){fill:var(--part)}
+.doc-diagram-view [data-comments].is-active :is(rect,path,circle,ellipse,polygon,polyline,line):not(.doc-diagram-hit,.pele-marker),.doc-diagram-view :is(path,line,text)[data-comments].is-active{stroke:var(--focus);stroke-width:4px;stroke-dasharray:none}
+/* a comment on the whole diagram: its frame */
+.doc-diagram-view[data-comments]{--part:var(--hl-comment-line);border:2px dashed var(--part);background:color-mix(in srgb,var(--part) 7%,transparent)}
+.doc-diagram-view[data-comments][data-comment-kind="explain"]{--part:var(--hl-explain-line)}
+.doc-diagram-view[data-comments][data-comment-kind="approve"]{--part:var(--ok)}
+.doc-diagram-view[data-comments].is-active{border-style:solid;outline:2px solid var(--focus);outline-offset:1px}
+.review:not([data-ro]) .doc-diagram-view:hover:not(:has(.is-over),[data-comments]){border-color:var(--focus)}
+/* what a changed diagram holds no more, named under it */
+.doc-diagram-gone{margin:var(--s-1) 0 0;color:var(--ink-3)}
+:is(.review,.learn-doc)[data-diff="off"] .doc-diagram-gone{display:none}
+
+/* ---------- the marks of comments ---------- */
+/* A comment's passage is underlined, never filled as a highlight is. Its line is drawn in two bands under the words:
+   an edge of the sheet's own colour, then a 3 px line in the comment's colour (--hl-comment-mark), so that it reads
+   apart from whatever lies over it. On a highlight of any of the eight colours the edge parts the line from the
+   highlight (in the dark theme the line is light, as the highlights are), and in the light theme the line is dark
+   enough to stand at 3:1 or more against each highlight by itself. On plain words a see-through tint of the comment's
+   colour shows its extent; on a highlight the highlight shows it, in its own colour, untinted. The line is broken
+   while the comment waits for the Send (`data-draft`), as a diagram's part that carries one is. The passage of the
+   card shown is framed in the focus colour as well. */
+mark.hl{--cm-dash:100%;--cm-gap:0px;--cm-tint:color-mix(in srgb,var(--hl-comment-line) 15%,transparent);
+  color:inherit;padding:1px 0 0;border-bottom:5px solid transparent;border-radius:2px 2px 0 0;
+  background:repeating-linear-gradient(to right,var(--hl-comment-mark) 0 var(--cm-dash),transparent 0 calc(var(--cm-dash) + var(--cm-gap))) left bottom/100% 3px no-repeat border-box,
+    linear-gradient(var(--sheet),var(--sheet)) left bottom 3px/100% 2px no-repeat border-box,
+    linear-gradient(var(--cm-tint),var(--cm-tint)) padding-box}
+mark.hl[data-draft]{--cm-dash:6px;--cm-gap:4px}
+.doc-body mark:not(.hl) mark.hl{--cm-tint:transparent}
+mark.hl.is-active{--cm-tint:color-mix(in srgb,var(--hl-comment-line) 26%,transparent);outline:2px solid var(--focus);outline-offset:2px}
+.hl-lines.is-active{outline:2px solid var(--focus);outline-offset:2px;background:color-mix(in srgb,var(--hl-comment-line) 26%,transparent)}
+.hl-lines{box-shadow:-3px 0 0 var(--accent-text);background:color-mix(in srgb,var(--accent) 7%,transparent)}
+
+/* ---------- what changed since master last approved it, in place ---------- */
+ins.df{background:var(--df-add);color:inherit;text-decoration:underline;text-decoration-color:var(--ok);text-decoration-thickness:2px;text-underline-offset:3px;border-radius:2px}
+del.df-x{background:var(--df-del);color:var(--ink-3);text-decoration:line-through;border-radius:2px;user-select:none}
+.df-del,.df-del td{background:var(--df-del);color:var(--ink-3);text-decoration:line-through;user-select:none}
+.df-del.table-wrap{background:none}
+.doc-body [data-df="added"],.md tr[data-df="added"] td,.md [data-df="added"]>th{background:var(--df-add)}
+.df-form{outline:2px dotted var(--ok);outline-offset:2px;border-radius:3px}
+.cbx.df-form{outline-offset:1px}
+.fm-diff{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline;padding:6px 10px;border-radius:var(--r-sm);background:var(--surface-2);font-size:var(--cap);color:var(--ink-2);text-decoration:none!important}
+.fm-diff .k{font-family:var(--font-mono);color:var(--ink)}
+.md [data-df="added"] img{box-shadow:0 0 0 3px var(--df-add)}
+.md .df-del img{opacity:.5;box-shadow:0 0 0 3px var(--df-del)}
+.md hr[data-df="added"]{border-top:3px solid var(--ok);background:none}
+.md hr.df-del{border-top:3px dashed var(--err);background:none}
+.doc-diagram[data-df="added"]>.doc-diagram-view{border-color:var(--ok);background:var(--df-add)}
+.doc-diagram[data-df="changed"]>.doc-diagram-view{border-color:var(--warn)}
+.math.df-math .math-view{background:color-mix(in srgb,var(--ok) 18%,transparent);border-radius:var(--r-xs);box-shadow:0 0 0 2px color-mix(in srgb,var(--ok) 18%,transparent)}
+.doc-body>.df-bar{position:relative}
+.doc-body>.df-bar::before{content:"";position:absolute;left:-14px;top:2px;bottom:2px;width:4px;border-radius:2px;background:var(--warn);pointer-events:none}
+.doc-body>.df-bar[data-bar="added"]::before{background:var(--ok)}
+.doc-body>.df-bar[data-bar="removed"]::before{background:var(--err)}
+/* a block that scrolls on its own would clip the bar: its left edge is the bar */
+.doc-body>.df-bar:is(.table-wrap,pre)::before{display:none}
+.doc-body>.df-bar:is(.table-wrap,pre){border-left:4px solid var(--warn)}
+.doc-body>.df-bar:is(.table-wrap,pre)[data-bar="added"]{border-left-color:var(--ok)}
+.doc-body>.df-bar:is(.table-wrap,pre)[data-bar="removed"]{border-left-color:var(--err)}
+.doc-body del.df-x{margin-right:.2em}
+.df-cur{outline:2px solid var(--focus);outline-offset:3px;border-radius:2px}
+/* hidden: the text as it is now, with no mark */
+.review[data-diff="off"] :is(del.df-x,.df-del,.fm-diff,.src-nums span[data-del]){display:none!important}
+.review[data-diff="off"] ins.df{background:none;text-decoration:none}
+.review[data-diff="off"] :is(.doc-body [data-df="added"],.md tr[data-df="added"] td,.md [data-df="added"]>th){background:none}
+.review[data-diff="off"] .df-form{outline:none}
+.review[data-diff="off"] .md [data-df="added"] img{box-shadow:none}
+.review[data-diff="off"] .md hr[data-df="added"]{border-top:1px solid var(--line)}
+.review[data-diff="off"] .doc-diagram[data-df]>.doc-diagram-view{border-color:var(--line);background:none}
+.review[data-diff="off"] .math.df-math .math-view{background:none;box-shadow:none}
+.review[data-diff="off"] .doc-body>.df-bar::before{display:none}
+.review[data-diff="off"] .doc-body>.df-bar:is(.table-wrap,pre){border-left:1px solid var(--line)}
+.review[data-diff="off"] .src-nums span[data-df]{border-left-color:transparent;background:none;color:inherit}
+
+/* ---------- a text as it is, with its line numbers in a column of their own ---------- */
+.src{display:grid;grid-template-columns:auto minmax(0,1fr);border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface-2);overflow:hidden}
+.src-nums{padding:14px 0;border-right:1px solid var(--line);font-family:var(--font-mono);font-size:13px;line-height:1.55;color:var(--ink-4);text-align:right;user-select:none;font-variant-numeric:tabular-nums}
+.src-nums span{display:block;padding:0 10px 0 12px;border-left:3px solid transparent}
+.src-nums span[data-df]{border-left-color:var(--warn);color:var(--ink);background:color-mix(in srgb,var(--warn) 14%,transparent)}
+.src-nums span[data-df="added"]{border-left-color:var(--ok);background:var(--df-add)}
+.src-nums span[data-df="removed"]{border-left-color:var(--err);background:var(--df-del);color:var(--err)}
+.src-nums span.df-cur{outline:2px solid var(--focus);outline-offset:-2px;border-radius:0}
+.plain{margin:0;padding:14px 16px;color:var(--ink);overflow:auto;white-space:pre;tab-size:4;font-family:var(--font-mono);font-size:13px;line-height:1.55}
+.src .plain{border:0;border-radius:0;background:none}
+
+/* ---------- an outer thing ---------- */
+.outer{display:grid;gap:var(--s-3);align-content:start}
+.outer-name{font:var(--h1);color:var(--ink);overflow-wrap:anywhere}
+.outer-link{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.outer-cmd{display:grid;gap:var(--s-2)}
+.outer-copy{display:flex;align-items:center;gap:var(--s-2)}
+
+/* ---------- a progress page's figures ---------- */
+/* A caption under a figure of a progress page (a component, a diagram, a picture): the doc's own text, which is
+   selected and commented on like any sentence. Where a figure has none, a line of the page's own says so. */
+.doc-call>pre>figcaption,.doc-diagram>figcaption,.doc-caption,.doc-nocaption{display:block;margin:var(--s-2) 0 0;font:inherit;font-size:var(--cap);line-height:1.45;letter-spacing:0;text-align:center;white-space:normal;color:var(--ink-3)}
+.doc-nocaption{color:var(--warn)}
+.doc-fig{display:inline-block;max-inline-size:100%;vertical-align:top}
+/* A component call drawn in place: the drawing is the component library's (.dev/present), in the page's own stage,
+   and its caption is the caption's words of the call's source, in their place in it: one element, drawn as a caption
+   while the source around it is hidden, and as a part of the source when that is shown. The source is hidden until
+   there is a reason to show it: master's switch (present.ts), a call changed in something other than its
+   caption, a component that could not be drawn, a comment that stands on the source, a call that was removed. */
+.doc-call{position:relative;margin-block:var(--s-4)}
+.doc-call-view{inline-size:100%;min-inline-size:0}
+.doc-call-view figure{margin:0}
+.md .doc-call>pre{display:block;margin:0;padding:0;border:0;border-radius:0;background:none;overflow:visible;font:inherit;white-space:normal}
+.md .doc-call>pre::before,.md .doc-call>pre>code{display:none}
+/* shown: the source as it is written, in one box, the caption in its place in it */
+.md .doc-call:is([data-source],[data-failed],.df-x,[data-df]:not(.review[data-diff="off"] *),:has(>pre>code mark.hl),:has(>pre.hl-lines),:has([data-pp-failure]:not([data-pp-failure="no-still"])))>pre{margin-block-start:var(--s-2);padding:6px 10px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface-2);
+  font-family:var(--font-mono);font-size:12px;line-height:1.55;color:var(--ink-3);white-space:pre-wrap;overflow-wrap:anywhere}
+.md .doc-call:is([data-source],[data-failed],.df-x,[data-df]:not(.review[data-diff="off"] *),:has(>pre>code mark.hl),:has(>pre.hl-lines),:has([data-pp-failure]:not([data-pp-failure="no-still"])))>pre>code{display:inline;white-space:pre-wrap;overflow-wrap:anywhere}
+.md .doc-call:is([data-source],[data-failed],.df-x,[data-df]:not(.review[data-diff="off"] *),:has(>pre>code mark.hl),:has(>pre.hl-lines),:has([data-pp-failure]:not([data-pp-failure="no-still"])))>pre>figcaption{display:inline;margin:0;font-size:inherit;line-height:inherit;white-space:pre-wrap;color:var(--ink)}
+.doc-call[data-df="added"] figcaption{background:none}
+.doc-call code.df-form{outline:0}
+.doc-call[data-df="added"]>.doc-call-view{outline:2px solid var(--ok)}
+.doc-call[data-df="changed"]>.doc-call-view{outline:2px solid var(--warn)}
+.review[data-diff="off"] .doc-call[data-df]>.doc-call-view{outline:0}
+/* the page's switch among a figure's tools, drawn as the library draws its own */
+.doc-call-tools{display:contents}
+.doc-call-tool{display:grid;place-items:center;inline-size:26px;block-size:26px;padding:0;border:0;border-radius:4px;background:none;color:var(--pp-muted);cursor:pointer}
+.doc-call-tool:hover,.doc-call-tool:focus-visible,.doc-call-tool[aria-pressed="true"]{background:color-mix(in srgb,var(--pp-accent) 14%,transparent);color:var(--pp-accent)}
+.doc-call-tool:focus-visible{outline:2px solid var(--pp-accent);outline-offset:-2px}
+/* a source that is shown for a reason is not switched off; read only (what is merged, the Progress view): no switch,
+   and no line about a caption that is not there */
+.doc-call:is([data-failed],[data-df]:not(.review[data-diff="off"] *),:has(>pre>code mark.hl),:has(>pre.hl-lines),:has([data-pp-failure]:not([data-pp-failure="no-still"]))) .doc-call-tool,[data-ro] .doc-call-tool,[data-ro] .doc-nocaption{display:none}
+/* while a 3D viewer is enabled: a line that stays in sight over the doc, with "Disable all" */
+.doc-live{position:sticky;inset-block-start:0;z-index:3;display:flex;align-items:center;justify-content:flex-end;gap:var(--s-2);padding-block:var(--s-1);background:var(--bg)}

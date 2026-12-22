@@ -1,0 +1,76 @@
+# The preset of every Cortex project: the schema "research" of this collection, and what all
+# artifacts of a change are told. A project links it by its path (new.sh), so a change here
+# reaches every project at once.
+schema: research
+
+context: |
+  This is a research project of the Cortex workspace. Its folder openspec/ manages five things.
+
+  Two are specs, in OpenSpec's own format, and say what is settled:
+  - Method: openspec/specs/method/<part>/spec.md. What our method claims and how it works,
+    each claim with the settled experiment that shows it.
+  - Code: openspec/specs/code/<module>/spec.md. What each module must do. The code itself is
+    the repository around openspec/.
+
+  Three are folders of their own beside specs/. OpenSpec's commands do not list or check
+  them; they are kept by these rules:
+  - Related work: openspec/related/<topic>.md, one topic per file, in plain writing. Each
+    entry names a work by its Zotero key or DOI, says what it shows, and where we build on
+    it or differ. The file ends with "Where we stand".
+  - Ideas: openspec/ideas/<idea>/, one folder per idea. Its idea.md starts with the line
+    "State: open", "State: opened as change <name>", "State: parked" or
+    "State: rejected: <master's reason>", then gives the hypothesis, its ground, the
+    cheapest test and what would end it. Every discussion and thinking note on the idea is
+    a file beside it, in any number. A change is opened from an idea, and only on master's
+    word. A rejected idea stays, so that it is not tried again.
+  - Experiments: openspec/experiments/<name>.md holds settled experiments only: the
+    question, the setup (commit, environment, data, exact command), the result in numbers,
+    and what it shows. How we measure (data and split, metric, baselines) is a file here
+    too, openspec/experiments/protocol-<name>.md. A change's own experiments/ folder holds
+    temporary run records, which may be wrong. A record enters openspec/experiments/ only
+    when its change is merged, after an agent of another type checked it against the run's
+    files and master approved it. A failed or wrong run never enters.
+
+  What a run writes goes to the project's exps/, logs/ and ckpts/, which git does not track.
+  Downloaded weights are in .ckpts and data is in .data, both shared by all projects.
+
+  Master reviews every file a change adds or alters: specs, related/<topic>.md, an idea's
+  idea.md, every file entering openspec/experiments/, and the change's proposal, design and
+  tasks. Not reviewed: the notes beside an idea.md, a change's temporary experiments/ and
+  its findings/.
+
+rules:
+  specs:
+    - Use method or code as the first part of every capability path, and no other.
+
+operations:
+  archive:
+    guidance:
+      - The change's own experiments/ and findings/ stay in its folder when it is archived.
+      - When the change was opened from an idea, set that idea.md's first line to the state the work ended in.
+
+lifecycle:
+  actions:
+    settle-experiments:
+      title: Settle the experiments a claim rests on
+      description: A temporary run record becomes a settled experiment only after a check by another agent and master's approval.
+      instructions: |
+        List the run records of this change that a claim of method/ rests on.
+        A record is settled only after an agent of another type than yours checked it against
+        the run's files and found it right: ask the coordinator for that check, naming the records.
+        For each record checked clean, write openspec/experiments/<name>.md from it and point
+        the claim's line "Evidence:" at that file. It then waits for master's review like any file.
+        A run that failed or was wrong stays in the change and is not copied.
+    master-approved:
+      title: Master approved the change
+      description: A change is archived only after master approved every file of it that is reviewed.
+      instructions: |
+        Before archiving, name each reviewed file of the change that master has not approved yet.
+        If there is one, stop and say which; archive nothing.
+  triggers:
+    - on: change.apply.completed
+      action: settle-experiments
+      mode: auto
+    - on: change.archive.before
+      action: master-approved
+      mode: auto

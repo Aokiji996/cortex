@@ -1,0 +1,29 @@
+{
+  "name": "hub-ui",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The page of Cortex: static files the hub serves beside its API.",
+  "scripts": {
+    "build": "node build.mjs",
+    "check": "tsc --noEmit",
+    "test:unit": "node --test \"test/unit/*.test.ts\" \"test/read/unit/*.test.ts\"",
+    "test:browser": "node test/built.mjs node --test --test-concurrency=1 \"test/browser/*.test.ts\" \"test/read/browser/*.test.ts\"",
+    "test": "npm run check && npm run test:unit && npm run test:browser",
+    "demo": "node test/built.mjs node test/demo.ts"
+  },
+  "dependencies": {
+    "dompurify": "3.5.0",
+    "katex": "0.19.1",
+    "markdown-it": "15.0.3",
+    "pdfjs-dist": "6.5.438",
+    "pele": "file:../vendor/pele",
+    "preact": "11.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.4",
+    "esbuild": "0.28.2",
+    "playwright-core": "1.65.1",
+    "typescript": "7.0.2"
+  }
+}

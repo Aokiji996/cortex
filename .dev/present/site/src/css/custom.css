@@ -1,0 +1,38 @@
+/*
+ * The site's look: KaTeX's stylesheet (its fonts bundled with the site, never loaded from the
+ * internet) and the library's shared colours and fonts, with Infima's own variables mapped onto
+ * them. The library switches its values on `data-theme`, the attribute the site's light/dark
+ * switch sets on the document root, so one mapping serves both themes.
+ */
+@import 'katex/dist/katex.min.css';
+@import '@present/components/theme.css';
+
+/* Important on the document root only: Infima's own rules there are built with a raised
+   specificity (its cascade layer, emulated), and importance does not reach a descendant that sets
+   one of these variables for itself. */
+:root {
+  --ifm-background-color: var(--pp-bg) !important;
+  --ifm-background-surface-color: var(--pp-bg) !important;
+  --ifm-font-color-base: var(--pp-fg) !important;
+  --ifm-heading-color: var(--pp-fg) !important;
+  --ifm-color-content: var(--pp-fg) !important;
+  --ifm-color-content-secondary: var(--pp-muted) !important;
+  --ifm-toc-border-color: var(--pp-border) !important;
+  --ifm-color-primary: var(--pp-accent) !important;
+  --ifm-color-primary-dark: color-mix(in srgb, var(--pp-accent) 90%, black) !important;
+  --ifm-color-primary-darker: color-mix(in srgb, var(--pp-accent) 85%, black) !important;
+  --ifm-color-primary-darkest: color-mix(in srgb, var(--pp-accent) 70%, black) !important;
+  --ifm-color-primary-light: color-mix(in srgb, var(--pp-accent) 90%, white) !important;
+  --ifm-color-primary-lighter: color-mix(in srgb, var(--pp-accent) 85%, white) !important;
+  --ifm-color-primary-lightest: color-mix(in srgb, var(--pp-accent) 70%, white) !important;
+  --ifm-font-family-base: var(--pp-font-body) !important;
+  --ifm-heading-font-family: var(--pp-font-heading) !important;
+  --ifm-font-family-monospace: var(--pp-font-mono) !important;
+}
+
+/* A component's figure takes the text column's width: the browser's side margins removed, so the
+   3D viewers are as wide as a paragraph. */
+.markdown figure[data-component] {
+  margin-left: 0;
+  margin-right: 0;
+}

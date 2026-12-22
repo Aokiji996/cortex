@@ -1,0 +1,26 @@
+/* Comments and boxes (P3): a comment's kind, its age and passage, the marks of Explain and Approve, the three
+   actions on a selection or a drawn region, and the boxes that grow with their words. */
+.cmt-kind{display:inline-block;margin-right:6px;padding:0 6px;border-radius:var(--r-pill);font-weight:600;font-size:11px;line-height:18px;
+  background:color-mix(in srgb,var(--hl-comment-line) 16%,transparent);color:var(--ink)}
+.cmt-kind[data-kind="explain"]{background:var(--hl-explain)}
+.cmt-kind[data-kind="approve"]{background:color-mix(in srgb,var(--ok) 22%,transparent)}
+.cmt-kind[data-kind="reject"]{background:color-mix(in srgb,var(--err) 18%,transparent)}
+.cmt-age{margin-left:auto;white-space:nowrap}
+.cmt-quote{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;white-space:pre-line}
+.cmt-quote[data-open]{display:block;-webkit-line-clamp:unset;line-clamp:none}
+.cmt-more{font-size:12px}
+.cmt-text[data-empty]{color:var(--ink-3);font-style:italic}
+.cmt[data-changed] .cmt-pill{background:color-mix(in srgb,var(--warn) 20%,transparent);color:var(--ink)}
+.composer textarea,.qcard textarea,textarea[data-grow]{resize:none;overflow:hidden}
+
+/* Explain: a teal underline; Approve a passage: a green double line (the old page's hl-explain, hl-decided) */
+mark.hl[data-kind="explain"]{background:var(--hl-explain);border-bottom:2px solid var(--hl-explain-line);padding:1px 0}
+mark.hl[data-kind="approve"]{background:color-mix(in srgb,var(--ok) 14%,transparent);border-bottom:3px double var(--ok);padding:1px 0}
+mark.hl[data-draft][data-kind="approve"]{border-bottom-style:double}
+.hl-lines[data-kind="approve"]{box-shadow:-4px 0 0 var(--ok)}
+.hl-lines[data-kind="explain"]{box-shadow:-3px 0 0 var(--hl-explain-line)}
+.pdf-region[data-kind="approve"]{outline:3px double var(--ok)}
+.pdf-region[data-kind="explain"]{outline:2px solid var(--hl-explain-line)}
+.sel-menu[data-region]{transform:none}
+/* a card shown from the part of a diagram that carries its comment (src/diagram.ts) */
+.cmt.is-active{outline:2px solid var(--focus);outline-offset:1px}

@@ -1,0 +1,4 @@
+# The skills of .dev/library/skill written for Cortex itself: Cortex's own licence is theirs.
+data-figures
+excellent-images
+literature-search

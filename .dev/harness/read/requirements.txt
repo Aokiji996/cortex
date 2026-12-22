@@ -1,0 +1,12 @@
+# The Python of the read harness, .uv/envs/read: made by `cortex setup --read`, Python 3.12.
+bibtexparser==2.1.0
+feedparser==6.0.14
+networkx==3.7
+numpy==2.5.5
+pylatexenc==2.11
+pymupdf==2.2
+pymupdf-layout==2.2
+pymupdf4llm==2.2
+pytest==9.2.0
+pyyaml==6.0.4
+pyzotero==1.18.0

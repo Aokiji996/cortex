@@ -1,0 +1,12 @@
+# Installed and generated: remade by install.sh, part.sh and the export.
+node_modules/
+.cache/
+site/build/
+site/.docusaurus/
+part/dist/
+
+# Test runner output, and the scenes tests generate.
+.vitest/
+components/test/components/fixtures/generated/
+
+*.log

@@ -1,0 +1,7 @@
+/* A diagram at its drawn size, centred, never wider than the column. */
+.picture {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+}

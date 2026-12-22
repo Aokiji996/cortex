@@ -1,0 +1,58 @@
+/* The stage the canvas goes into fills the drawing area; the canvas is transparent over it. */
+.stage {
+  width: 100%;
+  height: 100%;
+  background: var(--pp-bg);
+  touch-action: none;
+}
+
+/* A disabled viewer: the file's name and size over the "Enable" button, a box of its own few lines. */
+.box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4em;
+  width: 100%;
+  min-height: 8em;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 1.25em 1em;
+  border: 1px dashed var(--pp-border);
+  border-radius: 4px;
+  background: var(--pp-bg);
+  color: var(--pp-fg);
+  font-family: var(--pp-font-body);
+  text-align: center;
+}
+
+.name {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-family: var(--pp-font-mono);
+  font-size: 0.9em;
+}
+
+.size {
+  min-height: 1.5em;
+  color: var(--pp-muted);
+  font-size: 0.8em;
+  line-height: 1.5;
+}
+
+.enable {
+  padding: 0.3em 1.2em;
+  border: 1px solid var(--pp-accent);
+  border-radius: 3px;
+  background: var(--pp-bg);
+  color: var(--pp-accent);
+  font: inherit;
+  font-size: 0.9em;
+  cursor: pointer;
+}
+
+.enable:hover,
+.enable:focus-visible {
+  background: var(--pp-accent);
+  color: var(--pp-bg);
+}

@@ -1,0 +1,43 @@
+# The preset of a paper of the Cortex workspace (03-present/<paper>): stock OpenSpec with its own
+# schema, and a few lines that say where the paper lies and what the files of a writing change
+# hold. A paper links it by its path (new.sh --paper), so a change here reaches every paper at once.
+schema: spec-driven
+
+context: |
+  This project is one paper of the Cortex workspace. A piece of writing work on it is one
+  OpenSpec change (write-<paper>, revise-intro, camera-ready).
+
+  - The paper itself is LaTeX and lies in openspec/paper/: the main file (the .tex that holds
+    \documentclass, under any name), the sections, the figures and the bibliography, on the
+    template master copied there. No agent copies or picks a template: where openspec/paper/
+    holds none, ask master.
+  - The hub builds the paper's PDF beside the main file whenever one of these files changes.
+    No agent runs a build after an edit; the tool items says where the build stands.
+  - What is settled of the paper is one spec, openspec/specs/paper/spec.md: its sections and
+    what each must say, its main figures and tables.
+  - The project's own rules, where master gave any, are openspec/constitution.md. Read them
+    before any work and obey each.
+  - How a paper is written, cited and checked: ~/.cortex/.dev/harness/write/rules/paper.md.
+
+  Master reviews every file a change adds or alters. Not reviewed: a change's findings/
+  (saved searches, notes, what was copied from a research project).
+
+rules:
+  proposal:
+    - Say what the paper claims in one sentence, to whom (the venue and its reader), and each contribution with the evidence it rests on - in hand, or still to get and from where. A revision says what changes and why.
+    - Name one capability, paper. A paper has no other.
+  specs:
+    - Write one spec, specs/paper/spec.md. A requirement is one section, or one main figure or table - what it must say, and for a figure or table the claim it carries. Its scenario is what a reader can say after it.
+  design:
+    - Give each section's points, paragraph by paragraph - one sentence per paragraph, and under it what it stands on (a number with its record, a figure, verified citation keys). For a figure or table - what it shows, from which data, in which form.
+  tasks:
+    - One task per section, in the order of writing - what carries the results first, the introduction after it, the abstract and the title last. The first task is one part that carries a result, put in review alone, so that master settles the voice on it.
+    - The last tasks are the passes over the whole paper, in this order - content, language, layout, the last gate.
+
+operations:
+  apply:
+    guidance:
+      - A section's text says what its points in design.md say. A new claim enters design.md first.
+  archive:
+    guidance:
+      - The change's findings/ stay in its folder when it is archived.

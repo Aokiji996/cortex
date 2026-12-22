@@ -1,0 +1,33 @@
+/* ==========================================================================
+   THE LAYOUT'S NUMBERS: the ones a person may want to tune, all here. Each line says what it does and the range
+   it stays sound in; outside the range the page still works, but something gives (a line too long to read, a menu
+   that takes the text's room). A change here needs a build (`npm run build`); the gear's Layout part tries the
+   table's two without one, in this browser only (src/tune.ts).
+   ========================================================================== */
+:root{
+  /* --- the reading column (doc.css): one column for a document's text, centred in its pane --- */
+  --read-share:0.5;          /* the column's share of the window's width: 960 px at 1,920, 1,280 at 2,560. 0.4 to 0.7 */
+  --read-measure:72ch;       /* its least width, in widths of the body text's "0" (72ch, about 684 px, 90 letters a line). 60ch to 80ch */
+  --sheet-pad:64px;          /* the sheet's page margin beside the text, each side (less in a narrow pane). 24px to 96px */
+
+  /* --- tables in a document (doc.css): never wider than the text; what needs more room scrolls inside the table --- */
+  --table-share:1;           /* how wide a table may be drawn, as a share of the text's width (1: the full width). 0.5 to 1 */
+  --table-fit:content;       /* content: a table that needs less room keeps to its content's width, at the text's left edge;
+                                stretch: every table is drawn at the width above. content or stretch */
+  --table-col-least:150px;   /* a column's least width: a table whose columns would be narrower scrolls inside itself. 100px to 220px */
+
+  /* --- the side menu (side.ts): as wide as its longest row, between these two --- */
+  --side-least:248px;        /* its least width (264px from a window of 1,600 px, below). 220px to 320px */
+  --side-most-share:0.28;    /* its largest width, as a share of the window... 0.2 to 0.35 */
+  --side-most:480px;         /* ...and never more than this. 360px to 640px */
+
+  /* --- a review's comments column (side.ts) --- */
+  --margin-full:300px;       /* its width (320px from a window of 1,600 px, below). 260px to 400px */
+  --margin-least:240px;      /* how narrow it may become, to leave the reading column its least width. 200px to 300px */
+}
+@media (min-width:1600px){ :root{ --side-least:264px; --margin-full:320px; } }
+
+/* Derived, not to tune: what stands beside the reading column in its pane (the sheet's margins, the document's
+   padding, the scroll bars), which side.ts reads to know what gives way. A registered length, so it is read in px. */
+@property --column-around{syntax:"<length>";inherits:true;initial-value:176px}
+:root{--column-around:calc(2*var(--sheet-pad) + 48px)}

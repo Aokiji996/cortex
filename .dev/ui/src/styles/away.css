@@ -1,0 +1,31 @@
+/* The away switch in the top bar and its panel, Notify's state (ui/away.tsx). Each rule that draws with --accent stands
+   again with --accent-line for the Write and Read spaces in this file (test/unit/space.test.ts); none here does. */
+.away{display:flex;align-items:center;gap:8px;flex:none}
+.away-lbl{font-size:13px;font-weight:500;color:var(--ink-2)}
+.away .switch[aria-busy="true"]{cursor:progress;opacity:.7}
+.away-state{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 9px;border-radius:var(--r-pill);border:1px solid var(--line);background:none;color:var(--ink-2);font-size:13px;white-space:nowrap}
+.away-state:hover,.away-state[aria-expanded="true"]{background:var(--surface-2)}
+.away-state svg.ic{width:14px;height:14px}
+.away[data-tone="on"] .away-state{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 45%,transparent)}
+.away[data-tone="warn"] .away-state{color:var(--err);border-color:color-mix(in srgb,var(--err) 50%,transparent);font-weight:500}
+.pop.away-pop{width:min(440px,calc(100vw - 24px));padding:14px;display:grid;gap:12px;max-height:calc(100vh - 80px);overflow:auto}
+.away-says{margin:0;color:var(--ink);line-height:1.45}
+.away-pop>.refused{margin:0}
+.away-part{display:grid;gap:3px}
+.away-part>b{font-weight:600;color:var(--ink);font-size:13px}
+.away-bad{color:var(--err)}
+.away-msg{display:grid;gap:2px;padding:8px 10px;border:1px solid var(--line);border-radius:var(--r-md);margin-top:4px}
+.away-where{font-weight:500;color:var(--accent-text);width:max-content;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.away-what{color:var(--ink)}
+.away-reason{overflow-wrap:anywhere}
+.away-foot{margin:0}
+@media (max-width:1100px){.away-lbl{display:none}.away[data-tone="off"] .away-state span::before{content:"Away "}}
+@media (max-width:900px){.away:not([data-tone="off"]) .away-state span{display:none}.away:not([data-tone="off"]) .away-state::after{content:"Away"}}
+@media (max-width:720px){.pop.away-pop{position:fixed;right:12px;left:12px;top:56px;width:auto}}
+/* a bar too narrow to hold the switch: it stands as the first row of the settings, and the bar keeps only its panel */
+.away-row .away-row-state{display:block;text-align:start}
+.away-row[data-tone="warn"] .away-row-state{color:var(--err)}
+@media (max-width:560px){
+  .topbar-right>.away{gap:0;width:0;min-width:0;margin-inline-start:-4px}
+  .topbar-right>.away>:not(.pop){display:none}
+}

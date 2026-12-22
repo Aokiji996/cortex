@@ -1,0 +1,618 @@
+{
+  "name": "hub-review",
+  "displayName": "Cortex Review",
+  "description": "Cortex's code review in VS Code: the worktree a window's folder lies in as one review, found by asking the hub, with its holder, what its holder has not read and whether it is settled; every changed code file of it with one of six marks, a file never approved shown against the start of its branch, deletions to decide, checks on each file, folders that count what waits, comments, Explain and Approve on lines and quick rejects kept until your Send, approvals held until it, one Send per worktree, approve a whole folder, keys that keep up with you, and a Markdown file's preview beside it.",
+  "version": "0.1.0",
+  "publisher": "cortex",
+  "private": true,
+  "engines": {
+    "vscode": "^1.95.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "main": "./dist/extension.js",
+  "scripts": {
+    "build": "node esbuild.mjs",
+    "check": "tsc --noEmit",
+    "test": "vitest run",
+    "test:host": "node esbuild.mjs --host-tests && node dist/host-tests/run.js",
+    "test:keys": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON test/host/cold.ts",
+    "fake-hub": "node test/fake-hub-cli.ts",
+    "package": "pnpm run check && pnpm run build && vsce package --no-dependencies --allow-missing-repository --no-rewrite-relative-links --skip-license -o hub-review-$npm_package_version.vsix"
+  },
+  "devDependencies": {
+    "@types/mocha": "^10.0.10",
+    "@types/node": "^22.20.5",
+    "@types/vscode": "1.95.0",
+    "@vscode/test-electron": "^3.1.0",
+    "@vscode/vsce": "^4.1.1",
+    "esbuild": "^0.28.2",
+    "mocha": "^12.0.3",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.1"
+  },
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "Reviewing code you have not trusted is what it is for. Cortex Review runs no file of the folder and no git: every byte it shows comes from the hub on this machine, and the hub's address comes from your own settings only.",
+      "restrictedConfigurations": [
+        "hubReview.url",
+        "hubReview.varDir"
+      ]
+    },
+    "virtualWorkspaces": {
+      "supported": false,
+      "description": "A review is of a worktree's folder on this machine."
+    }
+  },
+  "activationEvents": [
+    "onUri",
+    "onFileSystem:hub-review",
+    "onStartupFinished"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "hubReview.open",
+        "title": "Open a Worktree's Review…",
+        "category": "Cortex Review"
+      },
+      {
+        "command": "hubReview.refresh",
+        "title": "Refresh",
+        "category": "Cortex Review",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "hubReview.legend",
+        "title": "What the Marks Mean",
+        "category": "Cortex Review",
+        "icon": "$(question)"
+      },
+      {
+        "command": "hubReview.openItem",
+        "title": "Open the Changes",
+        "category": "Cortex Review"
+      },
+      {
+        "command": "hubReview.approve",
+        "title": "Approve",
+        "category": "Cortex Review",
+        "icon": "$(check)"
+      },
+      {
+        "command": "hubReview.approveWithNote",
+        "title": "Approve with a Note…",
+        "category": "Cortex Review"
+      },
+      {
+        "command": "hubReview.reject",
+        "title": "Reject",
+        "category": "Cortex Review",
+        "icon": "$(arrow-left)"
+      },
+      {
+        "command": "hubReview.commentItem",
+        "title": "Comment on the Whole File…",
+        "category": "Cortex Review",
+        "icon": "$(comment)"
+      },
+      {
+        "command": "hubReview.addComment",
+        "title": "Add Comment",
+        "category": "Cortex Review",
+        "enablement": "!commentIsEmpty"
+      },
+      {
+        "command": "hubReview.explain",
+        "title": "Explain This",
+        "category": "Cortex Review"
+      },
+      {
+        "command": "hubReview.approveLines",
+        "title": "Approve These Lines",
+        "category": "Cortex Review"
+      },
+      {
+        "command": "hubReview.sendFeedback",
+        "title": "Send Feedback",
+        "category": "Cortex Review",
+        "icon": "$(send)"
+      },
+      {
+        "command": "hubReview.sendAndClose",
+        "title": "Send Feedback and Close (S or Alt+S)",
+        "category": "Cortex Review",
+        "icon": "$(send)"
+      },
+      {
+        "command": "hubReview.approveFolder",
+        "title": "Approve All in This Folder",
+        "category": "Cortex Review",
+        "icon": "$(check-all)"
+      },
+      {
+        "command": "hubReview.approveAll",
+        "title": "Approve All Waiting Files",
+        "category": "Cortex Review",
+        "icon": "$(check-all)"
+      },
+      {
+        "command": "hubReview.editUnsent",
+        "title": "Edit",
+        "category": "Cortex Review",
+        "icon": "$(edit)"
+      },
+      {
+        "command": "hubReview.removeUnsent",
+        "title": "Remove",
+        "category": "Cortex Review",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "hubReview.saveUnsent",
+        "title": "Save",
+        "category": "Cortex Review"
+      },
+      {
+        "command": "hubReview.cancelUnsent",
+        "title": "Cancel",
+        "category": "Cortex Review"
+      },
+      {
+        "command": "hubReview.approveInFront",
+        "title": "Approve the File in Front (A or Alt+A)",
+        "category": "Cortex Review",
+        "icon": "$(check)"
+      },
+      {
+        "command": "hubReview.rejectInFront",
+        "title": "Reject the File in Front (R or Alt+R)",
+        "category": "Cortex Review",
+        "icon": "$(arrow-left)"
+      },
+      {
+        "command": "hubReview.next",
+        "title": "Next File to Review (J or Alt+J)",
+        "category": "Cortex Review",
+        "icon": "$(arrow-down)"
+      },
+      {
+        "command": "hubReview.previous",
+        "title": "Previous File to Review (K or Alt+K)",
+        "category": "Cortex Review",
+        "icon": "$(arrow-up)"
+      },
+      {
+        "command": "hubReview.switchMode",
+        "title": "Switch Between the Diff and the File Now (H or Alt+H)",
+        "category": "Cortex Review"
+      },
+      {
+        "command": "hubReview.showNow",
+        "title": "Show the File as It Is Now (H or Alt+H)",
+        "category": "Cortex Review",
+        "icon": "$(file)"
+      },
+      {
+        "command": "hubReview.showDiff",
+        "title": "Show the Diff (H or Alt+H)",
+        "category": "Cortex Review",
+        "icon": "$(diff)"
+      },
+      {
+        "command": "hubReview.focusInFront",
+        "title": "Put the Keyboard in the File in Front",
+        "category": "Cortex Review"
+      }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "hubReview",
+          "title": "Cortex Review",
+          "icon": "media/hub.svg"
+        }
+      ]
+    },
+    "views": {
+      "hubReview": [
+        {
+          "id": "hubReview.files",
+          "name": "Code Review",
+          "icon": "media/hub.svg"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "hubReview.files",
+        "contents": "A window shows the review of the worktree its folder lies in.\n[Open a Worktree's Review](command:hubReview.open)",
+        "when": "!hubReview.active && hubReview.connected"
+      },
+      {
+        "view": "hubReview.files",
+        "contents": "Every changed code file of the worktree is listed here with its mark.\n[What the Marks Mean](command:hubReview.legend)",
+        "when": "hubReview.active"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "hubReview.sendFeedback",
+          "when": "view == hubReview.files",
+          "group": "navigation@0"
+        },
+        {
+          "command": "hubReview.approveAll",
+          "when": "view == hubReview.files && hubReview.waiting",
+          "group": "navigation@1"
+        },
+        {
+          "command": "hubReview.next",
+          "when": "view == hubReview.files",
+          "group": "navigation@2"
+        },
+        {
+          "command": "hubReview.previous",
+          "when": "view == hubReview.files",
+          "group": "navigation@3"
+        },
+        {
+          "command": "hubReview.refresh",
+          "when": "view == hubReview.files",
+          "group": "navigation@4"
+        },
+        {
+          "command": "hubReview.legend",
+          "when": "view == hubReview.files",
+          "group": "navigation@5"
+        },
+        {
+          "command": "hubReview.open",
+          "when": "view == hubReview.files",
+          "group": "more@1"
+        },
+        {
+          "command": "hubReview.sendAndClose",
+          "when": "view == hubReview.files",
+          "group": "more@2"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "hubReview.approve",
+          "when": "view == hubReview.files && viewItem =~ /^item/",
+          "group": "inline@1"
+        },
+        {
+          "command": "hubReview.reject",
+          "when": "view == hubReview.files && viewItem =~ /^item/",
+          "group": "inline@2"
+        },
+        {
+          "command": "hubReview.approveFolder",
+          "when": "view == hubReview.files && viewItem == folder-waiting",
+          "group": "inline@1"
+        },
+        {
+          "command": "hubReview.approve",
+          "when": "view == hubReview.files && viewItem =~ /^item/",
+          "group": "decide@1"
+        },
+        {
+          "command": "hubReview.approveWithNote",
+          "when": "view == hubReview.files && viewItem =~ /^item/",
+          "group": "decide@2"
+        },
+        {
+          "command": "hubReview.reject",
+          "when": "view == hubReview.files && viewItem =~ /^item/",
+          "group": "decide@3"
+        },
+        {
+          "command": "hubReview.commentItem",
+          "when": "view == hubReview.files && viewItem =~ /^item/",
+          "group": "decide@4"
+        },
+        {
+          "command": "hubReview.approveFolder",
+          "when": "view == hubReview.files && viewItem == folder-waiting",
+          "group": "decide@1"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "hubReview.approveInFront",
+          "when": "hubReview.inFront",
+          "group": "navigation@1"
+        },
+        {
+          "command": "hubReview.rejectInFront",
+          "when": "hubReview.inFront",
+          "group": "navigation@2"
+        },
+        {
+          "command": "hubReview.showNow",
+          "when": "hubReview.inFront && hubReview.inFrontHasDiff && hubReview.showsDiff",
+          "group": "navigation@3"
+        },
+        {
+          "command": "hubReview.showDiff",
+          "when": "hubReview.inFront && hubReview.inFrontHasDiff && !hubReview.showsDiff",
+          "group": "navigation@3"
+        },
+        {
+          "command": "hubReview.approveWithNote",
+          "when": "hubReview.inFront",
+          "group": "decide@1"
+        }
+      ],
+      "comments/commentThread/context": [
+        {
+          "command": "hubReview.addComment",
+          "when": "commentController == hubReview",
+          "group": "inline"
+        },
+        {
+          "command": "hubReview.explain",
+          "when": "commentController == hubReview && commentThreadIsEmpty",
+          "group": "inline@2"
+        },
+        {
+          "command": "hubReview.approveLines",
+          "when": "commentController == hubReview && commentThreadIsEmpty",
+          "group": "inline@3"
+        }
+      ],
+      "comments/comment/title": [
+        {
+          "command": "hubReview.editUnsent",
+          "when": "commentController == hubReview && comment == unsent",
+          "group": "inline@1"
+        },
+        {
+          "command": "hubReview.removeUnsent",
+          "when": "commentController == hubReview && comment =~ /^unsent/",
+          "group": "inline@2"
+        }
+      ],
+      "comments/comment/context": [
+        {
+          "command": "hubReview.saveUnsent",
+          "when": "commentController == hubReview && comment == unsent",
+          "group": "inline@1"
+        },
+        {
+          "command": "hubReview.cancelUnsent",
+          "when": "commentController == hubReview && comment == unsent",
+          "group": "inline@2"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "hubReview.openItem",
+          "when": "false"
+        },
+        {
+          "command": "hubReview.approve",
+          "when": "false"
+        },
+        {
+          "command": "hubReview.reject",
+          "when": "false"
+        },
+        {
+          "command": "hubReview.commentItem",
+          "when": "false"
+        },
+        {
+          "command": "hubReview.addComment",
+          "when": "false"
+        },
+        {
+          "command": "hubReview.editUnsent",
+          "when": "false"
+        },
+        {
+          "command": "hubReview.removeUnsent",
+          "when": "false"
+        },
+        {
+          "command": "hubReview.saveUnsent",
+          "when": "false"
+        },
+        {
+          "command": "hubReview.cancelUnsent",
+          "when": "false"
+        },
+        {
+          "command": "hubReview.showNow",
+          "when": "false"
+        },
+        {
+          "command": "hubReview.showDiff",
+          "when": "false"
+        },
+        {
+          "command": "hubReview.focusInFront",
+          "when": "false"
+        },
+        {
+          "command": "hubReview.explain",
+          "when": "false"
+        },
+        {
+          "command": "hubReview.approveLines",
+          "when": "false"
+        },
+        {
+          "command": "hubReview.approveFolder",
+          "when": "false"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "hubReview.approveInFront",
+        "key": "a",
+        "args": {
+          "key": true
+        },
+        "when": "hubReview.reviewKeys && editorTextFocus && resourceScheme == 'hub-review' && !commentEditorFocused && !inQuickOpen && !terminalFocus && focusedView == ''"
+      },
+      {
+        "command": "hubReview.approveInFront",
+        "key": "alt+a",
+        "args": {
+          "key": true
+        },
+        "when": "hubReview.reviewKeys && editorTextFocus && resourceScheme == 'hub-review' && !commentEditorFocused && !inQuickOpen && !terminalFocus && focusedView == '' && !editorHasSelection"
+      },
+      {
+        "command": "hubReview.approveLines",
+        "key": "alt+a",
+        "args": {
+          "key": true
+        },
+        "when": "hubReview.reviewKeys && editorTextFocus && resourceScheme == 'hub-review' && !commentEditorFocused && !inQuickOpen && !terminalFocus && focusedView == '' && editorHasSelection"
+      },
+      {
+        "command": "hubReview.explain",
+        "key": "alt+e",
+        "args": {
+          "key": true
+        },
+        "when": "hubReview.reviewKeys && editorTextFocus && resourceScheme == 'hub-review' && !commentEditorFocused && !inQuickOpen && !terminalFocus && focusedView == '' && editorHasSelection"
+      },
+      {
+        "command": "hubReview.rejectInFront",
+        "key": "r",
+        "args": {
+          "key": true
+        },
+        "when": "hubReview.reviewKeys && editorTextFocus && resourceScheme == 'hub-review' && !commentEditorFocused && !inQuickOpen && !terminalFocus && focusedView == ''"
+      },
+      {
+        "command": "hubReview.rejectInFront",
+        "key": "alt+r",
+        "args": {
+          "key": true
+        },
+        "when": "hubReview.reviewKeys && editorTextFocus && resourceScheme == 'hub-review' && !commentEditorFocused && !inQuickOpen && !terminalFocus && focusedView == ''"
+      },
+      {
+        "command": "hubReview.next",
+        "key": "j",
+        "args": {
+          "key": true
+        },
+        "when": "hubReview.reviewKeys && editorTextFocus && resourceScheme == 'hub-review' && !commentEditorFocused && !inQuickOpen && !terminalFocus && focusedView == ''"
+      },
+      {
+        "command": "hubReview.next",
+        "key": "alt+j",
+        "args": {
+          "key": true
+        },
+        "when": "hubReview.reviewKeys && editorTextFocus && resourceScheme == 'hub-review' && !commentEditorFocused && !inQuickOpen && !terminalFocus && focusedView == ''"
+      },
+      {
+        "command": "hubReview.previous",
+        "key": "k",
+        "args": {
+          "key": true
+        },
+        "when": "hubReview.reviewKeys && editorTextFocus && resourceScheme == 'hub-review' && !commentEditorFocused && !inQuickOpen && !terminalFocus && focusedView == ''"
+      },
+      {
+        "command": "hubReview.previous",
+        "key": "alt+k",
+        "args": {
+          "key": true
+        },
+        "when": "hubReview.reviewKeys && editorTextFocus && resourceScheme == 'hub-review' && !commentEditorFocused && !inQuickOpen && !terminalFocus && focusedView == ''"
+      },
+      {
+        "command": "hubReview.switchMode",
+        "key": "h",
+        "args": {
+          "key": true
+        },
+        "when": "hubReview.reviewKeys && editorTextFocus && resourceScheme == 'hub-review' && !commentEditorFocused && !inQuickOpen && !terminalFocus && focusedView == ''"
+      },
+      {
+        "command": "hubReview.switchMode",
+        "key": "alt+h",
+        "args": {
+          "key": true
+        },
+        "when": "hubReview.reviewKeys && editorTextFocus && resourceScheme == 'hub-review' && !commentEditorFocused && !inQuickOpen && !terminalFocus && focusedView == ''"
+      },
+      {
+        "command": "hubReview.sendAndClose",
+        "key": "s",
+        "args": {
+          "key": true
+        },
+        "when": "hubReview.reviewKeys && editorTextFocus && resourceScheme == 'hub-review' && !commentEditorFocused && !inQuickOpen && !terminalFocus && focusedView == ''"
+      },
+      {
+        "command": "hubReview.sendAndClose",
+        "key": "alt+s",
+        "args": {
+          "key": true
+        },
+        "when": "hubReview.reviewKeys && editorTextFocus && resourceScheme == 'hub-review' && !commentEditorFocused && !inQuickOpen && !terminalFocus && focusedView == ''"
+      }
+    ],
+    "configuration": {
+      "title": "Cortex Review",
+      "properties": {
+        "hubReview.url": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "markdownDescription": "The hub's address, like `http://127.0.0.1:46600`. Empty: `HUB_URL`, then the `engine.json` the hub writes into its store, then `http://127.0.0.1:46600`. Only an address on this machine is taken."
+        },
+        "hubReview.varDir": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "markdownDescription": "The hub's store folder, where it writes `engine.json`. Empty: the store this plugin was built beside (`.dev/var`)."
+        },
+        "hubReview.nextAfterDecision": {
+          "type": "boolean",
+          "default": true,
+          "scope": "machine",
+          "description": "After you approve or reject the file in front, open the next file that waits for your review."
+        },
+        "hubReview.markdownPreview": {
+          "type": "boolean",
+          "default": true,
+          "scope": "machine",
+          "description": "Show the rendered preview of a Markdown file of the review beside its page. The keyboard stays in the page."
+        },
+        "hubReview.openIn": {
+          "type": "string",
+          "enum": [
+            "newWindow",
+            "thisWindow"
+          ],
+          "enumDescriptions": [
+            "A link opens the worktree in a new window, or brings the window already open on it to the front.",
+            "A link opens the worktree in the window that took it."
+          ],
+          "default": "newWindow",
+          "scope": "machine",
+          "description": "Where a review link opens a worktree's folder. An empty window is always reused."
+        }
+      }
+    },
+    "configurationDefaults": {
+      "diffEditor.wordWrap": "on",
+      "diffEditor.renderSideBySide": false
+    }
+  }
+}

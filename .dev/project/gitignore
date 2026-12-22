@@ -1,0 +1,89 @@
+# The standard .gitignore of a Cortex project (01-projects/<project>).
+# Its source is ~/.cortex/.dev/project/gitignore; a project's own additions go at the end.
+
+# --- Links to the workspace, and the copy of .agents: made by link.sh on each checkout, never committed.
+# No trailing slash: to git a link is a file, also when it points at a folder.
+/CLAUDE.md
+/AGENTS.md
+/.claude
+/.agents
+/.codex
+/.mcp.json
+/.ckpts
+/.data
+
+# --- This project's run folders: the folder is kept, what a run puts in it is not.
+/exps/*
+/logs/*
+/ckpts/*
+!/exps/.gitkeep
+!/logs/.gitkeep
+!/ckpts/.gitkeep
+
+# --- Data and what runs write elsewhere.
+/data/
+/datasets/
+/outputs/
+/runs/
+/wandb/
+/mlruns/
+/lightning_logs/
+events.out.tfevents.*
+
+# --- Weights and arrays, wherever they land. Downloaded weights belong in .ckpts, trained ones in ckpts.
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.onnx
+*.engine
+*.npy
+*.npz
+*.h5
+*.hdf5
+
+# --- Keys and local settings. A key never enters a project: the workspace keeps them in .settings.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials*.json
+
+# --- Python.
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+/build/
+/dist/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+.coverage
+htmlcov/
+
+# --- Compiled code and Node.
+*.o
+*.so
+node_modules/
+
+# --- Worktrees, agents' scratch, logs and temporary files.
+/.worktrees/
+/.playwright-mcp/
+/.audit/
+/tmp*/
+*.log
+*.tmp
+nohup.out
+
+# --- Editors and the system.
+.idea/
+.vscode/
+*.swp
+.DS_Store
+
+# --- This project's own additions.

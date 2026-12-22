@@ -1,0 +1,12 @@
+# Source this to make uv keep everything inside ~/.cortex/.uv
+#   source ~/.cortex/.uv/env
+_UV_ROOT="$HOME/.cortex/.uv"
+export UV_CACHE_DIR="$_UV_ROOT/cache"
+export UV_PYTHON_INSTALL_DIR="$_UV_ROOT/python"
+export UV_PYTHON_BIN_DIR="$_UV_ROOT/python-bin"
+export UV_PYTHON_PREFERENCE=only-managed
+export UV_TOOL_DIR="$_UV_ROOT/tools"
+export UV_TOOL_BIN_DIR="$_UV_ROOT/tools-bin"
+export UV_NO_CONFIG=1
+case ":$PATH:" in *":$_UV_ROOT/bin:"*) ;; *) export PATH="$_UV_ROOT/bin:$_UV_ROOT/tools-bin:$_UV_ROOT/python-bin:$PATH" ;; esac
+unset _UV_ROOT

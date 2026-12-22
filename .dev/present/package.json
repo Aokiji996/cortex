@@ -1,0 +1,32 @@
+{
+  "name": "cortex-present",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "components",
+    "site"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@d2lang/d2": "0.1.34",
+    "@playcanvas/splat-transform": "3.10.3",
+    "@vitejs/plugin-react": "6.1.2",
+    "@vitest/browser-playwright": "5.0.5",
+    "mermaid-isomorphic": "3.1.0",
+    "playwright": "1.64.1",
+    "vite": "8.3.5",
+    "vitest": "5.0.5",
+    "vitest-browser-react": "2.3.0"
+  },
+  "overrides": {
+    "katex": "0.16.47",
+    "remark-directive": "3.0.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  }
+}

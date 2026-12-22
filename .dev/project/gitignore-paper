@@ -1,0 +1,78 @@
+# The standard .gitignore of a paper of Cortex (03-present/<paper>).
+# Its source is ~/.cortex/.dev/project/gitignore-paper; a paper's own additions go at the end.
+
+# --- Links to the workspace, and the copy of .agents: made by link.sh on each checkout, never committed.
+# No trailing slash: to git a link is a file, also when it points at a folder.
+/CLAUDE.md
+/AGENTS.md
+/.claude
+/.agents
+/.codex
+/.mcp.json
+
+# --- LaTeX's build files. The hub builds apart and puts none here; an editor's own build may.
+*.aux
+*.bbl
+*.blg
+*.bcf
+*.run.xml
+*.log
+*.out
+*.toc
+*.lof
+*.lot
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.synctex(busy)
+*.synctex
+*.xdv
+*.dvi
+*.nav
+*.snm
+*.vrb
+*.idx
+*.ilg
+*.ind
+
+# --- No PDF is left out. The paper's PDF beside its main file is the content and is kept in git,
+# and so is a figure that is a PDF. The hub shows and takes in review nothing git ignores.
+
+# --- The hub puts a PDF under a hidden name first and then moves it into place: a name left
+# behind by a hub that was stopped in between is never committed.
+.*.pdf.hub-*
+
+# --- The images of the pages, made for a check (pdf_review.sh).
+review_pages/
+
+# --- Keys and local settings. A key never enters a project: the workspace keeps them in .settings.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials*.json
+
+# --- What a figure's script leaves.
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+node_modules/
+
+# --- Agents' scratch and temporary files.
+/.worktrees/
+/.playwright-mcp/
+/tmp*/
+*.tmp
+nohup.out
+
+# --- Editors and the system.
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# --- This paper's own additions.

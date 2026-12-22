@@ -1,0 +1,49 @@
+.slider {
+  width: 100%;
+}
+
+.cell {
+  position: relative;
+  min-width: 0;
+}
+
+.media {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+}
+
+.side {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 0.5em;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5em;
+}
+
+.labelLeft,
+.labelRight {
+  position: absolute;
+  top: 0.4em;
+  padding: 0.1em 0.45em;
+  border-radius: 3px;
+  font-family: var(--pp-font-body);
+  font-size: 0.75em;
+  color: #fff;
+  background: rgb(0 0 0 / 55%);
+  pointer-events: none;
+}
+
+.labelLeft {
+  left: 0.4em;
+}
+
+.labelRight {
+  right: 0.4em;
+}

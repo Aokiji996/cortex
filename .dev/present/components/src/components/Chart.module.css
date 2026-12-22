@@ -1,0 +1,5 @@
+/* The plot fills its drawing area: the call's height, or the screen in fullscreen. */
+.plot {
+  width: 100%;
+  height: 100%;
+}

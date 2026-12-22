@@ -1,0 +1,269 @@
+[
+  {
+    "name": "take",
+    "description": "Hold the worktree your working folder lies in: call it first, before any other tool, with dir your working folder. The hub finds the project (a repository in the workspace's 01-projects or 03-present that holds an openspec folder) and the worktree (a linked git worktree of it, wherever it lies) by the folders git lists. Answers your agent id (agent: <project>/<worktree>~<gen>), which read, review, ask and done take, the project, the worktree, its path, the project's repo, who held the worktree before (replaced: {client, since}, or null), how many things master sent wait to be read (unread), and next: what to call now. One agent holds a worktree: a take of a worktree that is held replaces its holder, and everything still open there (comments, approvals whose note waits, answers not read) is unread again for you. Taking again the worktree you hold changes nothing and answers the same id. Once another agent took the worktree, every call with your id is refused (replaced): stop working there. Refused for a folder in a project's main checkout (work goes in a worktree) and for a folder in no project.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "dir": {
+          "type": "string",
+          "description": "Your working folder, a full path."
+        },
+        "terminal": {
+          "type": "string",
+          "description": "The Orca terminal you run in, by which the hub wakes you when master sent something. Left out, it is taken from your environment."
+        },
+        "agent": {
+          "type": "string",
+          "description": "Your agent id, when you hold this worktree already. Left out, the id this session took for the folder is used."
+        }
+      },
+      "required": [
+        "dir"
+      ]
+    }
+  },
+  {
+    "name": "read",
+    "description": "What master sent for your worktree and you have not read, marked read by this call: comments per item (the item, its kind and state, base: the git blob of the content master last approved, and each comment with its kind, its anchor and, for a region of a picture or a PDF, where: the place in words), approved: the items master approved and sent (with master's note where one stands), answers: master's answers to the worktree's questions, and settled: whether the worktree has items, every one approved and sent, none holding comments and none whose note waits. Call it when the hub woke you (a message in your terminal names this call) and when take answered that things wait. A comment's kind is comment, explain (master asks you to explain that passage) or approve (master approves that passage alone). Work from the comments, then put the item in review again, which drops them. An approved item that holds comments got them with or after the approval: work them in and put it in review again. An approved item with a note asks for that small change with no new review: make it, then call review with settle: true. What read brought once it does not bring again: items shows every comment that still stands.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "agent": {
+          "type": "string",
+          "description": "Your agent id, as take answered it (<project>/<worktree>~<gen>)."
+        }
+      },
+      "required": [
+        "agent"
+      ]
+    }
+  },
+  {
+    "name": "items",
+    "description": "Where the items in review of a project stand: each item with its worktree, its kind, its state (needs_review: it waits for master; commented: master's comments wait for the worktree's holder; approved; evidence: an evidence file master commented on, which waits for no one), its hash (the git blob of its file now; none for an outer thing), by (the type of the agent that put it in review; empty for a changed file no agent marked), its comments (each with read: whether the holder read it), held (approved and waiting for master's Send), master's note where one was given, marked (an agent put it in review as its file is now), gone (its file was deleted: master decides on the deletion), last (master's decision before it came back: approved or commented), baseline (false for a new file), check (a clean check of another type than the holder's that stands on it as it is now: by and at; null when none) and unchecked (master approved a gated item while no check stood on it). worktrees lists the project's worktrees, each with its name, path, branch, head, holder, openspec (its OpenSpec changes), how many items wait (waits), hold comments (commented) or are approved, how many approvals wait for the Send (held), what its holder has not read (unread, unread_since) and settled; a settled worktree is merged as the git rule says. builds lists the builds of the LaTeX documents (a .tex under openspec/ that holds \\documentclass) of the worktree asked for, or with no worktree of every worktree and of the main checkout (worktree \"\"): each with its document and its pdf (paths from the checkout's top), its state and since when. The hub builds a document's PDF by itself, beside its main file, whenever a file it is built from changes: run no build yourself. built: the PDF is the build of the sources as they are (undefined: the log's lines that name an undefined reference or citation, when there are any); waiting or building: look again in a moment; failed: the last good PDF stays, and errors holds the log's error lines: mend the source, and it is built again. It marks nothing read. Every changed file of every worktree waits for master whether or not an agent marked it. Call it when you take up work, to see what master decided before, and whenever you need the state of items that read did not just bring.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "project": {
+          "type": "string",
+          "description": "The project. Left out when agent is given."
+        },
+        "worktree": {
+          "type": "string",
+          "description": "Only the items of this worktree. Left out for all."
+        },
+        "agent": {
+          "type": "string",
+          "description": "An agent id, in place of project and worktree: the items of its worktree."
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "markdown",
+            "latex",
+            "pdf",
+            "image",
+            "text",
+            "code",
+            "outer",
+            "docs"
+          ],
+          "description": "Only the items of this kind (docs: every document kind). Left out for all."
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "needs_review",
+            "commented",
+            "approved",
+            "evidence"
+          ],
+          "description": "Only the items in this state. Left out for all."
+        }
+      }
+    }
+  },
+  {
+    "name": "review",
+    "description": "Put an item of your worktree in master's review (need: true), or take it out (need: false). Either drops the item's comments. An item is a file of your worktree, named by its path from the worktree's top (src/loss.py) or whole (add-head:src/loss.py), or a name for something master opens outside the hub (kind outer, with open saying how). A file's kind follows from its path: under openspec/ it is a document (markdown, latex, pdf, image or text, by its ending and first bytes), anywhere else code; a binary file outside openspec/ is not reviewed. Every changed file of the worktree waits for master whether or not you mark it: your mark says it is ready for master as it is now. need: false is refused while master has something to decide on the item (its file differs from what it is compared with, or it was deleted). Gated items (code, and files under openspec/experiments/) are refused with need: true and with settle: true unless a clean check from an agent of another type than yours (the tool check) stands on the file as it is now; an outer thing takes a check made since it was last put in review. Evidence is never put in review: everything under a folder named experiments, findings or records inside openspec/changes/<change>/, and everything in openspec/ideas/<idea>/ but idea.md. A file that says nothing of the content is refused too: a LaTeX build file beside its .tex, and a file named paper.yaml. A latex item is shown to master beside the PDF of the document it belongs to. With settle: true and no need, you say that the small change master's note on the item's approval asked for is made: the file as it is now becomes its base, with no new review; refused when no note stands, when the file is as master approved it, when the approval still waits for master's Send, or when the note was settled already.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "agent": {
+          "type": "string",
+          "description": "Your agent id, as take answered it (<project>/<worktree>~<gen>)."
+        },
+        "item": {
+          "type": "string",
+          "description": "The item: a path from the worktree's top (src/loss.py, openspec/changes/add-head/design.md), the whole name <worktree>:<path>, or an outer thing's name."
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "markdown",
+            "latex",
+            "pdf",
+            "image",
+            "text",
+            "code",
+            "outer"
+          ],
+          "description": "Needed only for outer, with open. For a file it may be left out: the path says it."
+        },
+        "need": {
+          "type": "boolean",
+          "description": "true: master needs to review it. false: it needs no review. Left out with settle."
+        },
+        "open": {
+          "type": "string",
+          "description": "For kind outer only: how master opens it (a URL, a command, or a full path)."
+        },
+        "settle": {
+          "type": "boolean",
+          "description": "true, without need: the change master's note on the approval asked for is made."
+        }
+      },
+      "required": [
+        "agent",
+        "item"
+      ]
+    }
+  },
+  {
+    "name": "check",
+    "description": "Say that you checked what the holder of a worktree made and found nothing to hold: a clean check of each item's file exactly as the hash you read (git hash-object of the file), together or not at all. A check counts only from another type than the holder's: it is refused from the holder's own type, and for a worktree nobody holds. A check stands while the file is still that hash and the worktree's holder is of another type than yours; a new check of the item takes its place. An outer thing's check takes no hash (name its kind: outer): it stands on the thing as it is next put in review, and falls with the mark after that. When you hold a point, call no check: say the point to the agent that made the work. Refused for a file that is no longer the hash you give: read it again, then check it. Evidence, and a file that says nothing of the content, are refused. Answers each item with its hash and the check.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "project": {
+          "type": "string",
+          "description": "The project."
+        },
+        "worktree": {
+          "type": "string",
+          "description": "The worktree whose files you checked."
+        },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 200,
+          "description": "1 to 200 items you checked.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "item": {
+                "type": "string",
+                "description": "The item: a path from the worktree's top (src/loss.py, openspec/changes/add-head/design.md), the whole name <worktree>:<path>, or an outer thing's name."
+              },
+              "hash": {
+                "type": "string",
+                "description": "The git blob hash of the file as you read it (git hash-object). Left out for an outer thing."
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "markdown",
+                  "latex",
+                  "pdf",
+                  "image",
+                  "text",
+                  "code",
+                  "outer"
+                ],
+                "description": "outer for an outer thing. For a file it may be left out."
+              }
+            },
+            "required": [
+              "item"
+            ]
+          }
+        }
+      },
+      "required": [
+        "project",
+        "worktree",
+        "items"
+      ]
+    }
+  },
+  {
+    "name": "ask",
+    "description": "Ask master a question with options, from your worktree. choose one (the default): two to four options that exclude each other. choose several: two to eight, with the least and most to choose. Give each option an example of what it means in practice. Master's answer is sent to the worktree's holder: the hub wakes it, and read brings the answer.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "agent": {
+          "type": "string",
+          "description": "Your agent id, as take answered it (<project>/<worktree>~<gen>)."
+        },
+        "question": {
+          "type": "string",
+          "description": "The question, standing on its own."
+        },
+        "context": {
+          "type": "string",
+          "description": "Why it matters now, in a line or two."
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "detail": {
+                "type": "string",
+                "description": "What choosing it means, with an example."
+              }
+            },
+            "required": [
+              "label",
+              "detail"
+            ]
+          }
+        },
+        "choose": {
+          "type": "string",
+          "enum": [
+            "one",
+            "several"
+          ]
+        },
+        "least": {
+          "type": "integer"
+        },
+        "most": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "agent",
+        "question",
+        "options"
+      ]
+    }
+  },
+  {
+    "name": "done",
+    "description": "Say that things are done in your worktree, in one or two lines of what was done. Taken only while nothing of the worktree waits for master: no item in review and no question not answered; refused otherwise, naming what waits. A notice 'things done' with your words then enters master's inbox, in place of the worktree's notice before, until master presses I know. It is not sent to master's phone.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "agent": {
+          "type": "string",
+          "description": "Your agent id, as take answered it (<project>/<worktree>~<gen>)."
+        },
+        "text": {
+          "type": "string",
+          "description": "What was done, in one or two lines (at most 1000 characters)."
+        }
+      },
+      "required": [
+        "agent",
+        "text"
+      ]
+    }
+  }
+]

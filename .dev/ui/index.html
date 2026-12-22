@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Nothing is loaded or run from outside the hub that serves this page: a doc an agent wrote
+     is shown as text the page renders itself, and this policy holds even if that ever failed.
+     For the components of a progress page: a 3D scene's reader is compiled code (wasm) and sorts
+     in a worker made from the page's own script, a video is played from the hub, and an HTML file
+     is shown in a frame, from the hub and sandboxed. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; media-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<title>Cortex</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="{{STYLE}}">
+</head>
+<body data-theme="light">
+<div id="root"></div>
+<script type="module" src="{{SCRIPT}}"></script>
+</body>
+</html>

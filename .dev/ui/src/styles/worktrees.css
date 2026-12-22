@@ -1,0 +1,83 @@
+/* A project's page (its lists in the main column, and beside them on the right, 300 px and sticky, its folders and its
+   priority; under 1,100 px one column, that box on top), its worktrees as cards (a race: side by side under the change
+   its worktrees share), a worktree's own page, and the vault's folder box. */
+.vh{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+/* a priority: a whole number in a small box */
+.prio-wrap{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
+.prio{display:inline-flex;align-items:center;gap:6px}
+.prio .prio-in{width:5.5em;padding:2px 8px;font-size:var(--cap);text-align:right;font-variant-numeric:tabular-nums}
+.prio-wrap>.refused{margin-top:0}
+.list.pv-cols{grid-template-columns:minmax(0,1fr) 300px;align-items:start;column-gap:var(--s-5)}
+.pv-main{grid-column:1;grid-row:1;display:grid;gap:var(--s-4);min-width:0}
+.pv-side{grid-column:2;grid-row:1;position:sticky;top:20px;display:grid;gap:var(--s-3);padding:var(--s-3);border:1px solid var(--line);border-radius:var(--r-lg);background:var(--side-bg);min-width:0}
+.pv-side .prio-wrap{justify-self:start}
+.pv-paths{display:grid;gap:4px;overflow-wrap:anywhere}
+.pv-paths .path{white-space:normal}
+.pv-k{color:var(--ink-3)}
+@media (max-width:1100px){
+  .list.pv-cols{grid-template-columns:minmax(0,1fr)}
+  .pv-side{grid-column:1;grid-row:1;position:static}
+  .pv-main{grid-row:2}
+}
+/* the worktrees of a project: cards; a race stands in a frame of its own, its cards in as many columns as it has
+   worktrees, so the same line of each stands on one row */
+.worktrees{gap:var(--s-3)}
+/* outside a race a card is as wide as its head asks, its worktree's name on one line, beside the others while the row
+   has the room, alone on its row when it has not; only a name longer than the row wraps. Its other lines (the files,
+   the branch) take the card's width and do not widen it */
+.wt-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:var(--s-3);align-items:stretch}
+.wt-single{display:flex;flex-wrap:wrap}
+.wt-single>.wt-card{flex:1 1 auto;min-width:min(100%,260px)}
+.wt-single>.wt-card>:not(.wt-card-head){contain:inline-size}
+.race{display:grid;gap:var(--s-2);padding:var(--s-3);border:1px solid var(--line-strong);border-radius:var(--r-lg);background:var(--surface)}
+.race-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 10px;font-size:14px;font-weight:500;color:var(--ink)}
+.race-pill{background:color-mix(in srgb,var(--info) 22%,transparent);color:var(--ink)}
+.race-name{font-size:var(--mono-size)}
+.race-cards{grid-template-columns:repeat(var(--race,2),minmax(220px,1fr));overflow-x:auto}
+.wt-card{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto;align-content:start;gap:6px;padding:var(--s-3);border:1px solid var(--line);border-radius:var(--r-lg);background:var(--bg);min-width:0}
+.wt-card[data-settled]{border-color:color-mix(in srgb,var(--ok) 45%,var(--line))}
+/* the worktree's name is shown whole, wrapped when long; what stands beside it keeps to its first line */
+.wt-card-head{display:flex;align-items:flex-start;gap:8px;min-width:0}
+.wt-card-head .nm{min-width:0;padding:4.5px 0;line-height:21px;overflow-wrap:anywhere;font-weight:600;color:var(--ink)}
+.wt-card-head>.problem{margin-top:6px}
+.wt-card-head>.pill{margin-top:4px}
+.wt-card-head .nm:hover{text-decoration:underline}
+.wt-line{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px;color:var(--ink-2);min-width:0;overflow-wrap:anywhere}
+.wt-line svg.ic{width:14px;height:14px;color:var(--warn)}
+.wt-holder-line[data-holder="none"]{color:var(--warn)}
+.wt-unread-line{color:var(--err);flex-wrap:nowrap;align-items:baseline}
+.wt-settled{background:color-mix(in srgb,var(--ok) 20%,transparent);color:var(--ink)}
+.wt-change{display:grid;grid-template-columns:minmax(0,1fr);gap:2px;min-width:0;overflow-wrap:anywhere}
+.wt-files{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:1px}
+.wt-files a{display:flex;align-items:flex-start;gap:6px;padding:1px 4px;border-radius:var(--r-xs);color:var(--ink-2);font-family:var(--font-mono);font-size:12px;line-height:18px;overflow-wrap:anywhere}
+.wt-files a>span:last-child{min-width:0}
+.wt-files a:hover{background:var(--side-hover);color:var(--ink)}
+.wt-files .dot{width:8px;height:8px;margin-top:5px;border-radius:50%;flex:none;border:1.5px solid var(--ink-4)}
+.wt-files .dot-review{border-color:var(--wait)}
+.wt-files .dot-commented{border-color:var(--warn);background:var(--warn)}
+.wt-files .dot-approved{border-color:var(--ok);background:var(--ok)}
+.wt-vscode{justify-self:start;margin-top:auto}
+.wt-vscode .vscode-icon{width:14px;height:14px}
+/* a worktree's page */
+.wt-head{display:grid;gap:8px;justify-items:start}
+.wt-title{font-size:20px;font-weight:600;color:var(--ink);line-height:1.3;overflow-wrap:anywhere}
+.wt-facts{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.wt-holder-pill[data-holder="none"]{background:color-mix(in srgb,var(--warn) 22%,transparent);color:var(--ink);display:inline-flex;align-items:center;gap:5px}
+.wt-holder-pill svg.ic{width:13px;height:13px}
+.wt-head .wt-unread-line{margin:0;border-radius:var(--r-md);justify-self:stretch}
+.wt-places{display:grid;gap:4px;overflow-wrap:anywhere}
+.wt-places .path{white-space:normal}
+.wt-needs .rows+.wt-question,.wt-needs .wt-question+.rows,.wt-needs .wt-question+.wt-question,.wt-needs .rows+.rows{margin-top:var(--s-2)}
+.wt-question{border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface);padding:14px}
+.row.wt-late,.row.wt-answered{cursor:default}
+.row.wt-late:hover,.row.wt-answered:hover{background:none}
+/* a row names its worktree, and an item's crumb too */
+.sub .wt,.crumb-wt{font-family:var(--font-mono);font-size:var(--mono-size)}
+.crumb-wt[data-merged]{color:var(--ink-3)}
+/* a project whose folder is gone */
+.row-p[data-gone] .row-open,.proj-item[data-gone] .proj-open{color:var(--ink-3);text-decoration:line-through}
+/* the vault: the box that names the folder shown, and a task-list box that is pressed */
+.vault-root{display:flex;align-items:center;gap:8px}
+.vault-root .input{width:16em;padding:2px 8px;font-size:var(--cap)}
+.vault-doc .cbx{cursor:pointer}
+.vault-doc[data-busy] .cbx{cursor:progress;opacity:.6}

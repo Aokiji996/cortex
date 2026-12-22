@@ -1,0 +1,47 @@
+/* Lists of rows: the inbox, the projects, a project's items, and the question asked in place before a
+   delete. Moved out of app.css whole, in its order. */
+.list{padding:20px var(--s-5) 64px;display:grid;gap:var(--s-4)}
+.list-head{margin-top:var(--s-2)}
+.group{display:grid;gap:var(--s-2)}
+/* lists are cards on the ground */
+.rows{border:1px solid transparent;border-radius:var(--r-lg);overflow:hidden;background:var(--surface-pop);box-shadow:var(--card-shadow)}
+.row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;padding:10px 14px;border:0;background:none;text-align:left;color:var(--ink-2);cursor:pointer}
+.row:hover{background:color-mix(in srgb,var(--surface) 60%,transparent)}
+.rows>*+*{border-top:1px solid var(--line)}
+.row-main{min-width:0;display:grid;gap:1px}
+/* a row's name and the line under it are shown whole: a long one wraps */
+.row-main .nm{color:var(--ink);font-weight:500;overflow-wrap:anywhere}
+.row-main .sub{font-size:13px;color:var(--ink-3);overflow-wrap:anywhere}
+/* the project's and the worktree's name under it move whole to the next line before they are broken */
+.row-main .sub>:is(.pj,.wt){display:inline-block;max-width:100%}
+.row-open:hover{color:var(--accent-text)}
+.row-acts{display:flex;gap:6px;align-items:center}
+.row-go{color:var(--ink-3)}
+.row-go svg.ic.turned{transform:rotate(90deg)}
+.row-unfold{padding:0 14px 14px}
+.row-p .confirm,.row-p>.refused{margin:0 14px 12px}
+.kind-icon{display:grid;place-items:center;width:30px;height:30px;border-radius:var(--r-md);background:var(--surface);color:var(--ink-3)}
+.kind-icon[data-kind="question"]{background:var(--accent);color:var(--on-accent)}
+.vscode-icon{width:18px;height:18px;display:block;filter:sepia(.6) saturate(.6)}
+.state[data-state="needs_review"]{background:color-mix(in srgb,var(--warn) 22%,transparent);color:var(--ink)}
+.state[data-state="commented"]{background:color-mix(in srgb,var(--info) 20%,transparent);color:var(--ink)}
+.state[data-state="approved"]{background:color-mix(in srgb,var(--ok) 20%,transparent);color:var(--ink)}
+.state[data-state="none"]{background:var(--surface-2);color:var(--ink-3)}
+.confirm{display:grid;gap:10px;padding:12px 14px;border:1px solid color-mix(in srgb,var(--err) 40%,var(--line));border-radius:var(--r-md);background:var(--bg)}
+.confirm-text{color:var(--ink);font-size:14px}
+.confirm-foot{display:flex;gap:8px}
+
+/* the inbox's sections: a title with its count and a note of what its rows are */
+.sec-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;min-width:0}
+.sec-head .sec-note{margin-top:var(--s-2)}
+/* things done: no button but I know, so the row is none */
+.row.done-notice{cursor:default;align-items:start}
+.row.done-notice:hover{background:none}
+.kind-icon[data-kind="done"]{background:color-mix(in srgb,var(--ok) 20%,var(--bg));color:var(--ink)}
+/* things done: its holder's words under the head, as written (one or two lines) */
+.done-notice .row-main{gap:2px}
+.done-text{color:var(--ink-2);white-space:pre-line;overflow-wrap:anywhere}
+.done-notice .row-acts{align-self:center}
+/* one filled button to a view: a row's own Approve is a plain one */
+.row .btn-primary,.row .btn-primary:disabled{background:none;color:var(--accent-text);border-color:var(--btn2-line)}
+.row .btn-primary:hover{background:var(--surface)}

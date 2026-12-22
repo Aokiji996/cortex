@@ -1,0 +1,243 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  # Git for Windows writes the checkout's links as plain files without it.
+  GIT_CONFIG_COUNT: 1
+  GIT_CONFIG_KEY_0: core.symlinks
+  GIT_CONFIG_VALUE_0: "true"
+  OPENSPEC_TELEMETRY: 0
+  DO_NOT_TRACK: 1
+
+jobs:
+  checks:
+    name: Scripts, workflows and keys
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with: { go-version-file: .dev/engine/go.mod, cache-dependency-path: .dev/*/go.sum }
+      - name: Go is formatted
+        run: test -z "$(gofmt -l .dev/engine .dev/papers | tee /dev/stderr)"
+      - name: Shell scripts
+        run: git ls-files '*.sh' ':!.dev/library' | xargs shellcheck --severity=warning
+      - name: The Windows installer reads
+        shell: pwsh
+        run: |
+          $errors = $null
+          [Management.Automation.Language.Parser]::ParseFile("$PWD/install.ps1", [ref]$null, [ref]$errors) | Out-Null
+          if ($errors) { $errors; exit 1 }
+      - name: Workflows
+        run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
+      - name: No key is in the tree
+        env:
+          VERSION: 8.30.1
+          SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        run: |
+          curl -fsSL -o /tmp/gitleaks.tar.gz "https://github.com/gitleaks/gitleaks/releases/download/v$VERSION/gitleaks_${VERSION}_linux_x64.tar.gz"
+          echo "$SHA256  /tmp/gitleaks.tar.gz" | sha256sum --check
+          tar -xzf /tmp/gitleaks.tar.gz -C /tmp gitleaks
+          /tmp/gitleaks dir . --no-banner --redact --config .dev/release/gitleaks.toml
+
+  go:
+    name: Go, ${{ matrix.module }} (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        module: [engine, papers]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with: { go-version-file: .dev/engine/go.mod, cache-dependency-path: .dev/*/go.sum }
+      - run: go vet ./...
+        working-directory: .dev/${{ matrix.module }}
+      - run: go test ./...
+        working-directory: .dev/${{ matrix.module }}
+
+  page:
+    name: The page
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, submodules: true }
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with: { go-version-file: .dev/engine/go.mod, cache-dependency-path: .dev/*/go.sum }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24, cache: npm, cache-dependency-path: ".dev/*/package-lock.json" }
+      - run: .dev/service/build.sh go
+      - run: .dev/service/build.sh page
+      - run: npm run check
+        working-directory: .dev/ui
+      - run: npm run test:unit
+        working-directory: .dev/ui
+      - run: npm run test:browser
+        working-directory: .dev/ui
+
+  extension:
+    name: The VS Code extension (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    defaults:
+      run: { shell: bash, working-directory: .dev/vscode }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with: { version: 12 }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24, cache: pnpm, cache-dependency-path: .dev/vscode/pnpm-lock.yaml }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run check
+      - run: pnpm test
+
+  read:
+    name: The read harness (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv venv --python 3.12 && uv pip install -r .dev/harness/read/requirements.txt
+      - run: uv run --no-project python -s -m pytest tests -q
+        working-directory: .dev/harness/read/skill/read-tools
+      - run: uv run --no-project python -s -m pytest -q
+        working-directory: .dev/harness/read/skill/console
+
+  projects:
+    name: Projects and papers (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with: { go-version-file: .dev/engine/go.mod, cache-dependency-path: .dev/*/go.sum }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24 }
+      - run: .dev/service/build.sh go
+      - run: npm ci --ignore-scripts
+        working-directory: .dev/release/openspec
+      - name: Projects
+        run: OPENSPEC="$PWD/.dev/release/openspec/node_modules/.bin/openspec" npx --yes bats@1.13.0 .dev/project/tests/
+      - name: The build of a paper
+        run: npx --yes bats@1.13.0 .dev/harness/write/skill/paper-build/scripts/tests/
+
+  bundle:
+    name: Bundles
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, submodules: true }
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with: { go-version-file: .dev/engine/go.mod, cache-dependency-path: .dev/*/go.sum }
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with: { version: 12 }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24, cache: npm, cache-dependency-path: ".dev/*/package-lock.json" }
+      - name: Pack every system
+        env:
+          VERSION: ${{ github.ref_type == 'tag' && github.ref_name || format('ci-{0}', github.sha) }}
+        run: |
+          for target in "linux amd64" "linux arm64" "darwin amd64" "darwin arm64" "windows amd64" "windows arm64"; do
+            read -r os arch <<<"$target"
+            .dev/release/bundle.sh "$os" "$arch" dist
+          done
+          cd dist && sha256sum ./*.tar.gz | sed 's# \./# #' > SHA256SUMS && cat SHA256SUMS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: bundles, path: dist, if-no-files-found: error, compression-level: 0, retention-days: 7 }
+
+  install:
+    name: Install and use (${{ matrix.os }})
+    needs: bundle
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, bundle: cortex-linux-amd64 }
+          - { os: ubuntu-24.04-arm, bundle: cortex-linux-arm64 }
+          - { os: macos-latest, bundle: cortex-darwin-arm64 }
+          - { os: macos-15-intel, bundle: cortex-darwin-amd64 }
+          - { os: windows-latest, bundle: cortex-windows-amd64 }
+          - { os: windows-11-arm, bundle: cortex-windows-arm64 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    env:
+      CORTEX_SOURCE: ${{ github.workspace }}
+      CORTEX_BUNDLE: ${{ github.workspace }}/dist/${{ matrix.bundle }}.tar.gz
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24 }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: bundles, path: dist }
+      - name: A user session for systemd
+        if: runner.os == 'Linux'
+        run: |
+          sudo loginctl enable-linger "$USER"
+          echo "XDG_RUNTIME_DIR=/run/user/$(id -u)" >> "$GITHUB_ENV"
+      - name: Install (Linux, macOS)
+        if: runner.os != 'Windows'
+        run: sh install.sh
+      - name: Install (Windows)
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: Get-Content -Raw install.ps1 | Invoke-Expression
+      - name: The services run
+        run: ~/cortex/.dev/bin/cortex check
+      - name: One review round
+        run: node ~/cortex/.dev/release/smoke.mjs
+      - name: Install again, over what runs
+        if: runner.os != 'Windows'
+        run: sh install.sh && ~/cortex/.dev/bin/cortex check
+      - name: Install again, over what runs (Windows)
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          Get-Content -Raw install.ps1 | Invoke-Expression
+          & "$HOME\cortex\.dev\bin\cortex.exe" check
+      - name: Take the services away
+        run: ~/cortex/.dev/bin/cortex service remove
+      - name: What the services said
+        if: failure()
+        run: |
+          cat ~/cortex/.dev/var/log/*.log || true
+          if [ "$RUNNER_OS" = Linux ]; then journalctl --user --no-pager -n 100 || true; fi

@@ -1,0 +1,26 @@
+/* The still picture fills its drawing area without stretching. */
+.still {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* A still picture with a label in its corner (a 3D scene the browser cannot draw). */
+.labelled {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.label {
+  position: absolute;
+  left: 0.5em;
+  bottom: 0.5em;
+  padding: 0.1em 0.5em;
+  border-radius: 3px;
+  background: var(--pp-bg);
+  color: var(--pp-muted);
+  font-family: var(--pp-font-body);
+  font-size: 0.7em;
+}

@@ -1,0 +1,49 @@
+.bar {
+  display: flex;
+  /* Narrowed (a comparison fitted under a slide's title), the bar wraps inside its figure. */
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.35em 0;
+  font-family: var(--pp-font-body);
+  font-size: 0.8em;
+  color: var(--pp-fg);
+}
+
+.button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 1px solid var(--pp-border);
+  border-radius: 4px;
+  padding: 0.2em 0.6em;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.button:focus-visible,
+.scrub:focus-visible,
+.speed:focus-visible {
+  outline: 2px solid var(--pp-accent);
+  outline-offset: 1px;
+}
+
+.scrub {
+  flex: 1;
+  min-width: 4em;
+  accent-color: var(--pp-accent);
+}
+
+.time {
+  font-family: var(--pp-font-mono);
+  color: var(--pp-muted);
+  white-space: nowrap;
+}
+
+.speed {
+  font: inherit;
+  color: inherit;
+  background: var(--pp-bg);
+  border: 1px solid var(--pp-border);
+  border-radius: 4px;
+}

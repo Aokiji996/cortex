@@ -1,0 +1,164 @@
+/*
+ * The frame of every figure. In fullscreen the frame is a column filling the screen: the drawing
+ * area takes what the caption leaves, and its picture, video or canvas fits inside
+ * it whole, without cropping or stretching.
+ */
+.root {
+  display: block;
+  position: relative;
+  margin: 1em 0;
+  color: var(--pp-fg);
+  font-family: var(--pp-font-body);
+}
+
+span.root {
+  display: inline-block;
+  margin: 0;
+  max-width: 100%;
+  vertical-align: top;
+}
+
+.content {
+  display: block;
+  position: relative;
+  overflow: hidden;
+}
+
+.caption {
+  display: block;
+  margin-top: 0.4em;
+  color: var(--pp-muted);
+  font-size: 0.8em;
+  text-align: center;
+}
+
+/*
+ * The tools: a small bar in the top right corner, over the drawing. Hidden until the pointer is
+ * over the figure or the keyboard is on one of its buttons; where nothing hovers (a touch
+ * screen) and in fullscreen it stays, dimmed. While hidden it takes no click from the drawing.
+ */
+.tools {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  padding: 2px;
+  border: 1px solid var(--pp-border);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--pp-bg) 90%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s;
+}
+
+.root:hover > .tools,
+.tools:has(:focus-visible) {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+@media (hover: none) {
+  .tools {
+    opacity: 0.65;
+    pointer-events: auto;
+  }
+}
+
+/*
+ * A frame takes the pointer for the page inside it, so the figure around it never learns that
+ * the pointer is over it: its tools stay, dimmed, and show in full under the pointer.
+ */
+.root[data-component='html'] > .tools {
+  opacity: 0.65;
+  pointer-events: auto;
+}
+
+.root[data-component='html'] > .tools:hover,
+.root[data-component='html'] > .tools:has(:focus-visible) {
+  opacity: 1;
+}
+
+.root:fullscreen > .tools {
+  top: 12px;
+  right: 12px;
+  opacity: 0.65;
+  pointer-events: auto;
+}
+
+.root:fullscreen > .tools:hover,
+.root:fullscreen > .tools:has(:focus-visible) {
+  opacity: 1;
+}
+
+/* A comparison names its right side in that corner: its tools stand under the name. */
+.root[data-component='compare'] > .tools {
+  top: 34px;
+}
+
+/* The host's own tools stand in the bar like the figure's; in fullscreen they have nothing to act on. */
+.hostTools {
+  display: contents;
+}
+
+.root:fullscreen .hostTools {
+  display: none;
+}
+
+.tool {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--pp-muted);
+  cursor: pointer;
+}
+
+.tool:hover,
+.tool:focus-visible {
+  background: color-mix(in srgb, var(--pp-accent) 14%, transparent);
+  color: var(--pp-accent);
+}
+
+.tool:focus-visible {
+  outline: 2px solid var(--pp-accent);
+  outline-offset: -2px;
+}
+
+.tool:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.root:fullscreen {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 1em;
+  background: var(--pp-bg);
+}
+
+.root:fullscreen .content {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.root:fullscreen .content > img,
+.root:fullscreen .content > video,
+.root:fullscreen .content > canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: contain;
+}

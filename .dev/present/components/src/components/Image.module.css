@@ -1,0 +1,7 @@
+/* A picture at its own size, never wider than the column; whole when the frame is fullscreen. */
+.picture {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  object-fit: contain;
+}

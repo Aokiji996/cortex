@@ -1,0 +1,48 @@
+# The standard .gitignore of the progress pages of Cortex (03-present/progress).
+# Its source is ~/.cortex/.dev/project/gitignore-progress; the project's own additions go at the end.
+
+# --- Links to the workspace, and the copy of .agents: made by link.sh on each checkout, never committed.
+# No trailing slash: to git a link is a file, also when it points at a folder.
+/CLAUDE.md
+/AGENTS.md
+/.claude
+/.agents
+/.codex
+/.mcp.json
+
+# --- The media of the pages: media/<project>/, outside git and outside review. The main checkout
+# holds the folder; in a worktree it is a link to that folder (link.sh), so no trailing slash here.
+/media
+
+# --- Keys and local settings. A key never enters a project: the workspace keeps them in .settings.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials*.json
+
+# --- What a figure's script leaves.
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+node_modules/
+
+# --- Agents' scratch and temporary files.
+/.worktrees/
+/.playwright-mcp/
+/tmp*/
+*.log
+*.tmp
+nohup.out
+
+# --- Editors and the system.
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# --- This project's own additions.

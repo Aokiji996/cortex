@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Check progress pages before they are reviewed or exported.
+#
+# Usage: check <page.md>...
+#
+#   <page.md>   a page: openspec/progress/<project>/<name>.md of a checkout of the progress project
+#
+# It prints what would leave a hole in a page, each with its line: a media file that is not
+# found, a component's file that is no media file, a component call that cannot be read. Such a
+# line makes it exit 1, and stops an export. A line starting "note:" stops nothing.
+#
+# The first run installs what it needs (install.sh).
+set -euo pipefail
+
+present="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+"$present/install.sh" >&2
+exec node "$present/scripts/run.mjs" check "$@"

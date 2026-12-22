@@ -1,0 +1,31 @@
+/* What is drawn of an agent's words: a direction control as its mark, a formula shown as written and
+   why. Each rule that draws with --accent stands again with --accent-line for the Write and Read
+   spaces in this file (test/unit/space.test.ts). */
+
+/* a direction control (text.ts): isolated, so it turns nothing, and named in a small box before it */
+.bidi{unicode-bidi:isolate}
+.bidi::before{content:attr(data-bidi);unicode-bidi:isolate;direction:ltr;display:inline-block;font:600 0.5625rem/1.3 var(--font-mono);letter-spacing:.02em;
+  padding:0 0.1875rem;margin:0 0.0625rem;border:1px solid currentColor;border-radius:0.1875rem;opacity:.75;vertical-align:.15em;user-select:none}
+
+/* a formula's tag follows it in the line: never over it, and a long one scrolls with it. Where there is room, the
+   formula stands in the middle and its number at the right edge */
+.math .katex-display>.katex>.katex-html>.katex-tag{position:static;margin-left:2em}
+.math .katex-display>.katex>.katex-html:has(>.katex-tag):not(:has(>.katex-newline)){display:flex;align-items:baseline}
+.math .katex-display>.katex>.katex-html:has(>.katex-tag):not(:has(>.katex-newline))::before{content:"";flex:1 1 2em;min-width:0}
+.math .katex-display>.katex>.katex-html:has(>.katex-tag):not(:has(>.katex-newline))>.katex-base{flex:none}
+.math .katex-display>.katex>.katex-html:has(>.katex-tag):not(:has(>.katex-newline))>.katex-tag{flex:1 1 2em;box-sizing:border-box;margin-left:0;padding-left:2em;padding-right:0.125rem;min-width:max-content;text-align:right}
+.math[data-math="display"] .math-view>.katex-display{margin-inline:3px}
+
+/* a formula on a line of its own wider than its pane: it scrolls, and says so while more of it lies to the right */
+.math.math-more .math-view{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 4em),rgb(0 0 0/.3));mask-image:linear-gradient(to right,#000 calc(100% - 4em),rgb(0 0 0/.3))}
+.math.math-more::after{content:"Scroll sideways for the rest\a0\2192";display:block;text-align:right;font-family:var(--font-ui);font-size:var(--cap);color:var(--accent-text)}
+
+/* a formula shown as written: its source, whole, and on a line of its own why */
+.math-bad .math-view{text-decoration:underline dotted var(--err);text-underline-offset:3px;white-space:pre-wrap;overflow-wrap:anywhere}
+.math[data-math="display"].math-bad .math-view{max-height:24em;overflow-x:hidden;overflow-y:auto}
+.math-why{display:block;margin-top:var(--s-1);font-family:var(--font-ui);font-size:.85em;color:var(--ink-3);text-decoration:none;white-space:normal}
+
+/* what a \phantom hides is drawn faint; what a \vphantom or an \hphantom hides is not drawn */
+.math-ghost{opacity:.38}
+.math-ghost .math-ghost{opacity:1}
+.math-none{opacity:0}

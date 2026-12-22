@@ -1,0 +1,46 @@
+/* Send the feedback in the top bar (ui/send.tsx), what the review's head says of a decision, the note's box, and an
+   inbox row's unsent reject or comments (P4). */
+.send{display:flex;align-items:center;gap:8px;min-width:0}
+.send-count{display:inline-flex;align-items:baseline;gap:4px;min-width:0;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.send-count .send-what{color:var(--ink);font-weight:600}
+.send-count .pn{color:var(--ink)}
+.send-count .more{color:var(--ink-3)}
+.send-btn{flex:none}
+.send-btn[aria-busy="true"]{cursor:progress}
+.held-chip{height:28px;border:1px solid var(--line);background:none;color:var(--ink)}
+.held-chip svg.ic{width:14px;height:14px;color:var(--warn)}
+.held-chip:hover,.held-chip[aria-expanded="true"]{background:var(--surface-2)}
+.pop.held-pop{width:420px;max-height:calc(100vh - 80px);overflow:auto;overflow-wrap:anywhere}
+.held-item+.held-item{border-top:1px solid var(--line);margin-top:8px;padding-top:4px}
+.held-comment{padding:4px 8px 8px}
+.held-comment blockquote{margin-bottom:4px;white-space:pre-wrap}
+@media (max-width:1000px){ .pop.held-pop{position:fixed;right:12px;top:56px;width:min(420px,calc(100vw - 24px))} }
+/* Keep the chip and Send within reach even when the bar also counts waiting comments. */
+.topbar-right:has(.held-chip){min-width:0;flex-shrink:1}
+@media (max-width:1100px){
+  .topbar:has(.held-chip) .brand{width:auto}
+  .send:has(.held-chip) .send-count .w,.send:has(.held-chip) .send-detail{display:none}
+}
+@media (max-width:800px){ .held-detail{display:none} .held-chip{padding:2px 5px;gap:3px} }
+@media (max-width:760px){ .topbar:has(.held-chip) .brand{display:none} }
+@media (max-width:660px){ .topbar-right:has(.held-chip) .conn{font-size:0;gap:0;padding:0 8px} }
+@media (max-width:420px){ .topbar:has(.held-chip){gap:4px;padding-inline:6px} }
+@media (max-width:80em){ .send-count .more{display:none} }
+@media (max-width:56.25em){ .send-count .w,.send-detail{display:none} }
+@media (max-width:40em){ .send-count{display:none} .send-btn>span{display:none} .send-btn{padding:0 8px} }
+
+.pill.said{background:color-mix(in srgb,var(--info) 14%,var(--surface));color:var(--ink);white-space:normal}
+.pill.said[data-said="unsent"]{background:color-mix(in srgb,var(--warn) 16%,var(--surface))}
+.note-box{display:grid;gap:8px;margin:0 var(--s-4) var(--s-3);padding:12px 14px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface)}
+.note-box textarea{resize:none;overflow:hidden;min-height:56px}
+
+.row-said{display:inline-flex;align-items:baseline;gap:8px;color:var(--ink-2)}
+.row-said[data-said="reject"]{color:var(--warn)}
+.row[data-unsent] .nm{opacity:.8}
+
+.toast{display:flex;align-items:center;gap:12px}
+.toast-words{white-space:pre-line;overflow-wrap:anywhere}
+.toast-act{flex:none;background:none;border:0;padding:0;font:inherit;font-weight:600;color:inherit;text-decoration:underline;cursor:pointer}
+/* Where the head is short of room, Approve with a note reads "With a note", so the file's name stays whole */
+.note-short{display:none}
+@container main (max-width:1320px){ .note-long{display:none} .note-short{display:inline} }

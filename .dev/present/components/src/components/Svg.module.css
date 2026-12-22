@@ -1,0 +1,11 @@
+/* The placed SVG draws in the theme's text colour, at its own size, never wider than the column. */
+.svg {
+  color: var(--pp-fg);
+}
+
+.svg > svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+}

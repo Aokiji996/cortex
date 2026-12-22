@@ -1,0 +1,33 @@
+// What a selection of words, a region drawn on a PDF, or a click on a part of a drawn diagram offers (15): Comment, Explain and Approve.
+// Comment and Explain open the composer on that place (Explain's words may be left out: "Explain this
+// passage"); Approve adds at once an unsent comment of kind `approve` on it: the agent takes that
+// passage alone, such as one proposal of a doc. Alt+E and Alt+A do the same, also from inside the box
+// (src/keys-comment.ts). A region drawn on a PDF opens the same menu where the drawing ended.
+import { anchorWords } from '../anchor.ts';
+import { rootZoom } from '../layout.ts';
+import type { Anchor, Kind } from '../types.ts';
+import { Icon } from './icons.tsx';
+
+/** Words selected, a region drawn, or a part of a drawn diagram clicked (`part`: its words in the diagram's source):
+ *  where on the screen, and their anchor. */
+export interface Picked { anchor: Anchor; x: number; y: number; region?: boolean; part?: boolean }
+
+/** The menu at a selection of words or a drawn region. `sel` is in the screen's px; above 120em the root is
+ *  zoomed (src/layout.ts), so the menu's place, and the window it keeps inside, are divided by that zoom. */
+export function SelMenu({ sel, kind, onComment, onExplain, onApprove }: { sel: Picked; kind: Kind; onComment(): void; onExplain(): void; onApprove(): void }) {
+  const where = anchorWords(sel.anchor, kind);
+  const z = rootZoom(), x = sel.x / z, y = sel.y / z, top = sel.region ? y + 8 : y - 44;
+  return <div class="sel-menu" role="toolbar" aria-label={sel.region ? 'The region drawn' : sel.part ? 'The part of the diagram' : 'The selected text'} data-region={sel.region ? '' : undefined}
+    style={`left:${Math.max(8, Math.min(window.innerWidth / z - 300, x))}px;top:${Math.max(8, Math.min(window.innerHeight / z - 48, top))}px`}>
+    <button type="button" class="btn btn-ghost" data-act="sel-comment" onMouseDown={(e) => e.preventDefault()} onClick={onComment} title={where}><Icon n="comment" />Comment</button>
+    <button type="button" class="btn btn-ghost" data-act="sel-explain" onMouseDown={(e) => e.preventDefault()} onClick={onExplain} title={`Ask for this passage to be explained  (Alt+E) · ${where}`}><Icon n="choose" />Explain</button>
+    <button type="button" class="btn btn-ghost" data-act="sel-approve" onMouseDown={(e) => e.preventDefault()} onClick={onApprove} title={`Approve this passage alone  (Alt+A) · ${where}`}><Icon n="check" />Approve</button>
+  </div>;
+}
+
+/** A region a viewer drew, at `point` on the screen (where the drawing ended): its menu opens there. Without a point,
+ *  the comment on it opens at once. */
+export function regionDrawn(anchor: Anchor, point: { x: number; y: number } | null, pick: (p: Picked) => void, comment: (a: Anchor) => void): void {
+  if (point) pick({ anchor, x: point.x, y: point.y, region: true });
+  else comment(anchor);
+}
