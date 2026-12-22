@@ -589,9 +589,10 @@ func (w *W) adapt(from string) error {
 
 // mend makes links to folders work that Windows took for links to files: there a link is of one
 // kind or the other, and tar makes it before the folder it leads to is there. A link may lead to
-// another of them, so it looks again until nothing changes.
+// another of them, so it looks again until nothing changes, ten times at most.
 func (w *W) mend() error {
-	for mended := sys.Windows; mended; {
+	mended := sys.Windows
+	for pass := 0; mended && pass < 10; pass++ {
 		mended = false
 		err := filepath.WalkDir(w.Root, func(at string, d fs.DirEntry, err error) error {
 			if err != nil || d.Type()&fs.ModeSymlink == 0 {
