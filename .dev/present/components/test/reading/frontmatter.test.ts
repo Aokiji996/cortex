@@ -81,7 +81,7 @@ describe('AF-2 the project line', () => {
 
 describe('AF-3 the project rule', () => {
   it('AF-3/1 splits a project into its project and subproject', () => {
-    expect(splitProject('_depth/data_gen')).toEqual({ project: '_depth', subproject: 'blender_data_gen' });
+    expect(splitProject('_depth/data_gen')).toEqual({ project: '_depth', subproject: 'data_gen' });
     expect(splitProject('_depth')).toEqual({ project: '_depth' });
   });
 
