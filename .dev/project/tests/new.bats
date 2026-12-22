@@ -13,7 +13,8 @@ setup() {
 	if (cd "$BATS_TEST_TMPDIR" && "$openspec" preset add 2>&1) | grep -q "unknown command"; then
 		skip "this openspec has no presets: run .dev/vendor/sync.sh, or set OPENSPEC"
 	fi
-	ws="$BATS_TEST_TMPDIR/ws"
+	# The real path: macOS's temporary folder lies behind a link, and cortex writes where a link leads.
+	ws="$(cd "$BATS_TEST_TMPDIR" && pwd -P)/ws"
 	mkdir -p "$ws/.dev/bin" "$ws/.agents/skills" "$ws/.claude" "$ws/.codex" "$ws/.ckpts" "$ws/.data" "$BATS_TEST_TMPDIR/codex"
 	cp -r "$here/.dev/project" "$here/.dev/preset" "$ws/.dev/"
 	ln -s "$openspec" "$ws/.dev/bin/openspec"

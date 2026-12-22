@@ -237,7 +237,7 @@ def new(citekey: str, item_key: str, att_key: str, pages: int, title: str, proje
     if path.exists():
         return {"state": "there", **answer}
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text, encoding="utf-8")
+    path.write_text(text, encoding="utf-8", newline="\n")
     return {"state": "made", **answer}
 
 

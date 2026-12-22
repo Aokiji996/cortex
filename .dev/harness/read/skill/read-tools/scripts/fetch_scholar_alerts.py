@@ -109,6 +109,7 @@ def _write(path, data):
             handle.close()
             os.replace(name, path)
         finally:
+            handle.close()  # Windows removes no open file
             name.unlink(missing_ok=True)
 
 
@@ -140,9 +141,10 @@ def load_credentials(path: Path) -> dict:
             EXIT_MISSING,
             f"CREDENTIALS_MISSING: create {path} (mode 600) with user and app_password",
         ) from None
-    if st.st_uid != os.getuid():
+    # Windows has neither an owner's number nor these modes: a home folder is closed to others there.
+    if os.name != "nt" and st.st_uid != os.getuid():
         raise Refused(EXIT_UNSAFE, f"CREDENTIALS_UNSAFE: {path} is not owned by you")
-    if stat.S_IMODE(st.st_mode) & 0o077:
+    if os.name != "nt" and stat.S_IMODE(st.st_mode) & 0o077:
         raise Refused(
             EXIT_UNSAFE,
             f"CREDENTIALS_UNSAFE: {path} is readable by others; chmod 600 it",

@@ -6,6 +6,11 @@ import json
 import os
 from pathlib import Path
 
+try:
+    from . import utf8
+except ImportError:
+    import utf8
+
 WORKSPACE = Path(__file__).resolve().parents[6]
 
 # The vault holds what is finished. Only vault_merge.py writes these folders, on master's word.

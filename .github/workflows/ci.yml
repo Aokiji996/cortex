@@ -59,12 +59,20 @@ jobs:
           /tmp/gitleaks dir . --no-banner --redact --config .dev/release/gitleaks.toml
 
   go:
-    name: Go, ${{ matrix.module }} (${{ matrix.os }})
+    name: Go, ${{ matrix.module }}${{ matrix.part && format(' {0}/{1}', matrix.part, matrix.parts) || '' }} (${{ matrix.os }})
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
         module: [engine, papers]
+        exclude:
+          - { os: windows-latest, module: engine }
+        include:
+          # Git starts slowly on Windows, and the hub's tests start it thousands of times: four parts
+          - { os: windows-latest, module: engine, part: 1, parts: 4 }
+          - { os: windows-latest, module: engine, part: 2, parts: 4 }
+          - { os: windows-latest, module: engine, part: 3, parts: 4 }
+          - { os: windows-latest, module: engine, part: 4, parts: 4 }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
@@ -72,9 +80,14 @@ jobs:
         with: { persist-credentials: false }
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with: { go-version-file: .dev/engine/go.mod, cache-dependency-path: .dev/*/go.sum }
+      - name: Temporary files on the fast disk
+        if: runner.os == 'Windows'
+        shell: bash
+        run: printf 'TMP=%s\nTEMP=%s\n' "$RUNNER_TEMP" "$RUNNER_TEMP" >> "$GITHUB_ENV"
       - run: go vet ./...
         working-directory: .dev/${{ matrix.module }}
-      - run: go test ./...
+      - run: ${{ github.workspace }}/.dev/release/gotest.sh ${{ matrix.part || 1 }} ${{ matrix.parts || 1 }}
+        shell: bash
         working-directory: .dev/${{ matrix.module }}
 
   page:
@@ -94,7 +107,27 @@ jobs:
         working-directory: .dev/ui
       - run: npm run test:unit
         working-directory: .dev/ui
-      - run: npm run test:browser
+
+  browser:
+    name: The page in Chrome ${{ matrix.part }}/3
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, submodules: true }
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with: { go-version-file: .dev/engine/go.mod, cache-dependency-path: .dev/*/go.sum }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24, cache: npm, cache-dependency-path: ".dev/*/package-lock.json" }
+      - run: .dev/service/build.sh go
+      - run: .dev/service/build.sh page
+      - run: >-
+          node test/built.mjs node --test --test-concurrency=1 --test-shard=${{ matrix.part }}/3
+          "test/browser/*.test.ts" "test/read/browser/*.test.ts"
         working-directory: .dev/ui
 
   extension:
@@ -131,10 +164,13 @@ jobs:
         with: { persist-credentials: false }
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - run: uv venv --python 3.12 && uv pip install -r .dev/harness/read/requirements.txt
+      # A script that opens text and names no encoding fails here (pytest.ini); the tests' own files are UTF-8.
       - run: uv run --no-project python -s -m pytest tests -q
         working-directory: .dev/harness/read/skill/read-tools
+        env: { PYTHONUTF8: 1, PYTHONWARNDEFAULTENCODING: 1 }
       - run: uv run --no-project python -s -m pytest -q
         working-directory: .dev/harness/read/skill/console
+        env: { PYTHONUTF8: 1, PYTHONWARNDEFAULTENCODING: 1 }
 
   projects:
     name: Projects and papers (${{ matrix.os }})

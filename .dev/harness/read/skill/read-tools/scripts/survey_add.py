@@ -250,7 +250,7 @@ def survey_add(zot: Zotero, works: list, add: bool, downloads: Path) -> dict:
                 "not_added": missing}
     added = []
     LOCK.parent.mkdir(parents=True, exist_ok=True)
-    with LOCK.open("w") as lock:
+    with LOCK.open("wb") as lock:
         locks.take(lock)
         for entry, work, mine, pdf in ready:
             try:

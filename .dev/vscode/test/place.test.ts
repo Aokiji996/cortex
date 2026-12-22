@@ -137,11 +137,11 @@ describe('the files of a place', () => {
   const inner = { root: '/hub/w1', opened: '/win/src', inside: 'src' };
 
   it('names a file as the window spells it where it lies under the window\'s folder, else under the worktree\'s', () => {
-    expect(fileOf(top, 'src/a.ts')).toBe('/win/w1/src/a.ts');
-    expect(fileOf(inner, 'src/a.ts')).toBe('/win/src/a.ts');
-    expect(fileOf(inner, 'src/deep/b.ts')).toBe('/win/src/deep/b.ts');
-    expect(fileOf(inner, 'lib/c.ts')).toBe('/hub/w1/lib/c.ts');
-    expect(fileOf(inner, 'srcs/c.ts')).toBe('/hub/w1/srcs/c.ts');
+    expect(fileOf(top, 'src/a.ts')).toBe(path.normalize('/win/w1/src/a.ts'));
+    expect(fileOf(inner, 'src/a.ts')).toBe(path.normalize('/win/src/a.ts'));
+    expect(fileOf(inner, 'src/deep/b.ts')).toBe(path.normalize('/win/src/deep/b.ts'));
+    expect(fileOf(inner, 'lib/c.ts')).toBe(path.normalize('/hub/w1/lib/c.ts'));
+    expect(fileOf(inner, 'srcs/c.ts')).toBe(path.normalize('/hub/w1/srcs/c.ts'));
   });
 
   it('reads a file on disk as a path from the worktree\'s top, however it is spelled', () => {

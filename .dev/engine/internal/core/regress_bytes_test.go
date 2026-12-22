@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"hub/internal/gitx"
+	"hub/internal/sys"
 	"hub/internal/sys/systest"
 )
 
@@ -230,6 +231,9 @@ func TestRgBytesEndlessOrHugeFileIsRefusedFast(t *testing.T) {
 		{"src/zero.py", zero},
 		{"src/huge.py", huge},
 	} {
+		if sys.Windows && strings.Contains(c.rel, "zero") {
+			continue // no /dev/zero there
+		}
 		path := filepath.Join(f.dir, filepath.FromSlash(c.rel))
 		item := f.item(c.rel)
 		f.write(c.rel, "small\n")
@@ -401,7 +405,7 @@ func TestRgBytesLinkedFoldersCannotBringOtherFilesIn(t *testing.T) {
 	if b, err := os.ReadFile(filepath.Join(x, "src", "env.py")); err != nil || string(b) != "KEY = 2\n" {
 		t.Fatalf("fixture: the linked worktree folder does not lead to the other repository: %q %v", b, err)
 	}
-	if list := rvGit(t, f.p.Repo, "worktree", "list", "--porcelain"); !strings.Contains(list, "worktree "+x+"\n") {
+	if list := rvGit(t, f.p.Repo, "worktree", "list", "--porcelain"); !strings.Contains(list, "worktree "+filepath.ToSlash(x)+"\n") {
 		t.Fatalf("fixture: git no longer lists the worktree whose folder became a link:\n%s", list)
 	}
 	f.look()
@@ -546,14 +550,14 @@ func TestRgBytesCleanFiltersAreNeverRun(t *testing.T) {
 	e := f.e
 	marker := filepath.Join(filepath.Dir(e.Workspace()), "filter-ran")
 	cfg := [][2]string{
-		{"filter.evil.clean", "sh -c 'touch " + marker + "; echo rewritten'"},
+		{"filter.evil.clean", "sh -c 'touch " + filepath.ToSlash(marker) + "; echo rewritten'"},
 		{"filter.evil.smudge", "cat"},
 		{"filter.evil.required", "true"},
 		{"filter.lfs.clean", "git-lfs-not-installed-anywhere clean -- %f"},
 		{"filter.lfs.smudge", "git-lfs-not-installed-anywhere smudge -- %f"},
 		{"filter.lfs.process", "git-lfs-not-installed-anywhere filter-process"},
 		{"filter.lfs.required", "true"},
-		{"diff.evil.textconv", "sh -c 'touch " + marker + "; cat'"},
+		{"diff.evil.textconv", "sh -c 'touch " + filepath.ToSlash(marker) + "; cat'"},
 	}
 	// The repository's settings hold for every one of its worktrees.
 	for _, kv := range cfg {

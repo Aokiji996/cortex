@@ -410,8 +410,10 @@ def save_record(path: Path, entries: dict[str, WatchEntry]) -> None:
                 os.fsync(output.fileno())
                 if target.exists():
                     temp.chmod(target.stat().st_mode & 0o777)
+                output.close()
                 os.replace(temp, target)
             finally:
+                output.close()  # Windows removes no open file
                 temp.unlink(missing_ok=True)
 
     path.parent.mkdir(parents=True, exist_ok=True)

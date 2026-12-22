@@ -19,8 +19,9 @@ from urllib.parse import unquote
 from urllib.request import Request, urlopen
 
 if __package__:
-    from . import zotero_local
+    from . import utf8, zotero_local
 else:
+    import utf8
     import zotero_local
 
 from pathlib import Path
@@ -205,6 +206,7 @@ def download_pdf(url: str, folder: Path, stem: str) -> Path | None:
             os.replace(temp, target)
             return target
         finally:
+            handle.close()  # Windows removes no open file
             temp.unlink(missing_ok=True)
 
 

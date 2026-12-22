@@ -1,4 +1,5 @@
 import json
+import os
 import subprocess
 
 import pytest
@@ -89,7 +90,7 @@ def test_files_are_written_recorded_and_not_written_twice(places):
         "05-math/geometry/Projection.md", "04-learn/harmonics/goal.md", "04-learn/harmonics/index.md"]
     assert (vault / "05-math/geometry/Projection.md").read_text() == "---\nscope: s\n---\nBody\n"
     assert (vault / "04-learn/harmonics/index.md").read_text() == INDEX
-    assert (vault / "04-learn/harmonics/index.md").stat().st_mode & 0o777 == 0o644
+    assert (vault / "04-learn/harmonics/index.md").stat().st_mode & 0o777 == (0o644 if os.name == "posix" else 0o666)
     assert state == "committed" and not git(project, "status", "--porcelain")
     assert git(project, "log", "-1", "--format=%s").strip() == "Record the merge to the vault"
     assert record(project)[CHAPTER]["file"] == "05-math/geometry/Projection.md"

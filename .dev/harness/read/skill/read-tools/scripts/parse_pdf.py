@@ -11,6 +11,11 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+try:
+    from . import utf8
+except ImportError:
+    import utf8
+
 import fitz
 
 

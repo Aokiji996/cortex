@@ -144,7 +144,7 @@ def anchor_seeds(anchor: Path) -> list[str]:
     # entries. Extract their titles or identifiers, preserving order and dropping duplicates.
     seeds = []
     active = False
-    for line in anchor.read_text().splitlines():
+    for line in anchor.read_text(encoding="utf-8").splitlines():
         heading = re.match(r"^#{1,6}\s+(.+?)\s*$", line)
         if heading:
             active = heading[1].casefold() in {"known papers", "recently read"}

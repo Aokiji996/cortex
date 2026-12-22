@@ -113,7 +113,7 @@ def move(cli: str, vault_name: str, old: str, new: str) -> str | None:
             argv,
             stdin=subprocess.DEVNULL,
             capture_output=True,
-            text=True,
+            encoding="utf-8",
             timeout=MOVE_TIMEOUT_S,
             start_new_session=True,
         )

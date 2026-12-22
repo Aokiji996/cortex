@@ -31,7 +31,7 @@ export const D_W1 = 'export const d = 4;\n';
 export const N_W2 = 'export const n = 9;\n';
 
 export function makeRepo(): TestRepo {
-  const top = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'hub-review-')));
+  const top = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'hub-review-')));
   const dir = path.join(top, 'ws/01-projects/demo');
   const worktrees = path.join(top, 'orca/workspaces/demo');
   fs.mkdirSync(dir, { recursive: true });

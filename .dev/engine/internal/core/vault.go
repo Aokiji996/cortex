@@ -386,8 +386,12 @@ func (e *Engine) openVaultFile(parts []string, write bool) (*os.File, os.FileInf
 		}
 		return nil, nil, notFound("no file %q in the vault", rel)
 	}
+	if sys.OpenOtherNames(f) { // Windows tells it of an open file only
+		f.Close()
+		return nil, nil, conflict("%s has other names (a hard link): only a file of one name is written", rel)
+	}
 	info, err := f.Stat()
-	if err != nil || !info.Mode().IsRegular() || !os.SameFile(entry, info) || sys.OpenOtherNames(f) {
+	if err != nil || !info.Mode().IsRegular() || !os.SameFile(entry, info) {
 		f.Close()
 		return nil, nil, conflict("%s changed while it was opened: it is read again", rel)
 	}

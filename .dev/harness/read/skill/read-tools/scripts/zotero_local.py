@@ -14,7 +14,8 @@ import json
 import re
 from pathlib import Path
 from typing import TYPE_CHECKING
-from urllib.parse import unquote, urlparse
+from urllib.parse import urlparse
+from urllib.request import url2pathname
 
 if __package__:
     from . import paths
@@ -108,5 +109,5 @@ def stored_file(zot: Zotero, key: str) -> Path | None:
         return None
     if answer.status_code != 200 or not answer.text.startswith("file://"):
         return None
-    path = Path(unquote(urlparse(answer.text.strip()).path))
+    path = Path(url2pathname(urlparse(answer.text.strip()).path))
     return path if path.is_file() else None

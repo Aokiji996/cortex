@@ -21,6 +21,7 @@ import (
 	"time"
 
 	"hub/internal/gitx"
+	"hub/internal/sys"
 	"hub/internal/sys/systest"
 )
 
@@ -377,8 +378,17 @@ func addWantWords(t *testing.T, what string, err error, status int, words ...str
 	}
 }
 
+// slow is a time of a test as the system needs it.
+func slow(d time.Duration) time.Duration {
+	if sys.Windows {
+		return 8 * d
+	}
+	return d
+}
+
 func dlvEventually(t *testing.T, what string, within time.Duration, cond func() bool) {
 	t.Helper()
+	within = slow(within)
 	deadline := time.Now().Add(within)
 	for time.Now().Before(deadline) {
 		if cond() {
@@ -484,7 +494,9 @@ func (c *dlvChannel) snapshot() (calls, sent []string) {
 	return append([]string(nil), c.calls...), append([]string(nil), c.sent...)
 }
 
-const dlvAfter = 200 * time.Millisecond
+// dlvAfter is how long a message waits for others. Git takes some ten times as long to start on
+// Windows, and what a test does before the message fires has to fit in.
+var dlvAfter = slow(200 * time.Millisecond)
 
 func dlvNotifier(ch Channel) *Notifier { return NewNotifier(dlvAfter, ch, nil) }
 

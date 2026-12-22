@@ -474,7 +474,7 @@ def check_read(outputs: ReadOutputs, facts: PaperFacts, rule_path: Path, index: 
         return report
     topics = outputs.get("math_topics", [])
     names = [t["name"] for t in topics if isinstance(t, dict) and isinstance(t.get("name"), str)] if isinstance(topics, list) else []
-    contents = validate(text, rule_path.read_text(), facts, index, names)
+    contents = validate(text, rule_path.read_text(encoding="utf-8"), facts, index, names)
     return Report(report.errors + contents.errors, report.warnings + contents.warnings)
 
 

@@ -1,4 +1,5 @@
 import importlib
+import os
 import sys
 import tempfile
 import unittest
@@ -265,7 +266,7 @@ Body
             path.chmod(0o640)
             sync.write_files({path: "two\n"})
             self.assertEqual(path.read_text(), "two\n")
-            self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o640)
+            self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o640 if os.name == "posix" else 0o666)
 
 
     def test_a_collection_page_lists_no_project_page_among_the_components(self):

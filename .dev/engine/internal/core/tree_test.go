@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"hub/internal/gitx"
+	"hub/internal/sys"
 	"hub/internal/sys/systest"
 )
 
@@ -241,7 +242,7 @@ func TestTreeHidesDotsAndLinks(t *testing.T) {
 				t.Fatal(err)
 			}
 		}
-		if err := systest.Mkfifo(r.abs("pipe.md")); err != nil {
+		if err := systest.Mkfifo(r.abs("pipe.md")); err != nil && !sys.Windows { // Windows keeps no pipe in a folder
 			t.Fatal(err)
 		}
 		done := make(chan []string, 1)

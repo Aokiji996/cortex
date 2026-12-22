@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"sort"
 	"strings"
 
@@ -330,6 +331,15 @@ func (w *W) python() error {
 	}
 	if err := run(uv, "pip", "install", "--quiet", "--python", env, "-r", w.path(".dev", "harness", "read", "requirements.txt")); err != nil {
 		return err
+	}
+	// The skills name it by one path on every system, .uv/envs/read/bin/python. Windows keeps its
+	// programs in Scripts, so bin leads there.
+	if bin := filepath.Join(env, "bin"); runtime.GOOS == "windows" {
+		if _, err := os.Lstat(bin); os.IsNotExist(err) {
+			if err := os.Symlink("Scripts", bin); err != nil {
+				return err
+			}
+		}
 	}
 	w.say("ok", "%s, the read harness's Python", env)
 	return nil

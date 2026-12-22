@@ -144,7 +144,7 @@ def resolve_pdf_path(attachment: AttachmentRef, user_id: str | None) -> Path:
     item = local_zotero_item(attachment, user_id)
     href = item.get("links", {}).get("enclosure", {}).get("href", "")
     if href.startswith("file://"):
-        path = Path(urllib.parse.unquote(urllib.parse.urlparse(href).path))
+        path = Path(urllib.request.url2pathname(urllib.parse.urlparse(href).path))
         if path.is_file():
             return path
     filename = item.get("data", {}).get("filename")
@@ -507,7 +507,7 @@ def main(argv: list[str] | None = None) -> int:
         if new_text != note_text:
             if note_path.read_text(encoding="utf-8") != note_text:
                 raise SystemExit("The note changed while matching figures. Run the preview again.")
-            note_path.write_text(new_text, encoding="utf-8")
+            note_path.write_text(new_text, encoding="utf-8", newline="\n")
 
     summary = {
         "note": str(note_path),

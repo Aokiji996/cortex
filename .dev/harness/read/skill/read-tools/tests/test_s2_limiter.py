@@ -126,4 +126,4 @@ def test_the_state_file_defaults_under_the_cache(monkeypatch):
         Path.home() / ".cache" / "paper-search-mcp" / "s2.state"
     )
     monkeypatch.setenv("SEMANTIC_SCHOLAR_RATE_LIMIT_STATE_PATH", "/tmp/x.state")
-    assert str(limiter.state_path()) == "/tmp/x.state"
+    assert limiter.state_path() == Path("/tmp/x.state")

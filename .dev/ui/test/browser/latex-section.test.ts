@@ -138,6 +138,10 @@ test('a section whose words are not in the paper\'s PDF: it opens at the top and
   await page.locator('.review[data-ready] .rv-pdf .pdf-wrap[data-section="none"]').waitFor({ timeout: 20000 });
   assert.equal(flat(await page.locator('.rv-pdf .pdf-noplace').textContent()), `The place of this section was not found in ${MAIN}: it is shown from its top.`);
   assert.equal(await pane(page).evaluate((el) => el.scrollTop), 0);
+  // and it stays there: a few words in common with another page ("read the depth of a") are no place to follow the source to
+  await page.locator('.rv-src .pane-scroll').first().evaluate((el) => { el.dispatchEvent(new Event('scroll')); });
+  await page.waitForTimeout(600);
+  assert.equal(await pane(page).evaluate((el) => el.scrollTop), 0, 'the PDF keeps its top when the source is scrolled');
   assert.equal(flat(await page.locator('.rv-pdf .pdf-name').textContent()), MAIN);
 }));
 

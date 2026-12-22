@@ -316,8 +316,8 @@ func TestWatchSkipsOnlyBadRows(t *testing.T) {
 }
 
 func TestUnreadableReadRetriedOnNextPoll(t *testing.T) {
-	if os.Geteuid() == 0 {
-		t.Skip("root can read a mode-000 file")
+	if os.Geteuid() <= 0 {
+		t.Skip("root can read a mode-000 file, and Windows has no such mode")
 	}
 	folder, _ := readsFolder(t)
 	const rel = "a.md"

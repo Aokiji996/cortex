@@ -5,6 +5,8 @@ import (
 	"os/exec"
 	"path/filepath"
 	"testing"
+
+	"hub/internal/sys"
 )
 
 // git runs git in dir for a fixture, with the environment the hub's own git runs in.
@@ -97,6 +99,9 @@ func TestIgnored(t *testing.T) {
 	write(".gitignore", "*.tmp\nbuild/\n")
 	write("sub/.gitignore", "local.txt\n")
 	for _, rel := range []string{"a.tmp", "tracked.tmp", "real/a.md", "real/b.tmp", "build/out.txt", "sub/local.txt", "sub/kept.txt", ":odd.tmp"} {
+		if sys.Windows && rel == ":odd.tmp" {
+			continue // no such name there
+		}
 		write(rel, "x\n")
 	}
 	if err := os.WriteFile(filepath.Join(dir, ".git", "info", "exclude"), []byte("secret.txt\n"), 0o644); err != nil {

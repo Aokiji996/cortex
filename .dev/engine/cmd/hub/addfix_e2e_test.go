@@ -10,6 +10,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"hub/internal/sys"
 )
 
 // TestAddFixE2EPageServesNoLinkOrListing: the page's own files are served from its folder only:
@@ -141,6 +143,9 @@ func TestAddFixE2EAssetRefusesAnotherPlace(t *testing.T) {
 	f := newFixture(t, e, "farpics")
 	png := []byte("\x89PNG\r\n\x1a\n\x00\x00binary\x00")
 	for _, rel := range []string{"notes/http:/example.com/a.png", "notes/https:/example.com/a.png", "notes/x:a.png", "h/a.png"} {
+		if sys.Windows && strings.Contains(rel, ":") {
+			continue // no such name there: the links below are refused all the same
+		}
 		writeFile(t, f.doc(rel), png)
 	}
 	writeFile(t, f.doc("notes/plan.md"), []byte("![a](http://example.com/a.png) ![b](//h/a.png)\n"))

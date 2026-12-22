@@ -17,7 +17,7 @@ func TestRg3DiffRunsNoTextconv(t *testing.T) {
 	e := f.e
 	marker := filepath.Join(t.TempDir(), "textconv-ran")
 	// The repository's settings hold for every one of its worktrees.
-	rvGit(t, f.p.Repo, "config", "diff.evil.textconv", "sh -c 'touch "+marker+"; cat \"$0\"'")
+	rvGit(t, f.p.Repo, "config", "diff.evil.textconv", "sh -c 'touch "+filepath.ToSlash(marker)+"; cat \"$0\"'")
 	f.write(".gitattributes", "* diff=evil\n")
 	// The fixture is live: plain git runs the driver on a diff of the worktree's file.
 	f.write("openspec/probe.md", "probe\n")

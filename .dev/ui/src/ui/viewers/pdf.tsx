@@ -572,7 +572,7 @@ export function PdfView({ bytes, hash, name, regions, onRegion, note, base, diff
     const run = () => {
       const lines: [number, number] = place.by !== 'scroll' && place.at ? place.at
         : [place.view[0] + Math.floor((place.view[1] - place.view[0]) / 3), place.view[0] + Math.floor((place.view[1] - place.view[0]) / 3) + 5];
-      const found = placeOf(source, lines, pdfWords);
+      const found = placeOf(source, lines, pdfWords, span === null);     // a section not in this PDF: a few words in common are no place
       if (!found) return;
       setHere(found);
       const scroller = scrollerOf(), pg = pagesEl.current?.querySelector<HTMLElement>(`.pdf-sheet[data-at="${found.page}"] .pdf-pg`);

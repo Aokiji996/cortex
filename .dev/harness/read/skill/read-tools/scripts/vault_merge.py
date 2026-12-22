@@ -55,7 +55,7 @@ def _sha(data: bytes) -> str:
 
 def _git(project: Path, *args: str) -> subprocess.CompletedProcess:
     return subprocess.run(["git", "-c", "core.fsmonitor=false", "-C", str(project), *args],
-                          capture_output=True, text=True, timeout=60)
+                          capture_output=True, encoding="utf-8", timeout=60)
 
 
 def main_checkout(project: Path) -> Path:
@@ -93,13 +93,14 @@ def _replace(path: Path, data: bytes) -> None:
     with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as handle:
         tmp = Path(handle.name)
         try:
-            os.fchmod(handle.fileno(), mode)
+            os.chmod(tmp, mode)
             handle.write(data)
             handle.flush()
             os.fsync(handle.fileno())
             handle.close()
             os.replace(tmp, path)
         finally:
+            handle.close()  # Windows removes no open file
             tmp.unlink(missing_ok=True)
 
 
@@ -207,7 +208,7 @@ def _import_note(citekey: str, papers: Path) -> None:
 
     def evaluate(js):
         result = subprocess.run(["obsidian", f"vault={vault_id}", "eval", f"code={js}"],
-                                capture_output=True, text=True, timeout=10, check=True)
+                                capture_output=True, encoding="utf-8", timeout=10, check=True)
         values = [line[3:].strip().strip("'\"") for line in result.stdout.splitlines() if line.startswith("=> ")]
         if not values:
             raise ValueError("Obsidian returned no import status")

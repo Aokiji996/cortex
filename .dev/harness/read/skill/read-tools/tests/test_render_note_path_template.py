@@ -690,7 +690,7 @@ class PluginDataTests(unittest.TestCase):
         self.assertEqual(backup.read_text(encoding="utf-8"), "old")
         self.assertEqual(backup.parent, path.parent)
         self.assertRegex(backup.name, r"^data\.json\.bak-\d{8}-\d{6}$")
-        self.assertEqual(path.stat().st_mode & 0o777, 0o640)
+        self.assertEqual(path.stat().st_mode & 0o777, 0o640 if os.name == "posix" else 0o666)
         self.assertEqual(sorted(p.name for p in path.parent.iterdir()), sorted([path.name, backup.name]))
 
     def test_write_never_overwrites_a_backup(self):

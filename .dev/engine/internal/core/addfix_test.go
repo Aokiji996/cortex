@@ -8,8 +8,11 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
+
+	"hub/internal/sys"
 )
 
 // ---- a file touched without a change ----
@@ -193,6 +196,9 @@ func TestAddFixAssetRefusesAnotherPlace(t *testing.T) {
 	png := []byte("\x89PNG\r\n\x1a\n\x00\x00binary\x00")
 	for _, rel := range []string{"notes/http:/example.com/a.png", "notes/https:/example.com/a.png", "notes/file:/etc/a.png",
 		"notes/javascript:alert(1).png", "notes/x:a.png", "example.com/a.png", "h/a.png"} {
+		if sys.Windows && strings.Contains(rel, ":") {
+			continue // no such name there: the links below are refused all the same
+		}
 		rvWriteBytes(t, filepath.Join(f.docs, filepath.FromSlash(rel)), png)
 	}
 	// The doc as an item in review, and as a doc that tree lists, of its worktree.

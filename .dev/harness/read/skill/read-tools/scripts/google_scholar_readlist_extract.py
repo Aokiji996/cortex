@@ -15,9 +15,10 @@ from typing import Any
 from urllib.parse import parse_qs, unquote, urlparse
 
 if __package__:
-    from . import candidates
+    from . import candidates, utf8
 else:
     import candidates
+    import utf8
 
 from dataclasses import dataclass
 from pathlib import Path

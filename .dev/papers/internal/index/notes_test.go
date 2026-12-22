@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -162,7 +163,7 @@ func TestAPressWritesOneLine(t *testing.T) {
 			if v.text("A.md") != form(noteText("AAAAAAAA", "no read", "9", "10")) {
 				t.Fatalf("the note is now:\n%s", v.text("A.md"))
 			}
-			if st, _ := os.Stat(filepath.Join(v.dir, "A.md")); st.Mode().Perm() != 0o640 {
+			if st, _ := os.Stat(filepath.Join(v.dir, "A.md")); runtime.GOOS != "windows" && st.Mode().Perm() != 0o640 {
 				t.Fatalf("its mode is %v", st.Mode())
 			}
 			v.alone("A.md")
@@ -342,8 +343,8 @@ func TestTheNoteStandsOverAMark(t *testing.T) {
 }
 
 func TestAMarkThatCannotMoveIsSaid(t *testing.T) {
-	if os.Getuid() == 0 {
-		t.Skip("root writes everywhere")
+	if os.Getuid() <= 0 {
+		t.Skip("root writes everywhere, and Windows closes no folder by its mode")
 	}
 	v := openVault(t)
 	v.x.Set("AAAAAAAA", FieldStatus, Reading, nil)
@@ -370,8 +371,8 @@ func TestAMarkThatCannotMoveIsSaid(t *testing.T) {
 
 // With the folder there and shut, whether a paper has a note is not known: no press is taken.
 func TestAShutVaultTakesNoPress(t *testing.T) {
-	if os.Getuid() == 0 {
-		t.Skip("root reads everything")
+	if os.Getuid() <= 0 {
+		t.Skip("root reads everything, and Windows closes no folder by its mode")
 	}
 	v := openVault(t)
 	v.write("A.md", noteText("AAAAAAAA", "reading", "0", "0"))

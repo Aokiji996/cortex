@@ -33,7 +33,13 @@ func vtWrite(t *testing.T, vault, rel string, content []byte) string {
 	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(p, content, 0o644); err != nil {
+	// Put there whole, as Obsidian and the scripts do: a look between the file's making and its
+	// writing would see two changes.
+	whole := filepath.Join(t.TempDir(), "whole")
+	if err := os.WriteFile(whole, content, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Rename(whole, p); err != nil {
 		t.Fatal(err)
 	}
 	return p

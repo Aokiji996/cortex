@@ -233,8 +233,10 @@ export class FakeHub {
     const found: Array<{ name: string; path: string; branch: string; head: string }> = [];
     for (const block of out.split('\n\n').slice(1)) {
       const field = (name: string) => block.split('\n').find((l) => l === name || l.startsWith(name + ' '))?.slice(name.length + 1);
-      const path = field('worktree');
-      if (!path || field('prunable') !== undefined || !fs.existsSync(path)) continue;
+      const listed = field('worktree');
+      if (!listed) continue;
+      const path = nodePath.normalize(listed); // git on Windows writes forward slashes; the hub does not
+      if (field('prunable') !== undefined || !fs.existsSync(path)) continue;
       const name = nodePath.basename(path);
       if (!WORKTREE.test(name)) continue;
       found.push({ name, path, branch: (field('branch') ?? '').replace(/^refs\/heads\//, ''), head: field('HEAD') ?? '' });

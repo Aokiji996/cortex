@@ -20,10 +20,15 @@ if TYPE_CHECKING:
     from scripts.check_read import ProposedTopic
 
 
+def _real(path: Path) -> Path:
+    # Windows leaves its long form (\\?\C:\...) on a file that appears while it is looked up.
+    return Path(str(path.resolve()).removeprefix("\\\\?\\"))
+
+
 def _inside(root: Path, path: Path) -> Path:
     root = root.absolute()
     path = path.absolute()
-    if not path.is_relative_to(root) or root.resolve() != root or path.resolve() != path:
+    if not path.is_relative_to(root) or _real(root) != root or _real(path) != path:
         raise ValueError(f"Unsafe path: {path}")
     return path
 
@@ -43,7 +48,7 @@ def _install(root: Path, path: Path, before: bytes | None, after: bytes) -> bool
         tmp = Path(handle.name)
         try:
             if before is not None and path.exists():
-                os.fchmod(handle.fileno(), stat.S_IMODE(path.stat().st_mode))
+                os.chmod(tmp, stat.S_IMODE(path.stat().st_mode))
             handle.write(after)
             handle.flush()
             os.fsync(handle.fileno())
@@ -60,6 +65,7 @@ def _install(root: Path, path: Path, before: bytes | None, after: bytes) -> bool
                 return False
             return True
         finally:
+            handle.close()  # Windows removes no open file
             tmp.unlink(missing_ok=True)
 
 

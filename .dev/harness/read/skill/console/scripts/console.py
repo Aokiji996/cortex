@@ -372,6 +372,9 @@ def parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    for stream in (sys.stdin, sys.stdout, sys.stderr):  # a pipe on Windows takes the system's code page
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8")
     args = parser().parse_args(argv)
     if getattr(args, "failed", False) and getattr(args, "stopped", False):
         parser().error("--failed and --stopped exclude each other: a stopped job's report has no state")

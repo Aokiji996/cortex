@@ -258,7 +258,7 @@ func TestRg2WorktreeFolderLinkedToAnotherWorktreeIsNoSecondName(t *testing.T) {
 	if err := os.Symlink(other, alias); err != nil {
 		t.Fatal(err)
 	}
-	if list := rvGit(t, f.p.Repo, "worktree", "list", "--porcelain"); !strings.Contains(list, "worktree "+alias+"\n") {
+	if list := rvGit(t, f.p.Repo, "worktree", "list", "--porcelain"); !strings.Contains(list, "worktree "+filepath.ToSlash(alias)+"\n") {
 		t.Fatalf("fixture: git no longer lists the worktree whose folder became a link:\n%s", list)
 	}
 	f.look()

@@ -101,7 +101,8 @@ describe('the display of the real key test', () => {
   });
 });
 
-describe('pnpm run test:keys without a display of its own', () => {
+// (The run needs an X display: on Windows there is none, and its stand-ins here are shell scripts.)
+describe.skipIf(process.platform === 'win32')('pnpm run test:keys without a display of its own', () => {
   let dir = '';
   let fakeCode = '';
   let started = '';
@@ -137,7 +138,7 @@ describe('pnpm run test:keys without a display of its own', () => {
   });
 
   it('stops the same way with Xephyr and no screen to open its window on', () => {
-    const r = run({ XVFB_BIN: 'none', XEPHYR_BIN: '/bin/true', DISPLAY: '' });
+    const r = run({ XVFB_BIN: 'none', XEPHYR_BIN: process.execPath, DISPLAY: '' });
     expect(r.status).toBe(2);
     expect(r.stderr).toContain(`Not run: ${NO_DISPLAY} (Xvfb is not installed, and Xephyr has no screen to open its window on (DISPLAY is not set)).`);
     expect(fs.existsSync(started)).toBe(false);
@@ -162,7 +163,7 @@ describe('pnpm run test:keys without a display of its own', () => {
   }, 120_000);
 
   it('says so when no case has that name, and starts nothing', () => {
-    const r = run({ XVFB_BIN: '/bin/false', XEPHYR_BIN: 'none', HUB_REVIEW_KEYS: 'no case is named so' });
+    const r = run({ XVFB_BIN: process.execPath, XEPHYR_BIN: 'none', HUB_REVIEW_KEYS: 'no case is named so' });
     // (asked before the display)
     expect(r.status).toBe(2);
     expect(r.stderr).toContain('Not run: no case\'s name holds "no case is named so".');

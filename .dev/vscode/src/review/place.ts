@@ -51,10 +51,14 @@ export function splitItem(item: string): { worktree: string; rel: string } {
 /** The item of a file of a place. */
 export const itemOf = (place: Pick<Place, 'worktree'>, rel: string): string => `${place.worktree}:${rel}`;
 
-/** The folder a path leads to, every link resolved; undefined when nothing is there. */
+/**
+ * The folder a path leads to, every link resolved and every name as the disk holds it (Windows has
+ * short names, `RUNNER~1`, and there and on macOS a name may be written in another case); undefined
+ * when nothing is there.
+ */
 export const real = (p: string): string | undefined => {
   try {
-    return fs.realpathSync(p);
+    return fs.realpathSync.native(p);
   } catch {
     return undefined;
   }

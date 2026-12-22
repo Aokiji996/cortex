@@ -1,4 +1,5 @@
 import importlib
+import os
 import sys
 import tempfile
 import unittest
@@ -72,7 +73,7 @@ class ParsePdfTests(unittest.TestCase):
             parse_pdf.atomic_write_json(cache, {"a": 1})
             cache.chmod(0o640)
             parse_pdf.atomic_write_json(cache, {"a": 2})
-            self.assertEqual(stat.S_IMODE(cache.stat().st_mode), 0o640)
+            self.assertEqual(stat.S_IMODE(cache.stat().st_mode), 0o640 if os.name == "posix" else 0o666)
 
 
 if __name__ == "__main__":
