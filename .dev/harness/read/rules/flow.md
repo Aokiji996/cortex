@@ -223,6 +223,7 @@ in review and no merge. Each task is a job of the Console, kept by the papers se
 | `venue_watch`, `venue_state`, `venue_resolve`, `venue_undo` | Console, or in words | `venue` |
 | `sync`: Sync the library | Console, or in words | `sync` |
 | `import`: Import candidates | Candidates, on the papers master ticked | `import-candidates` |
+| Zotero's duplicates and old reading times | in words only; no job | `zotero-upkeep` |
 
 | Step | What happens | Who | Master |
 |---|---|---|---|
@@ -236,6 +237,9 @@ in review and no merge. Each task is a job of the Console, kept by the papers se
 - **The eight kinds are started in the Console,** or asked for in words in the coordinator's
   session, where the coordinator makes the same job. Either way the task shows in the Console,
   and its preview is decided there and nowhere else.
+- **The upkeep of what Zotero holds is no job.** Master asks for it in words, sees its numbered
+  rows in the chat and decides them there, by their numbers. It needs no project and no Console.
+  All else holds as for a job: exactly the approved rows are written, and nothing repeats.
 - **One job, one agent, no worktree.** The agent runs in the folder of the project `library`
   and writes no file of it. Its working files lie in a temporary folder outside the vault and
   outside the project. It takes no worktree of the hub and puts nothing in review.
@@ -302,14 +306,16 @@ to the reader, who asks.
 - A statement about another work that rests on a work the reader did not open, or a read
   written before its survey.
 - A paper's released code run, built, installed or imported.
-- A write to Zotero, save three. For a source master sends for a lesson, master's sending it is
+- A write to Zotero, save four. For a source master sends for a lesson, master's sending it is
   the approval: of that one item and its note, and of nothing else. A job of the Console writes
-  the rows master approved in that job's preview, and no other. A paper's reader adds the works
+  the rows master approved in that job's preview, and no other. The upkeep of what Zotero holds
+  writes the rows master approved in the chat (skill `zotero-upkeep`). A paper's reader adds the works
   its survey opened and its read uses, which Zotero does not hold, to the collection
   `00-waitlist`, on master's standing word: new items in that one collection, each with its
   PDF, and nothing of an item that is there moved, tagged, changed or deleted.
 - A work added to Zotero that Zotero already held, an item of a survey left without its PDF,
   a PDF taken past a wall, or a PDF written to Zotero through its web API.
+- An item of Zotero deleted outright: it leaves through Zotero's trash, for a row master approved.
 - A write of upkeep to Zotero or the vault before master approved its row, a preview decided by
   an agent, or a job that runs again by itself.
 - A level of a lesson written, sketched or kept ready before master asked for it, also not after

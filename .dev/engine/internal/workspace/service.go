@@ -284,7 +284,7 @@ func (w *W) Manage(what string) error {
 	}
 	switch what {
 	case "install":
-		none := w.install(w.Services(), true)
+		none := w.install(w.Services(), true) // answers errNoManager where cortex run is to be kept running
 		if none != nil && !errors.Is(none, errNoManager) {
 			return none
 		}
@@ -320,7 +320,17 @@ func (w *W) Manage(what string) error {
 		w.say(map[string]string{"stop": "stopped", "remove": "removed"}[what], "cortex-hub, cortex-hub-papers and the MCP servers Cortex runs; the store in .dev/var stays")
 		return nil
 	}
-	return w.Answering(30 * time.Second)
+	if err := w.Answering(30 * time.Second); err != nil || what == "restart" && !sys.Windows {
+		return err
+	}
+	// The MCP servers were started too: on Windows one program runs them all.
+	servers, _ := w.shared()
+	for _, v := range servers {
+		if err := w.said(v, time.Minute); err != nil {
+			fmt.Fprintf(w.Err, "left     %s: %v\n", v.Name, err)
+		}
+	}
+	return nil
 }
 
 func run(program string, args ...string) error {

@@ -48,6 +48,8 @@ RULE = Path(__file__).resolve().parents[3] / "rules/paper-note.md"
 # Places of the library's upkeep, the jobs of the Console: its state lies in the vault.
 COLLECTION_PAGES = PAPERS / "library"
 VENUE_WATCH = COLLECTION_PAGES / "venue-watch.json"
+# What each write of the Zotero upkeep changed, before and after: what its undo reads.
+UPKEEP_RECORDS = COLLECTION_PAGES / "zotero-upkeep"
 SCHOLAR_STATE = COLLECTION_PAGES / "scholar-alerts/state.json"
 ANCHORS = PAPERS / "anchors"
 PARSES = VAULT / "attachments/papers"

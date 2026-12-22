@@ -348,7 +348,7 @@ func (w *W) vscode() {
 func (w *W) python() error {
 	env := w.path(".uv", "envs", "read")
 	if exec.Command(pythonIn(env), "-c", "").Run() != nil { // not there, or made where the workspace lay before
-		if err := w.uv("venv", "--quiet", "--clear", "--python", "3.12", env); err != nil {
+		if err := w.uv("venv", "--quiet", "--clear", "--python", python312(), env); err != nil {
 			return err
 		}
 	}

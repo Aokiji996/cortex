@@ -186,10 +186,12 @@ the vault is made only for the rows master approved in the job's preview.
 | `s2_limiter.py` | the search's and the venues' calls of Semantic Scholar, paced together | |
 | `sync-zotero-collections-to-obsidian.py`, `rename_notes.py`, with `render-note-path-template.py` | `sync` | `sync` |
 | `import_candidates.py` | `import` | `import-candidates` |
+| `zotero_upkeep.py` | no job: asked for in words, decided in the chat | `zotero-upkeep` |
 
 Their places are the vault's (`paths.py`): the anchors in `02-papers/anchors`, and in
 `02-papers/library` the collections' pages, the venue watch's record (`venue-watch.json`), the
-results of the venue resolutions (`venue-resolve/`) and the mail check's watermark
+results of the venue resolutions (`venue-resolve/`), the records of the Zotero upkeep
+(`zotero-upkeep/`) and the mail check's watermark
 (`scholar-alerts/state.json`). The mail check reads `.settings/gmail.json` by name.
 
 **Not in use:** `zotero_figure_links.py`, and `zotero_api.py`, which writes through Zotero's web

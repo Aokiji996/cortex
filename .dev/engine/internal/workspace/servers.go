@@ -15,6 +15,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"sort"
 	"strconv"
 	"strings"
@@ -267,7 +268,7 @@ func (w *W) prepare(s shared) (bool, error) {
 		return false, err
 	}
 	if exec.Command(pythonIn(env), "-c", "").Run() != nil {
-		if err := w.uv("venv", "--quiet", "--clear", "--python", "3.12", env); err != nil {
+		if err := w.uv("venv", "--quiet", "--clear", "--python", python312(), env); err != nil {
 			return false, err
 		}
 	}
@@ -292,6 +293,15 @@ func (w *W) prepare(s shared) (bool, error) {
 	return true, os.WriteFile(filepath.Join(env, made), []byte(want+"\n"), 0o644)
 }
 
+// python312 names the Python of the environments. On Windows for ARM it is the one for x64, which runs
+// there too: some packages have no build for ARM on Windows.
+func python312() string {
+	if sys.Windows && runtime.GOARCH == "arm64" {
+		return "cpython-3.12-windows-x86_64-none"
+	}
+	return "3.12"
+}
+
 // uv runs uv, with its cache and its Pythons in the workspace.
 func (w *W) uv(args ...string) error {
 	uv := w.path(".uv", "bin", sys.Exe("uv"))
@@ -310,30 +320,66 @@ func (w *W) uv(args ...string) error {
 	return nil
 }
 
-// keepServers gets the servers mcp.local.json has Cortex run onto this machine and starts them. One
-// that cannot run here is said and left, the others go on; a server that runs as it should is not
-// disturbed.
+// keepServers gets the servers mcp.local.json has Cortex run onto this machine and starts them; one
+// that runs as it should is not disturbed.
 func (w *W) keepServers() error {
 	list, err := w.shared()
 	if err != nil {
 		return err
 	}
+	return w.bring(list, false)
+}
+
+// bring gets servers what they need, starts them and waits until each answers. Those that need
+// nothing new are started again only with always. One that cannot run here is said and left, the
+// others go on.
+func (w *W) bring(list []Service, always bool) error {
 	var bad []string
+	left := func(v Service, err error) {
+		name := strings.TrimPrefix(v.Name, "cortex-mcp-")
+		fmt.Fprintf(w.Err, "left     %s: %v\n", name, err)
+		bad = append(bad, name)
+	}
+	// Windows runs all of them in one program, so all are ready before any is started.
+	var again, same []Service
 	for _, v := range list {
 		s, _ := known(strings.TrimPrefix(v.Name, "cortex-mcp-"))
 		fresh, err := w.prepare(s)
-		if err == nil {
-			err = w.install([]Service{v}, fresh)
+		switch {
+		case err != nil:
+			left(v, err)
+		case fresh || always:
+			again = append(again, v)
+		default:
+			same = append(same, v)
 		}
+	}
+	var started []Service
+	for _, some := range []struct {
+		list   []Service
+		always bool
+	}{{again, true}, {same, false}} {
+		if len(some.list) == 0 {
+			continue
+		}
+		err := w.install(some.list, some.always)
 		if errors.Is(err, errNoManager) {
-			continue // cortex run runs it
-		}
-		if err == nil {
-			err = w.said(v, time.Minute)
+			for _, v := range some.list {
+				w.say("ready", "%s: `cortex run` starts it with the hub, since this machine has no systemd user session", v.Name)
+			}
+			continue
 		}
 		if err != nil {
-			fmt.Fprintf(w.Err, "left     %s: %v\n", v.Name, err)
-			bad = append(bad, s.name)
+			for _, v := range some.list {
+				left(v, err)
+			}
+			continue
+		}
+		started = append(started, some.list...)
+	}
+	for _, v := range started {
+		if err := w.said(v, time.Minute); err != nil {
+			left(v, err)
 		}
 	}
 	if len(bad) > 0 {
@@ -400,7 +446,7 @@ func (w *W) Shared(what string, chosen []string) error {
 		if len(chosen) == 0 {
 			return fmt.Errorf("name the servers: %s", offered())
 		}
-		var bad []string
+		var list []Service
 		for _, name := range chosen {
 			s, _ := known(name)
 			address := own[name].URL
@@ -408,34 +454,19 @@ func (w *W) Shared(what string, chosen []string) error {
 				address = fmt.Sprintf("http://127.0.0.1:%d/mcp", s.port)
 			}
 			v, err := w.service(s, address)
-			if err == nil {
-				_, err = w.prepare(s)
-			}
-			if err == nil {
-				err = w.mark(name, address) // Windows starts what is marked
-			}
-			if err == nil {
-				err = w.install([]Service{v}, true)
-			}
-			if errors.Is(err, errNoManager) {
-				w.say("ready", "%s: this machine has no systemd user session, so `cortex run` starts it with the hub", name)
-				continue
-			}
-			if err == nil {
-				err = w.said(v, time.Minute)
-			}
 			if err != nil {
-				fmt.Fprintf(w.Err, "left     %s: %v\n", name, err)
-				bad = append(bad, name)
+				return fmt.Errorf("%s: %w", name, err)
 			}
+			if err := w.mark(name, address); err != nil {
+				return err
+			}
+			list = append(list, v)
 		}
-		if err := w.configs(); err != nil {
-			return err
+		err := w.bring(list, true)
+		if e := w.configs(); err == nil {
+			err = e
 		}
-		if len(bad) > 0 {
-			return fmt.Errorf("not running: %s", strings.Join(bad, ", "))
-		}
-		return nil
+		return err
 	}
 	list, err := w.shared()
 	if err != nil {

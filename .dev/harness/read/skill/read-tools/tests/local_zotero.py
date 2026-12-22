@@ -31,7 +31,7 @@ class LocalZotero:
         self.version = 10
         self.items: dict[str, dict] = {}
         self.collections = [{"key": "WAIT", "name": "00-waitlist"}, {"key": "C3DV", "name": "3DV"}]
-        self.refuse: dict[str, tuple[int, str]] = {}   # a step ("item", "file", "attachment") Zotero refuses
+        self.refuse: dict[str, tuple[int, str]] = {}   # a step ("item", "file", "attachment", "change") Zotero refuses
         self.requests: list[tuple[str, str]] = []
         self.uploads: dict[str, dict] = {}
         self._server = ThreadingHTTPServer(("127.0.0.1", 0), self._handler())
@@ -46,12 +46,34 @@ class LocalZotero:
 
     def hold(self, key: str, **data) -> dict:
         self.version += 1
-        item = {"key": key, "version": self.version, "data": {"key": key, "version": self.version, **data}}
+        item = {"key": key, "version": self.version, "library": {"type": "user", "id": 7},
+                "data": {"key": key, "version": self.version, **data}}
         self.items[key] = item
         return item
 
     def children(self, key: str) -> list[dict]:
         return [i for i in self.items.values() if i["data"].get("parentItem") == key]
+
+    def trashed(self, item: dict) -> bool:
+        parent = self.items.get(item["data"].get("parentItem") or "")
+        return bool(item["data"].get("deleted")) or bool(parent and self.trashed(parent))
+
+    def change(self, key: str, fields: dict) -> None:
+        # A PATCH: these fields and no other. An empty one is left out of the item's JSON, as
+        # Zotero's is. An item taken out of the trash loses the mark that another replaces it.
+        item, back = self.items[key], self.items[key]["data"].get("deleted") and not fields.get("deleted", 1)
+        self.version += 1
+        item["data"].update(fields)
+        for name in [n for n, v in item["data"].items() if v in ("", None, False, 0) and n != "version"]:
+            del item["data"][name]
+        item["version"] = item["data"]["version"] = self.version
+        if back:
+            for other in self.items.values():
+                marks = (other["data"].get("relations") or {}).get("dc:replaces") or []
+                if any(m.endswith(f"/{key}") for m in marks):
+                    left = [m for m in marks if not m.endswith(f"/{key}")]
+                    other["data"]["relations"] = {"dc:replaces": left} if left else {}
+                    other["version"] = other["data"]["version"] = self.version
 
     def writes_made(self) -> list[tuple[str, str]]:
         return [r for r in self.requests if r[0] != "GET"]
@@ -109,20 +131,28 @@ class LocalZotero:
                     if self.command == "POST":
                         return self.create()
                     found = [i for i in zotero.items.values()
-                             if path.endswith("/items") or not i["data"].get("parentItem")]
+                             if (path.endswith("/items") or not i["data"].get("parentItem")) and not zotero.trashed(i)]
                     since = int(query.get("since") or 0)
                     return self.listing([i for i in found if i["version"] > since], query)
                 match = re.fullmatch(r"/api/users/0/items/(\w+)(/children|/file|/file/view/url)?", path)
                 if not match or match[1] not in zotero.items:
                     return self.answer(404, "Not found")
                 item = zotero.items[match[1]]
-                if match[2] == "/children":
-                    return self.listing(zotero.children(match[1]))
+                if match[2] == "/children":   # no annotations: Zotero does not list them under their PDF
+                    return self.listing([i for i in zotero.children(match[1]) if i["data"].get("itemType") != "annotation"])
                 if match[2] == "/file":
                     return self.file(item)
                 if match[2] == "/file/view/url":
                     stored = zotero.storage / item["key"] / str(item["data"].get("filename"))
                     return self.answer(200, stored.as_uri()) if stored.is_file() else self.answer(404, "Not found")
+                if self.command == "PATCH":
+                    fields = json.loads(self.body())
+                    if "change" in zotero.refuse:
+                        return self.answer(*zotero.refuse["change"])
+                    if int(self.headers.get("If-Unmodified-Since-Version") or 0) < item["version"]:
+                        return self.answer(412, "item has been modified since specified version")
+                    zotero.change(match[1], fields)
+                    return self.answer(204, headers={"Last-Modified-Version": zotero.version})
                 if self.command == "DELETE":
                     if self.headers.get("If-Unmodified-Since-Version") != str(item["version"]):
                         return self.answer(412, "item has been modified since specified version")

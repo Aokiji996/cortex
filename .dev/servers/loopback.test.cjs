@@ -60,7 +60,7 @@ test("binds a hostless service listener and filters Host and Origin before dispa
 
 test("passes IPC path and path options through to Node without HTTP filtering", async () => {
   const dir = await mkdtemp(path.join(os.tmpdir(), "cortex-mcp-"));
-  const socketPath = path.join(dir, "browser.sock");
+  const socketPath = process.platform === "win32" ? `\\\\.\\pipe\\${path.basename(dir)}` : path.join(dir, "browser.sock");
   const server = http.createServer((_req, res) => res.end("local pipe"));
   try {
     for (const address of [socketPath, { path: socketPath }]) {

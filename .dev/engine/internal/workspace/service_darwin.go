@@ -76,7 +76,7 @@ func (w *W) install(list []Service, always bool) error {
 	if err := os.MkdirAll(w.path(".dev", "var", "log"), 0o755); err != nil {
 		return err
 	}
-	what := map[bool]string{true: "restart", false: "start"}[always]
+	var again, same []Service
 	for _, s := range list {
 		file, err := agentFile(s)
 		if err != nil {
@@ -86,14 +86,19 @@ func (w *W) install(list []Service, always bool) error {
 			return err
 		}
 		text := []byte(w.plist(s))
-		if old, err := os.ReadFile(file); err != nil || !bytes.Equal(old, text) {
-			what = "restart"
+		if old, err := os.ReadFile(file); always || err != nil || !bytes.Equal(old, text) {
+			again = append(again, s)
+		} else {
+			same = append(same, s)
 		}
 		if err := os.WriteFile(file, text, 0o644); err != nil {
 			return err
 		}
 	}
-	return w.control(what, list)
+	if err := w.control("restart", again); err != nil {
+		return err
+	}
+	return w.control("start", same)
 }
 
 // drop takes services away.
