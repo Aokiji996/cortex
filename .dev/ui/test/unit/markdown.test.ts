@@ -111,6 +111,8 @@ test('Dataview uses paper fields from the source once, even in a hidden comment,
   assert.match(visible, /<dt>Interest<\/dt><dd><span class="paper-stars" title="4 of 5">★★★★☆<\/span>/);
   assert.match(visible, /<dt>AI score<\/dt><dd>10<\/dd>/);
   assert.match(visible, /<a href="https:\/\/example\.org\/code\?a=1&amp;b=2" class="ext" target="_blank" rel="noopener noreferrer">Open code<\/a>/);
+  // a block of the five lines of before has no project_url: no page, after Code
+  assert.match(visible, /<dt>Code<\/dt><dd><a [^>]*>Open code<\/a><\/dd><\/div><div><dt>Project page<\/dt><dd>no page<\/dd><\/div><\/dl>/);
   assert.doesNotMatch(visible, /widget\(\)|TABLE rate|begin paper_state|<pre|<button/);
   assert.equal((out.match(/<details class="dataview-source"><summary data-nodiff="">Dataview script · not run on this page<\/summary>/g) ?? []).length, 2);
   assert.match(out, /<pre data-lang="dataviewjs"><code>dv\.paragraph\(&quot;&lt;script&gt;widget\(\)&lt;\/script&gt;&quot;\);\n<\/code><\/pre>\n<\/details>/);
@@ -127,7 +129,18 @@ test('Dataview without paper fields is just a fold; partial state clamps stars a
     assert.match(partial, /title="0 of 5">☆☆☆☆☆/);
     assert.match(partial, /<dt>Code<\/dt><dd>no code<\/dd>/);
     assert.doesNotMatch(partial, /<a\b/);
+    const paged = html(`~~~dataview\nTABLE rate\n~~~\n\n%% rate:: 8 %%\n\n%% project_url:: ${url} %%\n`);
+    assert.match(paged, /<dt>Project page<\/dt><dd>no page<\/dd>/);
+    assert.doesNotMatch(paged, /<a\b/);
   }
+});
+
+test('the paper state of six lines shows the project page after the code', () => {
+  const out = html('```dataviewjs\ndv.paragraph("w");\n```\n\n%% begin paper_state %%\n\n%%\n> status:: reading\n> rate:: 2\n> interesting_rate:: 4\n'
+    + '> ai_score:: 8\n> code_url:: None\n> project_url:: https://surfsplatting.github.io/?a=1&b=2\n%%\n\n%% end paper_state %%\n');
+  const visible = out.replace(/<details\b[\s\S]*?<\/details>/g, '');
+  assert.match(visible, /<dt>Code<\/dt><dd>no code<\/dd><\/div><div><dt>Project page<\/dt><dd><a href="https:\/\/surfsplatting\.github\.io\/\?a=1&amp;b=2" class="ext" target="_blank" rel="noopener noreferrer">Open page<\/a><\/dd><\/div><\/dl>/);
+  assert.doesNotMatch(visible, /project_url::/);
 });
 
 test('admonitions share callout tones, render nested Markdown, and keep source lines after their options', () => {

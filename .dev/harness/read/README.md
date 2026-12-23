@@ -90,7 +90,7 @@ says that its line waits, and the coordinator that starts next gets it.
 | `skill/venue` | The venue watch, and the venue line in Zotero's Extra, resolved and undone |
 | `skill/sync` | The collections' pages of the vault, and the notes' names |
 | `skill/import-candidates` | The candidates master ticked, imported into a Zotero collection with their PDFs |
-| `skill/zotero-upkeep` | What Zotero holds, kept in order when master asks: duplicates merged, old reading times trashed, each row approved in the chat, with an undo |
+| `skill/zotero-upkeep` | What Zotero holds, kept in order when master asks: duplicates merged, published preprints brought up to date, papers in no collection filed, useless items cleaned, each row approved in the chat, with an undo |
 | `skill/read-tools` | The scripts: the parse, the checks, the merge to the vault, the upkeep's scripts; their environment and tests |
 
 The coordinator reads this README, `rules/flow.md` and `rules/docs.md`. A reader and a checker

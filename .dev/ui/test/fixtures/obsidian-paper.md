@@ -49,6 +49,7 @@ color: 200,100,20
 > interesting_rate:: 4
 > ai_score:: 10
 > code_url:: https://github.com/hbb1/2d-gaussian-splatting
+> project_url:: https://surfsplatting.github.io/
 %%
 
 %% end paper_state %%

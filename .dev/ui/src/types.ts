@@ -5,6 +5,8 @@
 // `open` is there for an outer thing only; `context` is left out when empty; `base` is "" until the
 // first approval; a quick reject is kept as a comment with the text "rejected".
 
+import type { SignIn } from './signin.ts';
+
 /** A project the hub found: `repo` its folder, `docs` the main checkout's `openspec` folder (what is merged), `there`
  *  false once its folder is gone (it can then be forgotten). `priority`: master's order, higher first, 0 until set.
  *  `held`: how many of its approvals wait for master's Send. */
@@ -16,8 +18,9 @@ export type Kind = 'markdown' | 'latex' | 'pdf' | 'outer' | 'code' | 'image' | '
  *  PDF"). */
 export type State = 'needs_review' | 'commented' | 'approved' | 'evidence' | 'standing';
 
-/** A passage of a markdown doc, a LaTeX source or code (contract, "A comment's anchor"). */
-export interface Passage { lines: [number, number]; quote: string; prefix?: string; suffix?: string; nth?: number }
+/** A passage of a markdown doc, a LaTeX source or code (contract, "A comment's anchor"). `file`: on a paper's PDF, the
+ *  source (a path from the worktree's top) the passage is of (contract, "A comment on a paper's source"). */
+export interface Passage { lines: [number, number]; quote: string; prefix?: string; suffix?: string; nth?: number; file?: string }
 /** A region of a PDF page, or of a LaTeX item's PDF: `rect` is [x, y, w, h] as fractions of the page from its upper left.
  *  `where`: the words the page gives the place, for an agent to read. */
 /** `bands`: a region made by selecting words: the box of each line they cover, fractions of the page, so that they are
@@ -41,8 +44,9 @@ export type PdfBase = { bytes: ArrayBuffer; hash: string; from?: 'baseline' | 'c
 export interface Comment { id: number; anchor?: unknown; text: string; at: string; kind?: 'comment' | 'explain' | 'approve'; where?: string; read?: boolean; source?: Source }
 
 /** Where a comment on a region of a LaTeX document's PDF lies in the document's sources, as the hub found it at the
- *  Send: the file (from the worktree's top) and its lines, by SyncTeX or by the words under it; or why none was found. */
-export interface Source { file?: string; lines?: [number, number]; by?: 'synctex' | 'words'; unresolved?: string }
+ *  Send: the file (from the worktree's top) and its lines, by SyncTeX or by the words under it; or why none was found.
+ *  `by: 'master'`: a comment master made on a passage of a source itself, at that file and those lines. */
+export interface Source { file?: string; lines?: [number, number]; by?: 'synctex' | 'words' | 'master'; unresolved?: string }
 
 /** What an item says when its file is the PDF of a LaTeX document of its worktree: the document (from the worktree's
  *  top), the PDF's pages (0 when the hub cannot read them) and when the PDF was written. */
@@ -137,7 +141,7 @@ export interface SendResult { items: Item[]; questions: Question[]; comments: nu
 
 /** `notify`: `ready`, or `not ready` with the name of the setting that is missing. `vault`: the vault's folder. `orca`:
  *  whether the wake has a command (`ready` or `off`). `latexmk`: whether LaTeX documents are built (`ready` or `off`). */
-export interface Health { ok: boolean; version: string; workspace?: string; notify?: string; vault?: string; orca?: string; latexmk?: string; synctex?: string }
+export interface Health { ok: boolean; version: string; workspace?: string; notify?: string; vault?: string; orca?: string; latexmk?: string; synctex?: string; signIn?: SignIn }
 
 export type ErrorCode = 'invalid' | 'not_found' | 'conflict' | 'changed' | 'replaced' | 'internal';
 export interface ErrorBody { error: { code: ErrorCode; message: string } }

@@ -180,7 +180,7 @@ def test_the_file_reads_back_what_was_rendered(tmp_path, topics, newline):
     rendered = read_text(**outputs)
     read = writer.parse_read(rendered.replace("\n", newline))
     assert (read.citekey, read.item_key, read.title, read.facts) == ("Cite2026", "KEY", "A Paper", FACTS)
-    assert read.outputs == {**outputs, "ai_score": "8.5"}
+    assert read.outputs == {**outputs, "ai_score": "8.5", "project_url": "None"}
     assert rendered.splitlines()[read.contents_line - 1] == "### Problem"
     assert writer.render_read(read) == rendered
 
@@ -189,7 +189,7 @@ def test_the_file_as_the_rule_shows_it():
     text = ("---\ncitekey: Cite2026\nitem_key: KEY\nattachment_key: PDFKEY\npages: 3\n---\n# A Paper\n\n"
             "## Core components\n\n- Example.\n\n## Contents\n\n" + TEXT + "\n\n"
             "## Paper state\n\n%%\n> status:: no read\n> rate:: 0\n> interesting_rate:: 0\n"
-            "> ai_score:: 8.5\n> code_url:: None\n%%\n")
+            "> ai_score:: 8.5\n> code_url:: None\n> project_url:: None\n%%\n")
     assert read_text() == text
     assert writer.parse_read(text + "\n## Math topics\n\n- New Topic: One scope.\n").outputs["math_topics"] == [
         {"name": "New Topic", "scope": "One scope."}]
@@ -202,10 +202,14 @@ def test_the_project_page_stands_between_the_title_and_the_components(tmp_path):
     assert f"---\n# A Paper\n\nProject page: {PAGE}\n\n## Core components\n\n- Example.\n" in rendered
     read = writer.parse_read(rendered)
     assert read.outputs["project_page"] == PAGE and read.outputs["core_components"] == "- Example."
+    # The one value fills the line and the paper state's project_url.
+    assert f"> code_url:: https://example.org/code\n> project_url:: {PAGE}\n%%" in rendered
+    assert read.outputs["project_url"] == PAGE
     assert writer.render_read(read) == rendered
     assert rendered.splitlines()[read.contents_line - 1] == "### Problem"
     # A paper with no project page has no such line, and the read holds an empty value.
     assert "Project page" not in read_text() and writer.parse_read(read_text()).outputs["project_page"] == ""
+    assert "> project_url:: None\n" in read_text() and writer.parse_read(read_text()).outputs["project_url"] == "None"
     # The line may stand right under the title.
     assert writer.parse_read(rendered.replace("# A Paper\n\n", "# A Paper\n")).outputs["project_page"] == PAGE
 
@@ -236,14 +240,19 @@ def test_a_project_page_line_off_its_place_or_its_form_is_named(change, words):
     (lambda t: t.replace("## Contents", "## Contents\n\n## More"), "expected the sections"),
     (lambda t: t.replace("### Method", "# Method"), "a second `# ` heading"),
     (lambda t: t.replace("> code_url:: None\n", ""), "line 32: expected `> code_url:: <value>`"),
+    # A read holds the six lines: the block of five, as notes made before project_url hold it, is refused.
+    (lambda t: t.replace("> project_url:: None\n", ""), "line 33: expected `> project_url:: <value>`"),
+    (lambda t: t.replace("> project_url:: None", "> project_url::None"), "line 33: expected `> project_url:: <value>`"),
+    (lambda t: t.replace("> code_url:: None\n> project_url:: None", "> project_url:: None\n> code_url:: None"),
+     "line 32: expected `> code_url:: <value>`"),
     (lambda t: t.replace("> ai_score:: 8.5", "- ai_score: 8.5"), "line 31: expected `> ai_score:: <value>`"),
     (lambda t: t.replace("> rate:: 0", "> rate::0"), "line 29: expected `> rate:: <value>`"),
     (lambda t: t.replace("> rate:: 0", "> rate::  0"), "line 29: expected `> rate:: <value>`"),
     (lambda t: t.replace("> rate:: 0", "> Rate:: 0"), "line 29: expected `> rate:: <value>`"),
     (lambda t: t.replace("> status:: no read\n", ""), "line 28: expected `> status:: <value>`"),
     (lambda t: t.replace("%%\n> status", "> status"), "line 27: expected `%%`"),
-    (lambda t: t.replace("None\n%%\n", "None\n"), "line 33: `## Paper state` holds exactly the template's block"),
-    (lambda t: t.replace("None\n%%\n", "None\n%%\nA word.\n"), "line 34: `## Paper state` holds exactly the template's block"),
+    (lambda t: t.replace("None\n%%\n", "None\n"), "line 34: `## Paper state` holds exactly the template's block"),
+    (lambda t: t.replace("None\n%%\n", "None\n%%\nA word.\n"), "line 35: `## Paper state` holds exactly the template's block"),
     (lambda t: t.replace("%%\n> status", "%%\n\n> status"), "line 28: expected `> status:: <value>`"),
     (lambda t: t.replace("> interesting_rate:: 0\n> ai_score", "> ai_score:: 8.5\n> interesting_rate:: 0\n> ai"),
      "expected `> interesting_rate:: <value>`"),
@@ -277,9 +286,12 @@ def test_new_writes_the_frame_once(worktree, monkeypatch, capsys):
     assert (read.title, read.facts) == ("A Paper", FACTS) and read.outputs["text"] == "### Problem\n\n### Method"
     # The frame's paper state is the template's block, with the template's values.
     assert file.read_text().endswith("## Paper state\n\n%%\n> status:: no read\n> rate:: 0\n"
-                                     "> interesting_rate:: 0\n> ai_score:: 0\n> code_url:: None\n%%\n")
-    # The frame holds no project page: the reader writes the line once it has seen the page.
+                                     "> interesting_rate:: 0\n> ai_score:: 0\n> code_url:: None\n"
+                                     "> project_url:: None\n%%\n")
+    # The frame holds no project page, so its project_url is None: the reader writes both once
+    # it has seen the page.
     assert "Project page" not in file.read_text() and read.outputs["project_page"] == ""
+    assert read.outputs["project_url"] == "None"
     file.write_text(read_text())
     assert writer.main([*options, "--project", str(worktree)]) == 0
     assert json.loads(capsys.readouterr().out)["state"] == "there" and file.read_text() == read_text()
@@ -360,6 +372,39 @@ def test_the_read_the_rule_shows_is_a_read_the_script_takes():
     assert writer.render_read(read) == example + "\n"
 
 
+@pytest.mark.parametrize("page, url, words", [
+    # A line with no project_url's link, a project_url with no line, and two links that differ.
+    (PAGE, "None", f"The line `Project page: {PAGE}` and `> project_url:: None` disagree"),
+    ("", PAGE, f"no line `Project page: <link>` and its paper state holds `> project_url:: {PAGE}`"),
+    (PAGE, "https://example.org/other/", "and `> project_url:: https://example.org/other/` disagree"),
+    (PAGE, PAGE.rstrip("/"), f"and `> project_url:: {PAGE.rstrip('/')}` disagree"),
+])
+def test_the_project_url_agrees_with_the_line(worktree, tmp_path, capsys, page, url, words):
+    file = worktree / "openspec/papers/Cite2026.md"
+    file.parent.mkdir()
+    file.write_text(read_text(project_page=page).replace(f"> project_url:: {page or 'None'}\n", f"> project_url:: {url}\n"))
+    assert check.main([str(file), "--math", str(tmp_path / "05-math")]) == 1
+    errors = json.loads(capsys.readouterr().out)["errors"]
+    assert [e["rule"] for e in errors] == ["project_url"] and words in errors[0]["message"]
+
+
+@pytest.mark.parametrize("changes", [
+    {"project_url": "example.org/paper"}, {"project_url": "http://example/%%"}, {"project_url": ""},
+    {"project_url": "https://example.org/paper/", "project_page": ""},
+])
+def test_a_project_url_that_is_no_link_or_names_no_line_is_an_error(tmp_path, changes):
+    report = check.check_read({**OUTPUTS, **changes}, FACTS, check.RULE, math_index.load(tmp_path))
+    assert "project_url" in {p.rule for p in report.errors}
+
+
+def test_the_rules_on_what_is_no_project_page_still_hold_with_the_block():
+    # A repository named in both places is still no project page; the two agree, so the line alone is named.
+    page = "https://github.com/hbb1/2d-gaussian-splatting"
+    report = check.check_read({**OUTPUTS, "project_page": page, "project_url": page}, FACTS, check.RULE,
+                              math_index.load(None))
+    assert [p.rule for p in report.errors] == ["project_page"]
+
+
 def test_a_project_page_on_a_site_of_its_own_is_taken():
     # A page GitHub serves for a project (github.io) is a project page; its repository is not.
     assert check.not_a_page("https://surfsplatting.github.io/") is None
@@ -382,7 +427,12 @@ def test_a_read_of_the_old_form_is_read_and_written_in_the_new():
     old = read_text().replace(writer.state_block("8.5", "None"), "- ai_score: 8.5\n- code_url: None")
     read = writer.parse_read(old)
     assert (read.outputs["ai_score"], read.outputs["code_url"], read.master, read.old_state) == ("8.5", "None", {}, 25)
+    assert read.outputs["project_url"] == "None"
     assert writer.render_read(read) == read_text()
+    # The old form holds no project_url: the project page's line alone says it.
+    paged = read_text(project_page=PAGE).replace(writer.state_block("8.5", "None", PAGE), "- ai_score: 8.5\n- code_url: None")
+    read = writer.parse_read(paged)
+    assert read.outputs["project_url"] == PAGE and writer.render_read(read) == read_text(project_page=PAGE)
 
 
 @pytest.mark.parametrize("name, value, line", [("status", "reading", 28), ("rate", "7", 29),

@@ -145,7 +145,7 @@ touch and Orca's as the wheel, where no drag and no pinch exist.
 
 | Part | In a phone's window |
 |---|---|
-| A figure's tools | In a row under the drawing, always seen, 44 px each; no Fullscreen where there is Enlarge, no Select a region |
+| A figure's tools | In a row under the drawing, always seen, 44 px each, as on any screen worked by fingers; no Fullscreen where there is Enlarge, no Select a region |
 | The enlarged view | Close first, the title on up to two lines, the figure to the window's edges |
 | A picture, an SVG | Whole, it lets a swipe scroll the page; zoomed by its buttons, it moves under the swipe to its edge |
 | A chart | In the page it takes no wheel and no drag, its buttons zoom it; enlarged, a swipe moves it. A tap shows the values |

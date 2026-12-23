@@ -16,11 +16,12 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { anchorWords } from '../anchor.ts';
 import { grow } from '../grow.ts';
 import { compositionKey } from '../keys.ts';
-import { rootZoom } from '../layout.ts';
+import { byFinger, rootZoom } from '../layout.ts';
 import { anchorOf } from '../passage.ts';
 import type { Store } from '../store.ts';
 import type { Item, Passage } from '../types.ts';
 import { Words } from '../ui/parts.tsx';
+import { selectedAt } from '../ui/selmenu.tsx';
 import { noCoordinator, problem } from './api.ts';
 import { forgetAsked, markAsked, useAsked } from './asked.ts';
 import { readApi } from './common.tsx';
@@ -31,7 +32,7 @@ import type { Coordinator } from './types.ts';
 import { useViewKeys } from './viewkeys.ts';
 
 /** Words selected in the chapter: their passage, and where on the screen they start. */
-interface Picked { anchor: Passage; x: number; y: number }
+interface Picked { anchor: Passage; x: number; y: number; finger?: boolean }
 
 /** A passage longer than this is cut in the box; its whole stands in the title. */
 const LONG = 220;
@@ -87,16 +88,21 @@ export function ChapterAsk({ store, there, path, item, coordinator, body, after 
         if (!now.current.can || !root || !picked || picked.isCollapsed || !picked.rangeCount || !root.contains(picked.anchorNode) || !root.contains(picked.focusNode)) { setSel(null); return; }
         const r = picked.getRangeAt(0), anchor = anchorOf(r, root);
         if (!anchor) { setSel(null); return; }
-        const b = r.getClientRects()[0] ?? r.getBoundingClientRect();
-        setSel({ anchor, x: b.left, y: b.top });
+        setSel({ anchor, ...selectedAt(r) });
       });
+    };
+    let settling = 0;                                    // a finger selects with the browser's handles: no press or release comes
+    const handles = () => {
+      window.clearTimeout(settling);
+      if (byFinger() && !getSelection()?.isCollapsed && !document.activeElement?.closest('.composer')) settling = window.setTimeout(() => seen(new Event('selectionchange')), 350);
     };
     const key = (e: KeyboardEvent) => { if (e.shiftKey || e.key === 'Shift') seen(e); };
     const away = (e: MouseEvent) => { if (!(e.target as Element | null)?.closest?.('.sel-menu')) setSel(null); };
     document.addEventListener('mousedown', away);
     document.addEventListener('mouseup', seen);
     document.addEventListener('keyup', key);
-    return () => { document.removeEventListener('mouseup', seen); document.removeEventListener('keyup', key); document.removeEventListener('mousedown', away); };
+    document.addEventListener('selectionchange', handles);
+    return () => { window.clearTimeout(settling); document.removeEventListener('selectionchange', handles); document.removeEventListener('mouseup', seen); document.removeEventListener('keyup', key); document.removeEventListener('mousedown', away); };
   }, []);
   const ask = () => { if (!sel) return; setAsking(sel.anchor); setSel(null); fail(''); getSelection()?.removeAllRanges(); };
   const close = () => { setAsking(null); fail(''); after?.(); };
@@ -129,7 +135,7 @@ export function ChapterAsk({ store, there, path, item, coordinator, body, after 
     {asking && <AskBox key={JSON.stringify(asking)} picked={asking} busy={busy} error={error} onSend={(text) => void send(text)} onCancel={close} />}
     {!waits && mine.length > 0 && <p class="cap muted" data-questions-sent={mine.length}>{askSentWords(mine.length)}</p>}
     {sel && !asking && <div class="sel-menu learn-sel-menu" role="toolbar" aria-label="The selected text"
-      style={`left:${Math.max(8, Math.min(window.innerWidth / z - 120, sel.x / z))}px;top:${Math.max(8, Math.min(window.innerHeight / z - 48, sel.y / z - 44))}px`}>
+      style={`left:${Math.max(8, Math.min(window.innerWidth / z - 120, sel.x / z))}px;top:${Math.max(8, Math.min(window.innerHeight / z - (sel.finger ? 64 : 48), sel.y / z + (sel.finger ? 30 : -44)))}px`}>
       <button type="button" class="btn btn-ghost" data-act="sel-ask" onMouseDown={(e) => e.preventDefault()} onClick={ask} title={`${ASK_TITLE}  (Alt+E)`}>Ask</button>
     </div>}
   </div>;

@@ -182,7 +182,8 @@ func quote(s string) string { return strings.TrimSpace(string(pretty(s))) }
 
 // configs writes how each CLI finds its MCP servers: the hub, with the CLI's own type, and the
 // user's own servers. The files name this machine's paths, so git does not keep them; one that an
-// earlier version of the workspace still tracks is left as it is.
+// earlier version of the workspace still tracks is left as it is. Antigravity reads no such file:
+// its hub is named in the user's own settings (antigravity).
 func (w *W) configs() error {
 	own, err := w.servers()
 	if err != nil {
@@ -257,7 +258,56 @@ func (w *W) configs() error {
 		}
 		w.say("written", "%s (hub%s)", f.path, strings.Join(append([]string{""}, names...), ", "))
 	}
+	w.antigravity(hub, as("ag"))
 	return nil
+}
+
+// antigravityCLI is Antigravity's command. It takes its MCP servers from the user's own settings
+// alone and reads no file of a workspace, so the hub is named there, by the command itself.
+var antigravityCLI = "agy"
+
+// antigravity names this workspace's hub among Antigravity's servers. They are the user's, the same
+// in every folder: the hub's tools take the project by name, so the entry serves wherever an agent
+// starts. An entry that is right is left. One whose program is gone, where a workspace lay before,
+// is written again. One that leads to another program that is there is the user's and is left.
+// Antigravity is optional: what fails here is said, and setup goes on.
+func (w *W) antigravity(hub string, args []string) {
+	if antigravityCLI == "" {
+		return
+	}
+	cli, err := exec.LookPath(antigravityCLI)
+	if err != nil {
+		return // no Antigravity on this machine
+	}
+	out, err := exec.Command(cli, "mcp", "list").Output()
+	if err != nil {
+		fmt.Fprintf(w.Err, "note     Antigravity's servers do not list (%s mcp list): %v\n", antigravityCLI, err)
+		return
+	}
+	tail := " " + strings.Join(args, " ")
+	want := strings.Join(strings.Fields(hub), " ") + tail
+	// A row reads: name, type, status, then the command with its arguments.
+	for _, line := range strings.Split(string(out), "\n") {
+		row := strings.Fields(line)
+		if len(row) < 4 || row[0] != "hub" {
+			continue
+		}
+		have := strings.Join(row[3:], " ")
+		if have == want {
+			w.say("ok", "Antigravity's server hub")
+			return
+		}
+		if at := strings.TrimSuffix(have, tail); taken(at) {
+			w.say("left", "Antigravity's server hub: it leads to %s, not to this workspace (%s mcp remove hub, then this again, if this one is to take its place)", at, antigravityCLI)
+			return
+		}
+	}
+	add := append([]string{"mcp", "add", "hub", "--", hub}, args...)
+	if out, err := exec.Command(cli, add...).CombinedOutput(); err != nil {
+		fmt.Fprintf(w.Err, "note     Antigravity did not take the hub (%s mcp add): %s\n", antigravityCLI, strings.TrimSpace(string(out)))
+		return
+	}
+	w.say("written", "Antigravity's server hub (%s mcp add)", antigravityCLI)
 }
 
 // commands puts cortex and openspec where the shell finds them. OpenSpec comes with the release,
@@ -348,7 +398,7 @@ func (w *W) vscode() {
 func (w *W) python() error {
 	env := w.path(".uv", "envs", "read")
 	if exec.Command(pythonIn(env), "-c", "").Run() != nil { // not there, or made where the workspace lay before
-		if err := w.uv("venv", "--quiet", "--clear", "--python", python312(), env); err != nil {
+		if err := w.uv("venv", "--quiet", "--clear", "--python", "3.12", env); err != nil {
 			return err
 		}
 	}
@@ -420,5 +470,5 @@ func (w *W) Check() bool {
 	} else if len(servers) > 0 && w.Shared("check", nil) != nil {
 		ok = false
 	}
-	return ok
+	return w.openTo(askTailscale, 0) && ok
 }

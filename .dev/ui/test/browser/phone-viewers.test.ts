@@ -89,6 +89,7 @@ test('a region of a PDF by two taps, its opposite corners; Stop leaves', () => o
   await drawn(page);
   await tap(page, '.pdf-mark');
   assert.match(flat(await page.locator('.pdf-bar .ph-says').textContent()), /^Tap one corner/);
+  assert.equal(await page.locator('.pdf-bar .ph-says').evaluate((e) => e.scrollWidth <= e.clientWidth && e.scrollHeight <= e.clientHeight + 1), true, 'the words are shown whole');
   await tap(page, '.pdf-mark');
   assert.equal(await page.locator('.pdf-bar .ph-says').count(), 0, 'left again');
   await tap(page, '.pdf-mark');

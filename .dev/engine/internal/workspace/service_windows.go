@@ -57,6 +57,9 @@ func (w *W) install(_ []Service, always bool) error {
 	return w.control(map[bool]string{true: "restart", false: "start"}[always], nil)
 }
 
+// placed: cortex run runs all of them.
+func placed(Service) bool { return true }
+
 // drop starts cortex run again: it runs what is still there.
 func (w *W) drop([]Service) error { return w.control("restart", nil) }
 

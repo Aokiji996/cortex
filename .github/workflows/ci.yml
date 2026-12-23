@@ -215,7 +215,7 @@ jobs:
         env:
           VERSION: ${{ github.ref_type == 'tag' && github.ref_name || format('ci-{0}', github.sha) }}
         run: |
-          for target in "linux amd64" "linux arm64" "darwin amd64" "darwin arm64" "windows amd64" "windows arm64"; do
+          for target in "linux amd64" "linux arm64" "darwin amd64" "darwin arm64" "windows amd64"; do
             read -r os arch <<<"$target"
             .dev/release/bundle.sh "$os" "$arch" dist
           done
@@ -235,7 +235,6 @@ jobs:
           - { os: macos-latest, bundle: cortex-darwin-arm64 }
           - { os: macos-15-intel, bundle: cortex-darwin-amd64 }
           - { os: windows-latest, bundle: cortex-windows-amd64 }
-          - { os: windows-11-arm, bundle: cortex-windows-arm64 }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     env:

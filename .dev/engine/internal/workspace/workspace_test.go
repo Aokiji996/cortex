@@ -12,6 +12,10 @@ import (
 	"hub/internal/sys"
 )
 
+// No test reaches the Antigravity of this machine: its servers are the user's own. A test that
+// names the hub there puts a stand-in for the command in place (standIn).
+func init() { antigravityCLI = "" }
+
 // open makes an empty workspace, a git repository, with a home folder and a Codex config of its own.
 func open(t *testing.T) (*W, *bytes.Buffer) {
 	t.Helper()
@@ -94,6 +98,55 @@ func TestConfigsNameTheHubAndTheUsersOwnServers(t *testing.T) {
 	}
 	if read(t, w.path(".mcp.json")) != before {
 		t.Error("a second run changed .mcp.json")
+	}
+}
+
+// standIn puts a command named agy first on the path: it lists the rows given, and writes every
+// other call's words into a file, whose path is returned.
+func standIn(t *testing.T, rows string) string {
+	t.Helper()
+	if sys.Windows {
+		t.Skip("the stand-in for agy is a shell script")
+	}
+	bin := t.TempDir()
+	list, calls := filepath.Join(bin, "rows"), filepath.Join(bin, "calls")
+	write(t, list, "NAME                 TYPE   STATUS   COMMAND/URL\n"+rows)
+	write(t, calls, "")
+	script := "#!/bin/sh\nif [ \"$1 $2\" = \"mcp list\" ]; then cat '" + list + "'; exit 0; fi\necho \"$@\" >> '" + calls + "'\n"
+	if err := os.WriteFile(filepath.Join(bin, "agy"), []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+	antigravityCLI = "agy"
+	t.Cleanup(func() { antigravityCLI = "" })
+	return calls
+}
+
+func TestConfigsNameTheHubAmongAntigravitysServers(t *testing.T) {
+	w, said := open(t)
+	hub := w.path(".dev", "bin", sys.Exe("hub"))
+	other := filepath.Join(t.TempDir(), "hub")
+	write(t, other, "")
+	added := "mcp add hub -- " + hub + " mcp --client ag\n"
+	for _, c := range []struct{ name, rows, calls, says string }{
+		{"no hub yet", "zotero               stdio  enabled  /usr/bin/zotero-mcp\n", added, "written  Antigravity's server hub"},
+		{"this workspace's hub", "hub                  stdio  enabled  " + hub + " mcp --client ag\n", "", "ok       Antigravity's server hub"},
+		{"a hub that is gone", "hub                  stdio  enabled  /gone/.dev/bin/hub mcp --client ag\n", added, "written  Antigravity's server hub"},
+		{"another hub that is there", "hub                  stdio  enabled  " + other + " mcp --client ag\n", "", "left     Antigravity's server hub: it leads to " + other},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			calls := standIn(t, c.rows)
+			said.Reset()
+			if err := w.configs(); err != nil {
+				t.Fatal(err)
+			}
+			if got := read(t, calls); got != c.calls {
+				t.Errorf("agy was called with %q, want %q", got, c.calls)
+			}
+			if !strings.Contains(said.String(), c.says) {
+				t.Errorf("setup said\n%s\nwant the line %q", said.String(), c.says)
+			}
+		})
 	}
 }
 

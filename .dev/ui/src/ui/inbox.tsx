@@ -13,6 +13,7 @@ import { howMany } from '../answer.ts';
 import { clientName, decidable, sectionsOf, vscodeLink, type CodeRow, type ItemRow, type QuestionRow, type Row } from '../inbox.ts';
 import { shortName } from '../names.ts';
 import { entryOf } from '../send.ts';
+import { signInWords } from '../signin.ts';
 import { byShort, factsOf } from '../facts.ts';
 import { ReadInbox, readRowCount } from '../read/entries.tsx';
 import type { State, Store } from '../store.ts';
@@ -38,6 +39,7 @@ export function InboxView({ s, store }: { s: State; store: Store }) {
     <div class="titlerow"><div class="crumb"><Icon n="inbox" /><b>Inbox</b>{total > 0 && projects.size > 1 && <span>over {plural(projects.size, 'project')}</span>}</div><span class="spacer" />
       <span class="cap muted inbox-count">{s.listed ? `${plural(total, 'thing')} need${total === 1 ? 's' : ''} you` : ''}</span></div>
     <div class="scroll">
+      {s.health?.signIn && <p class="sign-in" role="status"><Icon n="alert" />{signInWords(s.health.signIn)}</p>}
       {!s.listed ? null : total === 0
         ? <Empty icon="inbox" title="Nothing waits for you" text="When an agent puts something in review, asks a question or says its things are done, it shows here." />
         : <div class="list">

@@ -6,6 +6,7 @@
   - Wherever the link comes from, open the page and see that it is this paper's page, with its title and its authors on it, before you write it; never write a link you only guessed. <!-- ai: master-request 2026-12-22 -->
   - Not a project page: a page that is only the repository, the paper's page on arXiv or at its publisher, a page of another work by the same authors. The code repository is the code link below. <!-- ai: master-request 2026-12-22 -->
   - A paper with no project page found after that search has no such line: never `None`, never the name with nothing after it. The survey's record says where you looked. <!-- ai: master-request 2026-12-22 -->
+  - The same link stands again as the line `> project_url::` of `## Paper state`, or `None` there when the read holds no such line: the two always agree, and the check names both when they do not. <!-- ai: master-request 2026-12-23 -->
 - **Core components** (`## Core components`): the method's building blocks, one `- …` bullet each.
   - Only the core ones, at most three bullets of one sentence each, on how the component improves on earlier work and how it can inspire later work, not its details. <!-- ai: huang2DGaussianSplatting2024 r2 -->
 - **AI score** (the line `> ai_score::` of `## Paper state`): 0–10, the total of the placeholder rubric (Novelty 3, Evidence 2,
@@ -21,9 +22,11 @@
   > interesting_rate:: 0
   > ai_score:: <0 to 10>
   > code_url:: <the link, or None>
+  > project_url:: <the project page's link, or None>
   %%
   ```
 
   - `status`, `rate` and `interesting_rate` are master's, set in the vault's note, from Obsidian or the hub's Library: keep the template's `no read`, `0` and `0`; the check refuses any other value. Only `ai_score` and `code_url` are yours. <!-- ai: master-request 2026-12-22 -->
-  - The frame of `write_read.py new` holds the block; fill in its last two values. A read of the old form, the two lines `- ai_score:` and `- code_url:`, is rewritten as the block when it is revised. <!-- ai: master-request 2026-12-22 -->
+  - `project_url` is yours too: the project page's line again, or `None` (above). <!-- ai: master-request 2026-12-23 -->
+  - The frame of `write_read.py new` holds the block, its `project_url` at `None`; fill in `ai_score` and `code_url`, and `project_url` when you write the project page's line. A read of the old form, the two lines `- ai_score:` and `- code_url:`, is rewritten as the block when it is revised. <!-- ai: master-request 2026-12-22; master-request 2026-12-23 -->
 - **Math topics** (`## Math topics`): follow [math.md](math.md); the section is left out when there is none.

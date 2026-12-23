@@ -1,8 +1,8 @@
 // Library: every paper of Zotero, from the papers service the hub passes `/v1/papers` on to, joined with the reads of
 // the library project (`openspec/papers/` of its main checkout). Search over title, authors, venue, press, year and
 // citekey; Status; Note; Flags; the Collections tree with counts beside the table, or the same as a graph (read/graph.tsx); sort; the columns Name, Press, Year, Core
-// components, AI score, Code, Note and Status; cards when the window is narrow; every filter in the address. A paper's
-// entry (`#/read/library/<key>`) opens its PDF in Zotero, its note (the merged read), its code, its core components, and
+// components, AI score, Code (with the project page's link beside the code's), Note and Status; cards when the window is narrow; every filter in the address. A paper's
+// entry (`#/read/library/<key>`) opens its PDF in Zotero, its note (the merged read), its code, its project page, its core components, and
 // its review when its read waits in a worktree. The index is read again when the service says it changed.
 //
 // A paper's state is where its note stands: No note; Has note when its merged read's Contents is filled, Empty note when
@@ -86,7 +86,7 @@ function Flags({ paper, reads }: { paper: Paper; reads: boolean }) {
 
 function PaperRow({ store, row, reads, query, open }: { store: Store; row: Row; reads: boolean; query: URLSearchParams; open: boolean }) {
   const p = row.paper, read = p.read, venue = press(p), entry = libraryHref(query, p.key);
-  const parts = components(read?.core_components), code = webLink(read?.code_url);
+  const parts = components(read?.core_components), code = webLink(read?.code_url), page = webLink(read?.project_url);
   return <tr tabIndex={-1} data-read-row={p.key} data-state={row.state} onClick={(e) => {
     if (!(e.target as Element).closest('a,button,label') && !getSelection()?.toString()) location.hash = entry;
   }}>
@@ -99,7 +99,8 @@ function PaperRow({ store, row, reads, query, open }: { store: Store; row: Row; 
       <td data-cell="Core components">{parts.length > 0 && (open ? <ul class="read-components-all">{parts.map((c, i) => <li key={i}>{c}</li>)}</ul>
         : <div class="read-components" title={parts.join('\n')}><span>{parts.join(' · ')}</span></div>)}</td>
       <td data-cell="AI score">{read ? read.ai_score : ''}</td>
-      <td data-cell="Code">{code && <a tabIndex={-1} data-read-row-link="" href={code} target="_blank" rel="noopener noreferrer">Code</a>}</td>
+      <td data-cell="Code">{code && <a tabIndex={-1} data-read-row-link="" data-link="code" href={code} target="_blank" rel="noopener noreferrer">Code</a>}
+        {page && <a tabIndex={-1} data-read-row-link="" data-link="project" href={page} target="_blank" rel="noopener noreferrer">Page</a>}</td>
     </>}
     <td data-cell="Note">{read ? <a tabIndex={-1} class="pill" data-read-row-link="" data-link="read" href={readHref(read)}>{STATE_WORDS[row.state]}</a> : <span class="pill">{STATE_WORDS[row.state]}</span>}
       <a tabIndex={-1} class="read-row-entry" data-read-open="" href={entry} aria-label={`Open ${p.title}`}>Open entry</a></td>
@@ -288,7 +289,8 @@ function PaperEntry({ store, row, papers, query, keyOf, reading, failed, there, 
   const p = row?.paper, back = { label: 'Library', href: libraryHref(query) };
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => { heading.current?.focus({ preventScroll: true }); }, [p?.key]);
-  const venue = p && press(p), code = webLink(p?.read?.code_url), parts = components(p?.read?.core_components);
+  const venue = p && press(p), code = webLink(p?.read?.code_url), project = webLink(p?.read?.project_url);
+  const parts = components(p?.read?.core_components);
   const homes = p ? collections.filter((c) => p.collections.includes(c.key)) : [], doi = p ? ownDoi(p) : '';
   return <section class="view read-view" aria-label={p?.title ?? 'Paper'} data-entry="library" data-paper={keyOf}>
     <ReadHead title={p?.citekey || keyOf} back={back} />
@@ -308,6 +310,7 @@ function PaperEntry({ store, row, papers, query, keyOf, reading, failed, there, 
             <a class="btn btn-primary" data-link="paper" href={paperLink(p)}><Icon n="pdf" />{p.pdf ? 'Open PDF' : 'Show in Zotero'}</a>
             {webLink(p.url) && <a class="btn btn-secondary" data-link="page" href={webLink(p.url)} target="_blank" rel="noopener noreferrer"><Icon n="external" />Paper page</a>}
             {code && <a class="btn btn-secondary" data-link="code" href={code} target="_blank" rel="noopener noreferrer"><Icon n="code" />Code</a>}
+            {project && <a class="btn btn-secondary" data-link="project" href={project} target="_blank" rel="noopener noreferrer"><Icon n="external" />Project page</a>}
           </div>
         </header>
         <div class="entry-body">

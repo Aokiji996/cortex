@@ -14,7 +14,7 @@ The workspace is `~/.cortex`. Its parts:
 | Part | Where | What you do with it |
 |---|---|---|
 | The paper's project | `~/.cortex/03-present/<paper>`, one git repository with `openspec/` inside | Its main checkout holds only what is merged. You merge into it; nobody works in it |
-| The paper itself | `openspec/paper/` in it: LaTeX, on the template master copied there by hand | The hub builds its PDF beside the main file whenever a file changes. Nobody runs a build. In every worktree that PDF stands open for master's comments at any time; its writer works each into its section |
+| The paper itself | `openspec/paper/` in it: LaTeX, on the template master copied there by hand | The hub builds its PDF beside the main file whenever a file changes. Nobody runs a build. In every worktree that PDF stands open for master's comments at any time, and so do its sources that are not in review: a comment on a passage of one is kept on the PDF and names its file and lines. Its writer works each into its section |
 | A worktree | A linked git worktree of the project, made by Orca outside the workspace | One line of work, held by one writer |
 | The hub | The MCP server `hub`: `items`, `take`, `read`, `review`, `check`, `ask`, `done` | You call `items` to see where everything stands: the items, the worktrees, and `builds`, where each PDF's build stands. The other tools are the agents' |
 | Orca | `~/.cortex/.dev/bin/cortex orca`, written `ORCA` below. Never run a bare `orca` | Makes worktrees, starts and stops agents, carries mail between you and them |

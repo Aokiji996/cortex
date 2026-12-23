@@ -128,9 +128,10 @@ export function PhoneTitle({ it, said, store }: { it: Item; said: string; store:
 }
 
 /** The review's foot. `strip`: what stands over the buttons (the changes, a LaTeX source's switch); `writing`: a comment is
- *  being written, and its box is out of sight. */
-export function PhoneFoot({ it, ro, o, s, store, busy, writing, strip }: { it: Item; ro: boolean; o: Open | null; s: State; store: Store; busy: boolean; writing: boolean; strip?: ComponentChildren }) {
-  const n = s.drafts.length, decides = !ro && it.state !== 'evidence' && it.state !== 'standing';
+ *  being written, and its box is out of sight. `count`: the comments not sent, when they are more than the item's own (a
+ *  paper's, src/paper.ts). */
+export function PhoneFoot({ it, ro, o, s, store, busy, writing, strip, count }: { it: Item; ro: boolean; o: Open | null; s: State; store: Store; busy: boolean; writing: boolean; strip?: ComponentChildren; count?: number }) {
+  const n = count ?? s.drafts.length, decides = !ro && it.state !== 'evidence' && it.state !== 'standing';
   return <div class="ph-foot" data-foot={ro ? 'read' : decides ? 'decide' : 'comments'}>
     {writing ? <div class="ph-strip" data-strip="writing" role="status"><span class="ph-says">A comment is being written</span>
       <button type="button" class="btn-link" data-act="go-on" onClick={() => store.setDrawer('margin')}>Go on</button></div> : strip}
@@ -145,8 +146,9 @@ export function PhoneFoot({ it, ro, o, s, store, busy, writing, strip }: { it: I
 }
 
 /** What the file says and offers, as large as the window: where it is, its state and facts, Approve with a note, a comment
- *  on the whole, the next item that waits, the files beside it. `more`: what the kind of file adds. */
-export function PhoneFile({ it, ro, o, s, store, said, onWhole, diff, more }: { it: Item; ro: boolean; o: Open | null; s: State; store: Store; said: string; onWhole?(): void; diff?: ComponentChildren; more?: ComponentChildren }) {
+ *  on the whole, the next item that waits, the files beside it. `more`: what the kind of file adds. `whole`: the words of
+ *  the comment on the whole, where it is not the file's own (a paper's source: the whole paper). */
+export function PhoneFile({ it, ro, o, s, store, said, onWhole, diff, more, whole }: { it: Item; ro: boolean; o: Open | null; s: State; store: Store; said: string; onWhole?(): void; diff?: ComponentChildren; more?: ComponentChildren; whole?: string | undefined }) {
   const [noting, setNoting] = useState(false);
   const wt = worktreeOf(it.item), decides = !ro && it.state !== 'evidence' && it.state !== 'standing' && it.state !== 'approved';
   const can = !!o && !!o.hash && (o.status === 'ready' || !!o.tooLarge);
@@ -159,7 +161,7 @@ export function PhoneFile({ it, ro, o, s, store, said, onWhole, diff, more }: { 
     {noting && <NoteBox store={store} onDone={() => setNoting(false)} />}
     <div class="ph-list">
       {decides && !noting && <button type="button" class="ph-item" data-act="approve-note" disabled={!can} onClick={() => setNoting(true)}><Icon n="check" />Approve with a note</button>}
-      {onWhole && <button type="button" class="ph-item" data-act="whole" onClick={onWhole}><Icon n="comment" />Comment on the whole {it.kind === 'pdf' ? 'PDF' : it.kind === 'image' ? 'picture' : it.kind === 'outer' ? 'thing' : 'doc'}</button>}
+      {onWhole && <button type="button" class="ph-item" data-act="whole" onClick={onWhole}><Icon n="comment" />{whole ?? `Comment on the whole ${it.kind === 'pdf' ? 'PDF' : it.kind === 'image' ? 'picture' : it.kind === 'outer' ? 'thing' : 'doc'}`}</button>}
       {more}
       <button type="button" class="ph-item" data-act="next-waiting" onClick={() => { store.setDrawer(''); act('j', false, store); }}><Icon n="arrow" />Next item that waits for you</button>
       {wt ? <a class="ph-item" href={href({ view: 'worktree', project: it.project, worktree: wt })}><Icon n="branch" />The worktree {wt}</a>

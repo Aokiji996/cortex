@@ -49,11 +49,13 @@
 .read-tree-row .icon-btn{width:1.4rem;height:1.6rem}
 .read-tree-row .icon-btn .chev{transition:transform .15s}
 .read-tree-row .icon-btn[aria-expanded="true"] .chev{transform:rotate(90deg)}
-.read-tree-row .tree-item{display:flex;justify-content:space-between;gap:0.25rem;min-height:32px;padding:0.2rem 0.4rem;overflow-wrap:anywhere;text-decoration:none}
+.read-tree-row .tree-item{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0.25rem;min-height:32px;padding:0.2rem 0.4rem;overflow-wrap:anywhere;text-decoration:none}
 .read-tree-row .tree-item[aria-current="page"]{background:var(--side-active);color:var(--ink);font-weight:600}
 .read-tree-row .tree-item[data-holds-current]{background:var(--side-hover);color:var(--ink)}
 .read-tree-row[data-planned] .tree-item{color:var(--ink-3);font-style:italic}
-.read-tree-row small{color:var(--ink-3);flex:none}
+/* beside a long note the name keeps the room of a word, or the note stands under it */
+.read-tree-row .tree-item>span{flex:1 1 6em;min-width:0}
+.read-tree-row small{color:var(--ink-3);flex:none;max-width:100%}
 .read-tree .read-tree-toggle{display:none}
 @media (width < 640px){
   .read-layout{grid-template-columns:minmax(0,1fr)}

@@ -24,6 +24,8 @@ const currentIR = parseInt(current["interesting_rate"]) || 0;
 const currentAIScore = parseInt(current["ai_score"]) || 0;
 const currentCodeUrlRaw = (current["code_url"] ?? 'None').toString().trim();
 const currentCodeUrl = currentCodeUrlRaw && currentCodeUrlRaw.toLowerCase() !== 'none' ? currentCodeUrlRaw : '';
+const currentProjectUrlRaw = (current["project_url"] ?? 'None').toString().trim();
+const currentProjectUrl = currentProjectUrlRaw && currentProjectUrlRaw.toLowerCase() !== 'none' ? currentProjectUrlRaw : '';
 
 // Update a field in the paper state section
 async function updateField(fieldName, newValue) {
@@ -166,6 +168,17 @@ if (currentCodeUrl) {
 } else {
     codeRow.createEl('span', { text: 'None', cls: 'pc-code-none' });
 }
+
+const projectRow = widget.createEl('div', { cls: 'pc-row' });
+projectRow.createEl('span', { text: 'Project', cls: 'pc-label' });
+if (currentProjectUrl) {
+    const link = projectRow.createEl('a', { text: currentProjectUrl, cls: 'pc-code-link' });
+    link.href = currentProjectUrl;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+} else {
+    projectRow.createEl('span', { text: 'None', cls: 'pc-code-none' });
+}
 ```
 
 {%- set bibType = "misc" -%}
@@ -284,6 +297,7 @@ _No annotations found for this item._
 > interesting_rate:: 0
 > ai_score:: 0
 > code_url:: None
+> project_url:: None
 %%
 {% endif %}
 {% endpersist %}

@@ -85,10 +85,15 @@ export class ZoteroStandIn {
 }
 
 // ---- a read as the library project holds it ----
-/** The text of a paper's read: its frontmatter names the paper, and its three sections stand in their order. */
-export function readText(r: { citekey: string; key: string; title?: string; components?: string[]; contents?: string; score?: number; code?: string }): string {
-  return `---\ncitekey: ${r.citekey}\nitem_key: ${r.key}\n---\n# ${r.title ?? r.citekey}\n\n## Core components\n\n${(r.components ?? []).map((c) => `- ${c}`).join('\n')}\n\n` +
-    `## Contents\n\n${r.contents ?? ''}\n\n## Paper state\n\n- ai_score: ${r.score ?? 0}\n- code_url: ${r.code ?? 'None'}\n`;
+/** The text of a paper's read: its frontmatter names the paper, and its three sections stand in their order. A read
+ *  with a project page holds its line under the title and its link in the paper state's block of six lines; one without
+ *  holds the two lines of the old form. */
+export function readText(r: { citekey: string; key: string; title?: string; components?: string[]; contents?: string; score?: number; code?: string; page?: string }): string {
+  const state = r.page
+    ? `%%\n> status:: no read\n> rate:: 0\n> interesting_rate:: 0\n> ai_score:: ${r.score ?? 0}\n> code_url:: ${r.code ?? 'None'}\n> project_url:: ${r.page}\n%%\n`
+    : `- ai_score: ${r.score ?? 0}\n- code_url: ${r.code ?? 'None'}\n`;
+  return `---\ncitekey: ${r.citekey}\nitem_key: ${r.key}\n---\n# ${r.title ?? r.citekey}\n\n${r.page ? `Project page: ${r.page}\n\n` : ''}` +
+    `## Core components\n\n${(r.components ?? []).map((c) => `- ${c}`).join('\n')}\n\n## Contents\n\n${r.contents ?? ''}\n\n## Paper state\n\n${state}`;
 }
 
 export interface StackOpts { zotero?: boolean }

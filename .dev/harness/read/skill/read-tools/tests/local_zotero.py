@@ -58,14 +58,29 @@ class LocalZotero:
         parent = self.items.get(item["data"].get("parentItem") or "")
         return bool(item["data"].get("deleted")) or bool(parent and self.trashed(parent))
 
+    # The fields only one kind of item has a place for. Zotero writes another's into Extra.
+    ONLY = {"repository": "preprint", "archiveID": "preprint", "proceedingsTitle": "conferencePaper",
+            "conferenceName": "conferencePaper", "ISBN": "conferencePaper", "publicationTitle": "journalArticle",
+            "issue": "journalArticle", "ISSN": "journalArticle"}
+
+    def replace(self, key: str, whole: dict) -> None:
+        # A PUT: the item is what the body says, and a field it does not name is gone.
+        item = self.items[key]
+        gone = {n: "" for n in item["data"] if n not in whole and n not in ("key", "version", "deleted", "parentItem")}
+        self.change(key, {**gone, "deleted": 0, "parentItem": False, **whole})
+
     def change(self, key: str, fields: dict) -> None:
         # A PATCH: these fields and no other. An empty one is left out of the item's JSON, as
         # Zotero's is. An item taken out of the trash loses the mark that another replaces it.
         item, back = self.items[key], self.items[key]["data"].get("deleted") and not fields.get("deleted", 1)
         self.version += 1
         item["data"].update(fields)
+        if len(isbn := str(item["data"].get("ISBN") or "")) == 13:      # Zotero sets the hyphens itself
+            item["data"]["ISBN"] = f"{isbn[:3]}-{isbn[3]}-{isbn[4:12]}-{isbn[12]}"
         for name in [n for n, v in item["data"].items() if v in ("", None, False, 0) and n != "version"]:
             del item["data"][name]
+        for name in [n for n in item["data"] if self.ONLY.get(n, item["data"].get("itemType")) != item["data"].get("itemType")]:
+            item["data"]["extra"] = "\n".join(filter(None, [f"{name}: {item['data'].pop(name)}", item["data"].get("extra")]))
         item["version"] = item["data"]["version"] = self.version
         if back:
             for other in self.items.values():
@@ -145,13 +160,13 @@ class LocalZotero:
                 if match[2] == "/file/view/url":
                     stored = zotero.storage / item["key"] / str(item["data"].get("filename"))
                     return self.answer(200, stored.as_uri()) if stored.is_file() else self.answer(404, "Not found")
-                if self.command == "PATCH":
+                if self.command in ("PATCH", "PUT"):
                     fields = json.loads(self.body())
                     if "change" in zotero.refuse:
                         return self.answer(*zotero.refuse["change"])
                     if int(self.headers.get("If-Unmodified-Since-Version") or 0) < item["version"]:
                         return self.answer(412, "item has been modified since specified version")
-                    zotero.change(match[1], fields)
+                    (zotero.change if self.command == "PATCH" else zotero.replace)(match[1], fields)
                     return self.answer(204, headers={"Last-Modified-Version": zotero.version})
                 if self.command == "DELETE":
                     if self.headers.get("If-Unmodified-Since-Version") != str(item["version"]):

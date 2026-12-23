@@ -46,6 +46,7 @@ Project page: https://surfsplatting.github.io/
 > interesting_rate:: 0
 > ai_score:: 8
 > code_url:: https://github.com/hbb1/2d-gaussian-splatting
+> project_url:: https://surfsplatting.github.io/
 %%
 
 ## Math topics
@@ -57,10 +58,10 @@ Project page: https://surfsplatting.github.io/
 |---|---|---|
 | Frontmatter | `citekey`; `item_key`, the paper's key in Zotero; `attachment_key`, the key of its PDF; `pages`, the PDF's number of pages. These four and no other | nothing: the scripts find the note and check the page links with them |
 | `# <title>` | The paper's title, right after the frontmatter | nothing |
-| `Project page: <link>` | One line, exactly so, between the title and `## Core components`: the HTTP(S) link of the paper's project page. Only a paper that has one holds it; a paper with none holds no such line, never `None` and never the name alone. The code repository is no project page: it stays `code_url`, and a paper whose only page is its repository has no such line | the first line of the note's region `core_components`, with an empty line below it |
+| `Project page: <link>` | One line, exactly so, between the title and `## Core components`: the HTTP(S) link of the paper's project page. Only a paper that has one holds it; a paper with none holds no such line, never `None` and never the name alone. The code repository is no project page: it stays `code_url`, and a paper whose only page is its repository has no such line | the first line of the note's region `core_components`, with an empty line below it; its link is also the block's `project_url` |
 | `## Core components` | `- ` bullets, one component per line | the note's region `core_components` |
 | `## Contents` | The Contents skeleton, below | the note's region `contents` |
-| `## Paper state` | Exactly the block of the note's region `paper_state` in the template, and nothing else: a `%%` line, the five lines `> status:: no read`, `> rate:: 0`, `> interesting_rate:: 0`, `> ai_score:: <0 to 10>`, `> code_url:: <the link, or None>`, in this order, and a `%%` line | the lines `ai_score` and `code_url` of the note's region `paper_state` |
+| `## Paper state` | Exactly the block of the note's region `paper_state` in the template, and nothing else: a `%%` line, the six lines `> status:: no read`, `> rate:: 0`, `> interesting_rate:: 0`, `> ai_score:: <0 to 10>`, `> code_url:: <the link, or None>`, `> project_url:: <the link, or None>`, in this order, and a `%%` line | the lines `ai_score`, `code_url` and `project_url` of the note's region `paper_state` |
 | `## Math topics` | One line `- <Name>: <scope>` per topic the read proposes. The section is left out when it proposes none | the vault's `05-math/topics.md` |
 
 - **The sections stand in this order,** and the file holds no other `# ` or `## ` heading
@@ -82,9 +83,15 @@ Project page: https://surfsplatting.github.io/
   `interesting_rate` are master's, set in Obsidian: a read holds them with the template's values,
   `no read`, `0` and `0`, and never another. `ai_score` and `code_url` are the read's. The
   heading `## Paper state` stays: the scripts and the hub find the section by it. <!-- ai: master-request 2026-12-22 -->
+- **`project_url` is the project page's line again,** in the block, so that Obsidian and the
+  collection pages read it from the note: the line's link when the read holds the line, `None`
+  when it does not. The two always agree; the check names both when they do not. The frame of
+  `write_read.py new` holds no line and `None`, and the script writes both from one value. <!-- ai: master-request 2026-12-23 -->
 - **An earlier read** may hold the old form, the two lines `- ai_score: <0 to 10>` and
   `- code_url: <the link, or None>`. It still passes the check, with a warning that names the
   block, and still merges; a read written now holds the block. <!-- ai: master-request 2026-12-22 -->
+  Such a read holds no `project_url`: the project page's line says it, or `None`. A read's block
+  holds all six lines; only notes may hold the five of before. <!-- ai: master-request 2026-12-23 -->
 - **The key is named `item_key`, not `zotero_item_key`.** A note is found by `zotero_item_key`;
   the read is no note and must not be taken for one.
 - **`write_read.py new` writes the frame** from the paper's keys, and `check_read.py` checks
@@ -122,9 +129,11 @@ Project page: https://surfsplatting.github.io/
 6. Persistent region `review` — no longer used. The template still holds it; no script writes
    it, and a note with or without it is taken.
 7. Persistent region `paper_state` — `status`, `rate` and `interesting_rate` are master's;
-   `ai_score` and `code_url` start as the read's values and are master's once master changes them
-   (an edit, or a click on the status widget's stars). Master sets the first three in Obsidian or
-   in the hub's Library, which writes the one line: the note is the truth of both.
+   `ai_score`, `code_url` and `project_url` start as the read's values and are master's once master
+   changes them (an edit, or a click on the status widget's stars). Master sets the first three in
+   Obsidian or in the hub's Library, which writes the one line: the note is the truth of both.
+   A note made before the template held `project_url` has the five lines without it: whatever
+   reads the note takes it as `None`, and the merge adds the line after `code_url`. <!-- ai: master-request 2026-12-23 -->
 
 Persistent regions render as `%% begin <name> %%` … `%% end <name> %%`. A read holds `%%` only
 in the two lines of its paper state's block; anywhere else it would break the note's regions. <!-- ai: master-request 2026-12-22 -->

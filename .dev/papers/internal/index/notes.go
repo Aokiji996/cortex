@@ -20,9 +20,11 @@ import (
 
 // A paper's note in the vault is a top-level .md file of the upkeep folder, made by Obsidian's
 // Zotero plugin from the template. Its frontmatter names the paper (`zotero_item_key`), and its
-// region `paper_state` holds the five lines `> <field>:: <value>` that Obsidian's status widget
-// writes. Three of them are master's own (Own). They are the truth: what a page shows is what the
-// note says, and master's press on a page writes that one line of the note and nothing else.
+// region `paper_state` holds the six lines `> <field>:: <value>` that Obsidian's status widget
+// writes and reads. Three of them are master's own (Own). They are the truth: what a page shows is
+// what the note says, and master's press on a page writes that one line of the note and nothing
+// else. A note made before the template held project_url has the five others: its project page is
+// None, and a press on it writes its one line as on any other.
 
 // The fields of a note that are master's own, by the names their lines have.
 const (
@@ -34,8 +36,11 @@ const (
 // Fields are the fields a press may set, in the note's order.
 var Fields = []string{FieldStatus, FieldRate, FieldInterest}
 
-// stateFields are the lines of the template's block, each there once.
+// stateFields are the lines of the template's block, each there once. The line fieldProject is
+// there at most once: a note made before the template held it has none.
 var stateFields = [...]string{FieldStatus, FieldRate, FieldInterest, "ai_score", "code_url"}
+
+const fieldProject = "project_url"
 
 // maxRate is the last star of the widget's row; 0 is no star.
 const maxRate = 10
@@ -92,17 +97,20 @@ func checkOwn(field, value string) error {
 	return nil
 }
 
-// PaperNote is a paper's note in the vault: its name in the upkeep folder, and why its lines are
-// not read and not written, when they are not.
+// PaperNote is a paper's note in the vault: its name in the upkeep folder, why its lines are not
+// read and not written, when they are not, and the project page's link of its block, empty for
+// None and for a note without the line.
 type PaperNote struct {
-	Path    string `json:"path"`
-	Problem string `json:"problem"`
+	Path       string `json:"path"`
+	Problem    string `json:"problem"`
+	ProjectURL string `json:"project_url"`
 }
 
 type cachedNote struct {
 	file    docFile
 	key     string // the paper it names; empty for a file that is no paper's note
 	own     Own
+	project string // the project page's link of the block, empty for None or no line
 	problem string
 	unread  bool // the file could not be read, so that whose note it is is not known
 }
@@ -140,19 +148,20 @@ func noteLines(text []byte) (map[string][2]int, map[string]string, error) {
 	return places, values, nil
 }
 
-// parseNote reads whose note a file is and what master said in it.
-func parseNote(text []byte) (key string, own Own, err error) {
+// parseNote reads whose note a file is, what master said in it and its project page.
+func parseNote(text []byte) (key string, own Own, project string, err error) {
 	header, _, ok := frontmatter(string(text))
 	if ok {
 		key = scalar(header, noteKeyLine)
 	}
 	if key == "" {
-		return "", unsaid, nil
+		return "", unsaid, "", nil
 	}
 	_, values, err := noteLines(text)
 	if err != nil {
-		return key, unsaid, err
+		return key, unsaid, "", err
 	}
+	project = link(values[fieldProject])
 	own = unsaid
 	// a rate is read as the widget reads it: the whole number it starts with, else none
 	own.Rate, own.Interest = stars(values[FieldRate]), stars(values[FieldInterest])
@@ -161,7 +170,7 @@ func parseNote(text []byte) (key string, own Own, err error) {
 	} else if s != "" {
 		err = fmt.Errorf("has the status %q, which is none of: %s", s, strings.Join(Statuses, ", "))
 	}
-	return key, own, err
+	return key, own, project, err
 }
 
 func stars(value string) int {
@@ -186,7 +195,7 @@ func (next *folderIndex) indexNotes(root *os.Root, files []docFile, previous map
 				row.unread = true
 			} else {
 				var bad error
-				if row.key, row.own, bad = parseNote(text); bad != nil {
+				if row.key, row.own, row.project, bad = parseNote(text); bad != nil {
 					row.problem = bad.Error()
 				}
 			}
@@ -231,7 +240,7 @@ func (v folderIndex) note(key string) (*PaperNote, cachedNote) {
 		row.own = unsaid
 		row.problem = fmt.Sprintf("is one of %d notes that name this paper (%s)", len(names), strings.Join(names, ", "))
 	}
-	return &PaperNote{Path: names[0], Problem: row.problem}, row
+	return &PaperNote{Path: names[0], Problem: row.problem, ProjectURL: row.project}, row
 }
 
 // noteProblems says which notes are not read, for the state.
@@ -277,7 +286,7 @@ func writeNote(folder, name, key, field, seen, value string) error {
 		} else if err != nil {
 			return fail.Unavailable("the note %s cannot be read, and nothing was written: %v", name, err)
 		}
-		named, own, err := parseNote(text)
+		named, own, _, err := parseNote(text)
 		if err != nil {
 			return fail.Conflict("the note %s %v: nothing was written", name, err)
 		}

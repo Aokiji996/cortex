@@ -1,7 +1,9 @@
 """Upkeep of master's Zotero library: a plan of numbered rows, written only for the rows master
 approved, with a record an undo reads.
 
-    zotero_upkeep.py plan duplicates|reading-times --out <plan.json>
+    zotero_upkeep.py evidence --out <evidence.json>
+    zotero_upkeep.py plan duplicates|waitlist|clean|reading-times --out <plan.json>
+    zotero_upkeep.py plan published --evidence <evidence.json> --out <plan.json>
     zotero_upkeep.py apply --plan <plan.json> --rows 1,2,5 | --rows all
     zotero_upkeep.py undo --record <record.json> [--rows 1,2]
 
@@ -24,11 +26,12 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 if __package__:
-    from . import import_candidates as importer, locks, paths, survey_add as survey, zotero_local
+    from . import import_candidates as importer, locks, paths, publication, survey_add as survey, zotero_local
 else:
     import import_candidates as importer
     import locks
     import paths
+    import publication
     import survey_add as survey
     import zotero_local
 
@@ -62,8 +65,8 @@ def words(note: dict) -> str:
 class Library:
     """Every item of the library as it was read once, trash left out: its data, and what lies under it."""
 
-    def __init__(self, items: list[dict], version: int = 0):
-        self.version = version
+    def __init__(self, items: list[dict], version: int = 0, folders: dict[str, str] | None = None):
+        self.version, self.folders = version, folders or {}      # the collections, name by key
         self.data = {i["key"]: i["data"] for i in items}
         self.owner = next((i["library"]["id"] for i in items if i.get("library")), None)
         self.under: dict[str, list[str]] = defaultdict(list)
@@ -99,16 +102,23 @@ def ask(zot: Zotero, since: int = 0) -> tuple[list[dict], int]:
 
 
 def read(zot: Zotero) -> Library:
-    return Library(*ask(zot))
+    answer = zot.client.get(f"{zot.endpoint}/users/0/collections", timeout=60)
+    if answer.status_code != 200:
+        raise ValueError(f"Zotero answered {answer.status_code}: {' '.join(answer.text.split())}")
+    return Library(*ask(zot), {c["key"]: c["data"]["name"] for c in answer.json()})
 
 
 def settled(data: dict | None) -> dict | None:
-    # An item's data as it is compared: without what changes by itself, and in one order.
+    # An item's data as it is compared: without what changes by itself, and in one order. The name
+    # and the label of a file are Zotero's to change: it fits them to the paper's year and authors.
     if data is None:
         return None
-    out = {k: v for k, v in data.items() if k not in PASSING and v not in ("", None, [], {}, False, 0)}
+    passing = PASSING | {"title", "filename"} if data.get("itemType") == "attachment" else PASSING
+    out = {k: v for k, v in data.items() if k not in passing and v not in ("", None, [], {}, False, 0)}
     if out.get("collections"):
         out["collections"] = sorted(out["collections"])
+    if out.get("ISBN"):                 # Zotero sets the hyphens itself
+        out["ISBN"] = out["ISBN"].replace("-", "")
     if out.get("tags"):
         out["tags"] = sorted(([t["tag"], t.get("type") or 0] for t in out["tags"]))
     if out.get("relations"):
@@ -306,7 +316,115 @@ def plan_reading_times(library: Library) -> dict:
             "save": {"reading-times.md": "\n".join(table) + "\n"}}
 
 
-PLANS = {"duplicates": plan_duplicates, "reading-times": plan_reading_times}
+# ---- published ----
+
+def hollow(data: dict) -> bool:
+    # An item typed as published that says nothing of where: no venue, no date, no DOI.
+    return (data["itemType"] in {"journalArticle", "conferencePaper"}
+            and not (venue(data) or data.get("date") or data.get("DOI")))
+
+
+def to_update(library: Library) -> list[dict]:
+    # The papers that may be brought up to date: the preprints, and the hollow items. A paper that
+    # is a conference paper or a journal article is never one of them.
+    notes = defaultdict(list)
+    for key, data in library.data.items():
+        if data["itemType"] == "note" and words(data).startswith("Comment:"):
+            notes[data.get("parentItem") or data["dateAdded"]].append(words(data))
+    out = []
+    for key in library.papers():
+        data = library.data[key]
+        if data["itemType"] == "preprint" or hollow(data):
+            marks = survey.marks(data)
+            out.append({"key": key, "title": data["title"], "author": marks.author, "arxiv": marks.arxiv, "doi": marks.doi,
+                        "hollow": hollow(data), "comments": notes[key] or notes[data["dateAdded"]]})
+    return out
+
+
+def plan_published(library: Library, evidence: dict) -> dict:
+    # One row per paper two sources prove published, ticked; then those one source alone or a
+    # contradiction leaves to master. The others are counted, never written.
+    table, found, counts = publication.resolver.render.load_table(paths.VENUE_TABLE), [], defaultdict(int)
+    for paper in to_update(library):
+        if paper["key"] not in evidence:
+            counts["not asked"] += 1
+            continue
+        proof = publication.decide(paper, evidence[paper["key"]], table)
+        counts[proof["state"]] += 1
+        if proof["set"]:
+            found.append((proof["state"] != "confirmed", str(proof["venue"]), -(proof["year"] or 0), paper["title"], paper["key"], proof))
+    rows = []
+    for number, (unsure, _, _, title, key, proof) in enumerate(sorted(found, key=lambda f: f[:5]), 1):
+        change = publication.change_of(library.data[key], proof["set"])
+        now_, new = library.data[key], proof["set"]
+        dated = f" {proof['year']}" if proof["year"] and str(proof["year"]) not in proof["venue"] else ""
+        text = (f"{title}\n  {called(library, key)}\n  becomes: {KINDS[new['itemType']]}, {proof['venue']}{dated}"
+                + "".join(f", {label} {new[f]}" for f, label in (("pages", "pages"), ("DOI", "DOI")) if new.get(f) and new[f] != now_.get(f))
+                + f"\n  says: {', '.join(proof['sources']) or 'arXiv'}" + (f" ({proof['why']})" if proof["why"] else ""))
+        rows.append(row(library, number, text, [(key, change)], ticked=not unsure))
+    return {"rows": rows, "counts": dict(counts)}
+
+
+# ---- papers in no collection, and cleaning ----
+
+def nowhere(library: Library) -> list[str]:
+    # The papers and pages in no collection Zotero lists, the add-ons' own items left out.
+    return sorted((k for k in library.papers() if library.data[k]["itemType"] != "computerProgram"
+                   and not any(c in library.folders for c in library.data[k].get("collections") or [])),
+                  key=lambda k: library.data[k]["title"].casefold())
+
+
+def plan_waitlist(library: Library) -> dict:
+    # One row per paper in no collection: into 00-waitlist. A web page is the plan `clean`'s.
+    target = [k for k, name in library.folders.items() if name == survey.COLLECTION]
+    if len(target) != 1:
+        raise ValueError(f"Missing or ambiguous Zotero collection: {survey.COLLECTION}")
+    papers = [k for k in nowhere(library) if library.data[k]["itemType"] != "webpage"]
+    return {"rows": [row(library, n, f"{library.data[k]['title']}\n  {called(library, k)}\n  into {survey.COLLECTION}",
+                         [(k, {"collections": [*(library.data[k].get("collections") or []), *target]})])
+                     for n, k in enumerate(papers, 1)]}
+
+
+def plan_clean(library: Library) -> dict:
+    # Two rows for what is many of one kind, then one per loose web page; nothing is ticked. What
+    # may be master's own words, or cannot be told, is only listed: it is never a row.
+    # - The web snapshots of papers that have their PDF, with no note or mark on them.
+    # - The arXiv comments that lost their paper: an import makes both in the same second.
+    rows, listed = [], []
+    def add(text: str, steps: list[tuple[str, dict]]) -> None:
+        if steps:
+            rows.append(row(library, len(rows) + 1, text, steps, ticked=False))
+
+    shots = [k for k, d in library.data.items() if d["itemType"] == "attachment" and d.get("contentType") == "text/html"
+             and d.get("parentItem") and library.pdfs(d["parentItem"]) and not library.under.get(k) and not words(d)]
+    add(f"{count(len(shots), 'web snapshot')} of papers that have their PDF: to the trash", [(k, TRASH) for k in shots])
+    born = defaultdict(list)
+    for key in library.papers():
+        born[library.data[key]["dateAdded"]].append(key)
+    home, twice = [], []
+    for key, data in library.data.items():
+        if data["itemType"] != "note" or data.get("parentItem"):
+            continue
+        same = born[data["dateAdded"]] if words(data).startswith("Comment:") else []
+        if len(same) != 1:
+            listed.append(f"{key} {data['dateAdded'][:10]} {words(data)[:100]}")
+        elif words(data) in {words(n) for n in library.kids(same[0], "note")}:
+            twice.append((key, TRASH))
+        else:
+            home.append((key, {"parentItem": same[0]}))
+    add(f"{count(len(home), 'arXiv comment')} that lost their paper: back under it", home)
+    add(f"{count(len(twice), 'arXiv comment')} their paper holds already: to the trash", twice)
+    for key in nowhere(library):
+        data = library.data[key]
+        if data["itemType"] == "webpage":
+            add(f"{data['title']}\n  web page in no collection, {data.get('url') or 'no address'} [{key}]\n  to the trash", [(key, TRASH)])
+    listed += [f"{k} {d['dateAdded'][:10]} PDF with no paper: {d.get('title')}" for k, d in library.data.items()
+               if d["itemType"] == "attachment" and not d.get("parentItem")]
+    return {"rows": rows, "listed": listed}
+
+
+PLANS = {"duplicates": plan_duplicates, "published": plan_published, "waitlist": plan_waitlist, "clean": plan_clean,
+         "reading-times": plan_reading_times}
 
 
 # ---- writing ----
@@ -326,9 +444,13 @@ def look(zot: Zotero, key: str) -> tuple[dict | None, str]:
     return item["data"], str(item["version"])
 
 
-def patch(zot: Zotero, key: str, change: dict, version: str) -> None:
-    # Change these fields of one item and nothing else, only while it is that version.
-    answer = zot.client.patch(f"{zot.endpoint}/users/0/items/{key}", json=change, headers={
+def write(zot: Zotero, key: str, data: dict, change: dict, version: str) -> None:
+    # Change these fields of one item and nothing else, only while it is that version. A change
+    # that takes a field away (None) sends the item whole: with a part, Zotero would keep the old
+    # field, and write one the item's new kind has no place for into Extra.
+    whole = any(v is None for v in change.values())
+    body = {k: v for k, v in {**data, **change}.items() if v is not None and k != "version"} if whole else change
+    answer = zot.client.request("PUT" if whole else "PATCH", f"{zot.endpoint}/users/0/items/{key}", json=body, headers={
         "Zotero-API-Version": "3", "Zotero-Server-ID": zot.server_id, "Zotero-API-Key": zot.local_api_key,
         "If-Unmodified-Since-Version": version})
     if answer.status_code == 412:
@@ -341,11 +463,24 @@ def keep(path: Path, doc: dict) -> None:
     # Write a file whole or not at all.
     path.parent.mkdir(parents=True, exist_ok=True)
     temp = path.with_name(path.name + ".part")
-    temp.write_text(json.dumps(doc, ensure_ascii=False, indent=1), encoding="utf-8")
+    temp.write_text(json.dumps(doc, ensure_ascii=False), encoding="utf-8")
     os.replace(temp, path)
 
 
-def unchanged(zot: Zotero, planned: dict, version: int) -> None:
+class Arrivals:
+    """What came into the library since the plan: each item that is new or changed, with its parent."""
+
+    def __init__(self, zot: Zotero, version: int):
+        self.zot, self.version, self.parents = zot, version, {}
+
+    def now(self) -> dict[str, str | None]:
+        # Only what came since the last question is asked for: a long run writes much itself.
+        items, self.version = ask(self.zot, self.version)
+        self.parents.update({i["key"]: i["data"].get("parentItem") for i in items})
+        return self.parents
+
+
+def unchanged(zot: Zotero, planned: dict, arrivals: Arrivals) -> None:
     # The items of a row, and all that lies under them, are what the plan saw, each looked at by
     # itself: the library's listing leaves out what master put in the trash meanwhile. What came
     # under one of them since is found in the listing of what is new, and an annotation only
@@ -354,9 +489,9 @@ def unchanged(zot: Zotero, planned: dict, version: int) -> None:
     for key, data in seen.items():
         if settled(look(zot, key)[0]) != settled(data):
             raise Changed(f"{key} changed since the plan")
-    for item in ask(zot, version)[0]:
-        if item["key"] not in seen and item["data"].get("parentItem") in seen:
-            raise Changed(f"{item['key']} came under {item['data']['parentItem']} since the plan")
+    for key, parent in arrivals.now().items():
+        if key not in seen and parent in seen:
+            raise Changed(f"{key} came under {parent} since the plan")
 
 
 def apply(zot: Zotero, plan: dict, chosen: set[str], record_file: Path) -> dict:
@@ -376,9 +511,10 @@ def apply(zot: Zotero, plan: dict, chosen: set[str], record_file: Path) -> dict:
         file.parent.mkdir(parents=True, exist_ok=True)
         file.write_text(text, encoding="utf-8")
     keep(record_file, record)
+    arrivals = Arrivals(zot, plan["version"])
     for planned, done in zip(rows, record["rows"]):
         try:
-            unchanged(zot, planned, plan["version"])
+            unchanged(zot, planned, arrivals)
             for step in planned["steps"]:
                 before, version = look(zot, step["key"])
                 if settled(before) != settled(planned["seen"][step["key"]]):
@@ -386,7 +522,7 @@ def apply(zot: Zotero, plan: dict, chosen: set[str], record_file: Path) -> dict:
                 entry = {"key": step["key"], "set": step["set"], "before": before, "after": None}
                 done["steps"].append(entry)
                 keep(record_file, record)
-                patch(zot, step["key"], step["set"], version)
+                write(zot, step["key"], before, step["set"], version)
                 entry["after"], _ = look(zot, step["key"])
                 keep(record_file, record)
                 if wrong := [f for f, v in step["set"].items()
@@ -402,7 +538,9 @@ def apply(zot: Zotero, plan: dict, chosen: set[str], record_file: Path) -> dict:
 
 
 def back(before: dict, after: dict) -> dict:
-    # What takes an item from after to before again.
+    # What takes an item from after to before again. A field of another kind of item is taken away.
+    if before["itemType"] != after["itemType"]:
+        return {f: before.get(f) for f in {**before, **after} if f not in PASSING and before.get(f) != after.get(f)}
     blank = {list: [], dict: {}, int: 0, bool: 0}
     return {f: before[f] if f in before else False if f == "parentItem" else blank.get(type(after[f]), "")
             for f in {**before, **after} if f not in PASSING and before.get(f) != after.get(f)}
@@ -428,7 +566,7 @@ def undo(zot: Zotero, record: dict, chosen: set[str] | None, record_file: Path) 
             for step in reversed(steps):
                 data, version = look(zot, step["key"])
                 if change := back(step["before"], data):
-                    patch(zot, step["key"], change, version)
+                    write(zot, step["key"], data, change, version)
             if left := [s["key"] for s in steps if settled(look(zot, s["key"])[0]) != settled(s["before"])]:
                 raise ValueError(f"not wholly as before: {', '.join(left)}")
             done["state"] = "undone"
@@ -464,6 +602,9 @@ def main(argv: list[str] | None = None) -> int:
     make = commands.add_parser("plan")
     make.add_argument("kind", choices=PLANS)
     make.add_argument("--out", type=Path, required=True)
+    make.add_argument("--evidence", type=Path, help="what `evidence` wrote, for the plan `published`")
+    gather = commands.add_parser("evidence")
+    gather.add_argument("--out", type=Path, required=True, help="kept as it grows; run again, it goes on")
     write = commands.add_parser("apply")
     write.add_argument("--plan", type=Path, required=True)
     write.add_argument("--rows", required=True, help="the numbers master approved, or all")
@@ -474,12 +615,24 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         zot, cannot = zotero_local.connect()
+        if args.command == "evidence":
+            known = json.loads(args.out.read_text(encoding="utf-8")) if args.out.exists() else {}
+            publication.gather(to_update(read(zot)), known, publication.resolver.render.load_table(paths.VENUE_TABLE),
+                               publication.resolver.s2_key(), lambda: keep(args.out, known), lambda line: print(line, flush=True))
+            return 0
         if args.command == "plan":
+            if (args.kind == "published") != bool(args.evidence):
+                raise ValueError("the plan `published`, and no other, takes --evidence")
             library = read(zot)
+            more = [json.loads(args.evidence.read_text(encoding="utf-8"))] if args.evidence else []
             plan = {"schema": PLAN, "kind": args.kind, "created_at": now(), "server": getattr(zot, "server_id", None),
-                    "version": library.version, **PLANS[args.kind](library)}
+                    "version": library.version, **PLANS[args.kind](library, *more)}
             keep(args.out, plan)
             print(shown(plan["rows"]) or "Nothing to do.")
+            if plan.get("listed"):
+                print("Only listed, never written:\n  " + "\n  ".join(plan["listed"]))
+            if plan.get("counts"):
+                print("; ".join(f"{n} {state}" for state, n in sorted(plan["counts"].items())))
             if cannot:
                 print(cannot)
             return 0

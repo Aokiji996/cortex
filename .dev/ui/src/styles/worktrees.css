@@ -28,7 +28,7 @@
 .wt-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:var(--s-3);align-items:stretch}
 .wt-single{display:flex;flex-wrap:wrap}
 .wt-single>.wt-card{flex:1 1 auto;min-width:min(100%,260px)}
-.wt-single>.wt-card>:not(.wt-card-head){contain:inline-size}
+.wt-single>.wt-card>:not(.wt-card-head,.wt-vscode){contain:inline-size}
 .race{display:grid;gap:var(--s-2);padding:var(--s-3);border:1px solid var(--line-strong);border-radius:var(--r-lg);background:var(--surface)}
 .race-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 10px;font-size:14px;font-weight:500;color:var(--ink)}
 .race-pill{background:color-mix(in srgb,var(--info) 22%,transparent);color:var(--ink)}

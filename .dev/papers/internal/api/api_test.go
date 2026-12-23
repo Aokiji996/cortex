@@ -81,6 +81,7 @@ Read.
 > interesting_rate:: 0
 > ai_score:: 8
 > code_url:: https://github.com/apple/ml-depth-pro
+> project_url:: https://example.org/depth-pro/
 %%
 `
 
@@ -256,7 +257,7 @@ func TestTheIndexRoutes(t *testing.T) {
 	f.do(t, "GET", "/v1/papers/items/PRO00001", nil).decode(t, &p)
 	if p.PDF != "PDF00001" || p.Arxiv != "2410.02073" || p.Reads != 1 || p.Read == nil || p.Read.Path != "bochkovskii2025depth.md" ||
 		p.Read.Citekey != "bochkovskii2025depth" || p.Read.AIScore != 8 || p.Read.Contents != "filled" || p.Read.CodeURL != "https://github.com/apple/ml-depth-pro" ||
-		p.Read.CoreComponents != "- depth head" || p.Watch == nil || p.Watch.Venue != "ICLR" {
+		p.Read.ProjectURL != "https://example.org/depth-pro/" || p.Read.CoreComponents != "- depth head" || p.Watch == nil || p.Watch.Venue != "ICLR" {
 		t.Fatalf("%+v %+v %+v", p, p.Read, p.Watch)
 	}
 	// The answer names the read as the page reads it: read, reads, and no field of a vault note.
@@ -267,7 +268,8 @@ func TestTheIndexRoutes(t *testing.T) {
 			t.Fatalf("the paper still answers %q: %s", gone, raw[gone])
 		}
 	}
-	if string(raw["reads"]) != "1" || !strings.Contains(string(raw["read"]), `"citekey":"bochkovskii2025depth"`) {
+	if string(raw["reads"]) != "1" || !strings.Contains(string(raw["read"]), `"citekey":"bochkovskii2025depth"`) ||
+		!strings.Contains(string(raw["read"]), `"code_url":"https://github.com/apple/ml-depth-pro","project_url":"https://example.org/depth-pro/"`) {
 		t.Fatalf("the paper's read: %s %s", raw["reads"], raw["read"])
 	}
 	f.do(t, "GET", "/v1/papers/items/NOPE0001", nil).refusal(t, 404, "not_found", "no paper NOPE0001")
@@ -286,13 +288,14 @@ func TestTheIndexRoutes(t *testing.T) {
 	if string(raw["vault_note"]) != "null" || string(raw["rate"]) != "0" || string(raw["interesting_rate"]) != "0" {
 		t.Fatalf("a paper with no note: %s %s %s", raw["vault_note"], raw["rate"], raw["interesting_rate"])
 	}
-	note := "---\nzotero_item_key: \"PRO00001\"\n---\n%% begin paper_state %%\n\n%%\n> status:: reading\n> rate:: 0\n> interesting_rate:: 0\n> ai_score:: 0\n> code_url:: None\n%%\n\n%% end paper_state %%\n"
+	note := "---\nzotero_item_key: \"PRO00001\"\n---\n%% begin paper_state %%\n\n%%\n> status:: reading\n> rate:: 0\n> interesting_rate:: 0\n> ai_score:: 0\n> code_url:: None\n> project_url:: https://example.org/note-page/\n%%\n\n%% end paper_state %%\n"
 	write(t, f.upkeep, "[ICLR - 2025]Depth Pro.md", note)
 	press := func(body string) answer {
 		return f.do(t, "POST", "/v1/papers/items/PRO00001/status", strings.NewReader(body), "Content-Type", "application/json")
 	}
 	press(`{"rate":9,"was":"0"}`).decode(t, &marked)
-	if marked.Rate != 9 || marked.Status != "reading" || marked.Note == nil || marked.Note.Path != "[ICLR - 2025]Depth Pro.md" {
+	if marked.Rate != 9 || marked.Status != "reading" || marked.Note == nil || marked.Note.Path != "[ICLR - 2025]Depth Pro.md" ||
+		marked.Note.ProjectURL != "https://example.org/note-page/" {
 		t.Fatalf("%+v %+v", marked.Own, marked.Note)
 	}
 	press(`{"interesting_rate":7}`).decode(t, &marked)

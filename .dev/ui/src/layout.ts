@@ -18,6 +18,18 @@ export const media = {
 /** Whether a width of the table above holds now. */
 export const holds = (name: keyof typeof media): boolean => { try { return matchMedia(media[name]).matches; } catch { return false; } };
 
+/** Whether the window's first pointer is a finger: a tablet or a phone (styles/touch.css). */
+export const byTouch = (): boolean => { try { return matchMedia('(pointer:coarse)').matches; } catch { return false; } };
+
+let finger = false;
+/** Follows what presses the page: call once, at its start. */
+export function followPress(doc: Document = document): void {
+  doc.addEventListener('pointerdown', (e) => { finger = e.pointerType === 'touch' || e.pointerType === 'pen'; }, true);
+}
+/** Whether the last press was a finger's or a pen's, in a window of any size: words are then selected with the browser's
+ *  own handles, and it shows its own menu over them. */
+export const byFinger = (): boolean => finger;
+
 const measurements = new Set<() => void>();
 let stopWatching: (() => void) | undefined;
 
@@ -74,6 +86,29 @@ export function fitWide(doc: Document = document): () => void {
   fit();
   return watchViewport(fit);
 }
+
+/** The least and the most a page may be asked to be wide: what a phone is upright (`phone` above). */
+const ASKED_LEAST = 280, ASKED_MOST = 640;
+
+/** The width the address asks the page to lay itself out by (`?phone=380`, before the `#`); 0 when it asks for none. */
+export function askedWidth(search: string = window.location.search): number {
+  const said = new URLSearchParams(search).get('phone') ?? '';
+  const n = /^\d{3}$/.test(said) ? Number(said) : 0;
+  return n >= ASKED_LEAST && n <= ASKED_MOST ? n : 0;
+}
+
+/** Lays the page out by the width its address asks for. Orca shows a phone a picture of a tab, and while anything moves
+ *  that picture has one pixel for each px of the tab, whatever the tab's density. So `cortex phone` gives the tab more
+ *  px than the phone has, and the page fills them with a phone's layout, enlarged. Only a window that follows the
+ *  viewport tag does so (a phone, or a tab shown as one): a desk's window passes it over. */
+export function fitAsked(doc: Document = document): void {
+  const w = askedWidth();
+  if (w) doc.querySelector('meta[name="viewport"]')?.setAttribute('content', `width=${w}`);
+}
+
+/** How many pixels a px of the page is drawn with: the display's density, and under an asked width the enlargement too.
+ *  What the page draws itself (a PDF, a graph) is drawn by it. */
+export const density = (): number => (window.devicePixelRatio || 1) * (askedWidth() ? Math.max(1, window.visualViewport?.scale ?? 1) : 1);
 
 /** Marks the root while the window is a phone's (`data-phone`), which the rules of styles/phone.css ask for: they lie over
  *  every other rule of the page, those of a view loaded later too. Followed as the window changes: Orca gives a tab the

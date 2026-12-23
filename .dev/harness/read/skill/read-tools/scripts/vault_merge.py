@@ -39,8 +39,8 @@ else:
 from pathlib import Path
 
 
-PARTS = ("core_components", "contents", "ai_score", "code_url")
-STATE_DEFAULTS = {"ai_score": "0", "code_url": "None"}
+PARTS = ("core_components", "contents", "ai_score", "code_url", "project_url")
+STATE_DEFAULTS = {"ai_score": "0", "code_url": "None", "project_url": "None"}
 PLACES = {"papers": paths.PAPERS.name, "math": paths.MATH.name, "learn": paths.LEARN.name}
 WRITTEN = ("new", "changed")
 GROUPS = (("Written", "Would be written", WRITTEN),
@@ -179,6 +179,19 @@ def _state_line(text: str, field: str):
     return start + found[0].start(2), start + found[0].end(2)
 
 
+def _with_project_url(text: str, newline: str) -> tuple[str, bool]:
+    # A note made before the template held project_url has five lines in its block: the line
+    # `> project_url:: None` is added right after code_url, and the note is otherwise as it was.
+    start, end = _regions(text)["paper_state"]
+    if re.search(r"^> project_url::", text[start:end], re.M):
+        return text, False
+    code = list(re.finditer(r"^> code_url::[^\r\n]*", text[start:end], re.M))
+    if len(code) != 1:
+        return text, False  # the merge names the missing code_url line itself
+    at = start + code[0].end()
+    return text[:at] + newline + "> project_url:: None" + text[at:], True
+
+
 def _span(text: str, field: str):
     return _state_line(text, field) if field in STATE_DEFAULTS else _regions(text)[field]
 
@@ -276,16 +289,18 @@ def _paper(doc: str, source: bytes, path: Path, project: Path, vault: Path, entr
     before = note.read_bytes()
     text = before.decode("utf-8")
     newline = "\r\n" if "\r\n" in text else "\n"
-    # The read's ai_score and code_url, from its paper state's block or, in a read approved
-    # before it, from the old two lines. The note's status, rate and interesting_rate are
-    # master's: no part of the merge.
+    # The read's ai_score, code_url and project_url, from its paper state's block or, in a read
+    # approved before it, from the old two lines and the project page's line. The note's status,
+    # rate and interesting_rate are master's: no part of the merge.
     outputs = read.outputs
+    text, added = _with_project_url(text, newline)
     # The note has no region for the project page: its line stands first in the region of the
     # core components, an empty line below it, so that it is read before them.
     values = {"core_components": (check_read.PAGE_LINE + page + newline * 2 if page else "")
               + newline.join(outputs["core_components"].splitlines()).rstrip() + newline,
               "contents": newline.join(outputs["text"].splitlines()).rstrip() + newline,
-              "ai_score": check_read.score_text(outputs["ai_score"]), "code_url": outputs["code_url"]}
+              "ai_score": check_read.score_text(outputs["ai_score"]), "code_url": outputs["code_url"],
+              "project_url": outputs["project_url"]}
     record = entry or {}
     owners, written = dict(record.get("owners", {})), dict(record.get("written", {}))
     parts, kept = [], []
@@ -301,6 +316,8 @@ def _paper(doc: str, source: bytes, path: Path, project: Path, vault: Path, entr
         if owners[field] == "read":
             written[field] = _sha(new.encode())
         if old == new:
+            if field == "project_url" and added:
+                parts.append(field)
             continue
         if owners[field] == "master":
             kept.append(field)

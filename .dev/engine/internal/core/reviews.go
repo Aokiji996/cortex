@@ -881,6 +881,9 @@ func (e *Engine) itemsLocked(withHash bool, where string, args ...any) ([]Item, 
 		}
 		for j := range it.Comments {
 			it.Comments[j].Where = regionWhere(it, it.Comments[j].Anchor)
+			if it.Comments[j].Where == "" && it.Kind == "pdf" {
+				it.Comments[j].Where = sourceWhere(it.Comments[j].Anchor)
+			}
 		}
 		e.settleSourcesLocked(it)
 		// A check stands only while its checker's type is not the type of the worktree's holder.

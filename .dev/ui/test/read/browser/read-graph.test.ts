@@ -42,13 +42,15 @@ before(async () => {
 after(async () => { await closeChrome(); await s?.stop(); });
 
 type Drawn = { graph?: { quiet: boolean; now: { root: string; k: number; dots: { id: string; hub: boolean; parent: boolean; sx: number; sy: number; sr: number; fade: number }[] } } };
-/** The graph at rest, with `root` in its middle: its nodes as drawn, their places on the page. */
+/** The graph at rest, with `root` in its middle: its nodes as drawn, their places on the page. Waited for and read in one step: between two, another view may take its place. */
 async function drawn(page: Page, root: string) {
-  await page.waitForFunction((r) => { const g = (document.querySelector('.read-graph canvas') as Drawn | null)?.graph; return !!g && g.quiet && g.now.root === r; }, root);
-  return page.evaluate(() => {
-    const el = document.querySelector('.read-graph canvas')!, b = el.getBoundingClientRect(), g = (el as Drawn).graph!;
+  const seen = await page.waitForFunction((r) => {
+    const el = document.querySelector('.read-graph canvas'), g = (el as Drawn | null)?.graph;
+    if (!el || !g || !g.quiet || g.now.root !== r) return null;
+    const b = el.getBoundingClientRect();
     return { k: g.now.k, dots: Object.fromEntries(g.now.dots.map((d) => [d.id, { x: d.sx + b.left, y: d.sy + b.top, r: d.sr, hub: d.hub, parent: d.parent, fade: d.fade }])) };
-  });
+  }, root);
+  return (await seen.jsonValue())!;
 }
 const legend = async (page: Page) => (await page.locator('.read-graph-legend button').allTextContents()).map(flat);
 const hash = (page: Page) => new URL(page.url()).hash;
@@ -239,6 +241,7 @@ test('the wiki in the graph of Math and Learn: its area and pages, no paper; an 
   assert.ok(asked.includes('/v1/vault/tree'), 'it reads the wiki through the vault');
   // the same from Learn; a page named in the address puts its area in the middle with the page lit
   await page.goto(s.hub.url + '/#/read/learn?view=graph&at=wiki%2Fvggt');
+  await page.locator('.read-view[data-entry="learn"] .read-graph').waitFor();
   assert.deepEqual(Object.keys((await drawn(page, 'wiki/vggt')).dots).sort(), area);
   await page.goto(s.hub.url + `/#/read/math?view=graph&at=${encodeURIComponent('wiki:vggt/streaming.md')}`);
   await until(async () => { const d = (await drawn(page, 'wiki/vggt')).dots; return d['wiki:vggt/streaming.md']!.fade > 0.9 && d['wiki:vggt/overview.md']!.fade < 0.5; }, 'the page named is lit');

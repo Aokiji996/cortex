@@ -43,6 +43,9 @@ export function regionWords(rect: Region['rect']): string {
 
 export const linesWords = (l: [number, number]): string => (l[0] === l[1] ? `Line ${l[0]}` : `Lines ${l[0]}–${l[1]}`);
 
+/** A passage of a paper's source in a few words: its file's own name and its lines, "main.tex · lines 14–16". */
+export const fileLinesWords = (file: string, l: [number, number]): string => `${file.slice(file.lastIndexOf('/') + 1)} · ${linesWords(l).toLowerCase()}`;
+
 export const isRegion = (a: Anchor): a is Region => 'page' in a;
 /** A region of a picture: a rectangle and the picture's size, no page. */
 export const isPictureRegion = (a: Anchor): a is PictureRegion => !('page' in a) && 'size' in a && 'rect' in a;
@@ -71,7 +74,8 @@ export function anchorWords(anchor: Anchor | null, kind: Kind): string {
   // words selected on a page: the lines they cover; a drawn region: its box or its point
   const what = (r: Region) => (r.bands?.length ? `words on ${r.bands.length === 1 ? 'one line' : `${r.bands.length} lines`}` : regionWords(r.rect));
   if (isRegion(anchor)) return `Page ${anchor.page} · ${what(anchor)}${anchor.lines ? ` · ${linesWords(anchor.lines).toLowerCase()} of the source` : ''}`;
-  return linesWords((anchor as Passage).lines);
+  const p = anchor as Passage;
+  return p.file ? fileLinesWords(p.file, p.lines) : linesWords(p.lines);
 }
 
 const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
@@ -107,6 +111,8 @@ export function readAnchor(raw: unknown): Anchor | null {
   if (prefix !== undefined) p.prefix = prefix;
   if (suffix !== undefined) p.suffix = suffix;
   if (num(a.nth) && a.nth >= 1) p.nth = Math.floor(a.nth);
+  // a passage of a paper's source, on its PDF: a plain path from the worktree's top
+  if (typeof a.file === 'string' && a.file && !a.file.split('/').some((x) => !x || x === '.' || x === '..')) p.file = a.file;
   return p;
 }
 

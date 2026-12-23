@@ -230,21 +230,39 @@ func (e *Engine) send(project string, in SendIn, named bool) (*SendResult, []Ite
 		}
 		it, pl, err := e.findRow(p, rd.Item, "")
 		evidence := ""
+		var spl *place // a source of a paper not in review, whose round goes to the paper's PDF
 		if err != nil {
 			// Master's comments on evidence make its item, in state evidence.
-			if it, pl = e.evidenceItemLocked(p, rd.Item); it == nil {
-				return nil, nil, who(rd.Item, err)
+			if it, pl = e.evidenceItemLocked(p, rd.Item); it != nil {
+				evidence = it.Kind
+			} else {
+				// Master's comments on a passage of a paper's source that is not in review go to the
+				// paper's PDF, beside its own comments (*A comment on a paper's source*).
+				var perr error
+				if it, pl, _, spl, perr = e.paperOfSourceLocked(p, rd.Item); perr != nil {
+					return nil, nil, who(rd.Item, perr)
+				} else if it == nil {
+					return nil, nil, who(rd.Item, err)
+				}
 			}
-			evidence = it.Kind
 		}
-		if seen[it.Item] {
+		named1 := it.Item // what the round is on: the item, or the source taken to its paper
+		if spl != nil {
+			named1 = spl.item
+		}
+		if seen[named1] {
 			return nil, nil, who(rd.Item, invalid("named twice: send all of an item's comments in one round"))
 		}
-		seen[it.Item] = true
+		seen[named1] = true
 		if in.Worktree != "" && it.Worktree != in.Worktree {
-			return nil, nil, who(it.Item, invalid("is no item of worktree %s: a Send of one worktree carries that worktree's comments alone", in.Worktree))
+			return nil, nil, who(named1, invalid("is no item of worktree %s: a Send of one worktree carries that worktree's comments alone", in.Worktree))
 		}
-		if err := shown(pl, it.Item, rd.Hash, named, e.deletionLocked(p, pl, it)); err != nil {
+		if spl != nil {
+			// The source is what master was shown: its hash is checked as any passage's.
+			if err := shown(spl, spl.item, rd.Hash, named, false); err != nil {
+				return nil, nil, who(spl.item, err)
+			}
+		} else if err := shown(pl, it.Item, rd.Hash, named, e.deletionLocked(p, pl, it)); err != nil {
 			return nil, nil, who(it.Item, err)
 		}
 		c := checked{item: it.Item, wt: it.Worktree, kinds: make([]string, len(round)), anchors: make([]string, len(round)), texts: make([]string, len(round)),
@@ -254,9 +272,13 @@ func (e *Engine) send(project string, in SendIn, named bool) (*SendResult, []Ite
 		doc, pdf := "", ""
 		if it.Kind == "pdf" || it.Kind == "latex" {
 			doc, pdf = e.commentPaperLocked(p, it, pl)
-			if it.Kind == "pdf" {
+			if it.Kind == "pdf" && spl == nil {
 				pdf = rd.Hash
 			}
+		}
+		if spl != nil {
+			// master decided while the PDF was as it is now
+			c.hash = pdf
 		}
 		if pl.side == "outer" {
 			c.hash = ""
@@ -289,8 +311,39 @@ func (e *Engine) send(project string, in SendIn, named bool) (*SendResult, []Ite
 			} else if kind != "comment" {
 				return nil, nil, who(it.Item, invalid("%san %s is on a passage: give its anchor", which, kind))
 			}
+			// An anchor that names a file of the paper's sources: on a document's PDF only, its place
+			// said by master. A round on a source names its file in each anchor.
+			var src *Source
+			var serr error
+			switch {
+			case spl != nil && a == "":
+				serr = invalid("a comment on a source that is not in review is on a passage of it: give its lines (a comment on the whole paper is on its PDF, %s)", it.Item)
+			case spl != nil:
+				a, serr = withFile(a, spl.rel)
+			}
+			if serr == nil && doc != "" && it.Kind == "pdf" {
+				src, serr = sourceCommentLocked(pl, doc, a)
+			} else if serr == nil {
+				if sp, perr := readSourcePassage(a); perr != nil || sp.named {
+					serr = invalid("anchor.file names a source of a paper: only a comment on a paper's PDF names one")
+				}
+			}
+			if serr != nil {
+				on := it.Item
+				if spl != nil {
+					on = spl.item
+				}
+				var ie *Error
+				if errors.As(serr, &ie) {
+					serr = &Error{Status: ie.Status, Code: ie.Code, Message: which + ie.Message}
+				}
+				return nil, nil, who(on, serr)
+			}
 			c.kinds[i], c.anchors[i], c.texts[i] = kind, a, strings.TrimSpace(cm.Text)
-			if doc != "" {
+			switch {
+			case src != nil:
+				c.sources[i] = sourceJSON(src)
+			case doc != "":
 				c.sources[i] = sourceJSON(e.sourceLocked(p, pl, doc, a, pdf))
 			}
 			if c.texts[i] == "" {
@@ -434,7 +487,10 @@ func (e *Engine) send(project string, in SendIn, named bool) (*SendResult, []Ite
 	order := []string{}
 	listed := map[string]bool{}
 	for _, c := range all {
-		order, listed[c.item] = append(order, c.item), true
+		// rounds on a paper's PDF and on its sources are one item
+		if !listed[c.item] {
+			order, listed[c.item] = append(order, c.item), true
+		}
 		if e.cfg.Notify != nil {
 			e.cfg.Notify.Removed(itemKey(p.ID, c.item))
 		}
@@ -476,14 +532,21 @@ func (e *Engine) send(project string, in SendIn, named bool) (*SendResult, []Ite
 		e.heldChangedLocked(p.ID)
 	}
 	e.worktreesChangedLocked(p.ID)
+	byItem := map[string]Item{}
 	for _, item := range order {
 		it, err := e.itemLocked(p, item)
 		if err != nil {
 			return nil, nil, err
 		}
 		res.Items = append(res.Items, *it)
+		byItem[item] = *it
 	}
-	return res, res.Items[:len(all)], nil
+	// the items the rounds commented on, in the order sent: a source's round answers its paper's PDF
+	rounds := make([]Item, len(all))
+	for i, c := range all {
+		rounds[i] = byItem[c.item]
+	}
+	return res, rounds, nil
 }
 
 // heldLocked reads the approvals that wait for master's Send.

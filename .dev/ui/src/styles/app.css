@@ -18,6 +18,7 @@
 @import "./worktrees.css";
 @import "./away.css";
 @import "./problems.css";
+@import "./touch.css";                                   /* a tablet: the desk's layout, everything pressed as high as a finger needs */
 @import "./phone.css";                                   /* a phone's window: over all of the page's rules by weight (one root, `data-phone`) */
 /* ==========================================================================
    1. TOKENS
@@ -62,6 +63,7 @@ body{
    a line's colours on it. --wait: what waits for master (a ring, a count). --tg1 to --tg6: the trees' guide lines,
    quiet tones of the ground (tree.css). */
 body[data-theme="light"]{
+  color-scheme:light;                                      /* the boxes and lists the browser draws follow the page's theme, not the device's */
   --bg:#dbecd8; --sheet:#ffffff; --side-bg:#dbecd8; --side-hover:#d0e3cc; --side-active:#c6dcc1;
   --surface:#d3e4cf; --surface-2:#cadcc6; --surface-pop:#f3f9f1;
   --line:#cdddca; --line-strong:#b3c3af; --pop-line:#b3c3af;
@@ -78,6 +80,7 @@ body[data-theme="light"]{
   --tg1:#96bba6; --tg2:#b3bd99; --tg3:#94b9bd; --tg4:#cabd9a; --tg5:#9badc1; --tg6:#d1b49e;
 }
 body[data-theme="dark"]{
+  color-scheme:dark;
   --bg:#0f160d; --sheet:#171e15; --side-bg:#0f160d; --side-hover:#151d13; --side-active:#1c281a;
   --surface:#171e15; --surface-2:#1e271c; --surface-pop:#1a2218;
   --line:#20281e; --line-strong:#333e30; --pop-line:#333e30;
@@ -362,6 +365,8 @@ svg.ic.down{transform:rotate(90deg)}
 /* the margin: the comment being written and the unsent ones (a sent comment is not shown) */
 .margin{min-width:0;min-height:0;overflow:auto;scrollbar-gutter:stable;padding:var(--s-3) var(--s-3) 64px;display:flex;flex-direction:column;gap:var(--s-3);background:var(--bg)}
 .margin-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 8px;min-height:28px}
+/* a long margin scrolls: what stands in it keeps its height (a paper's list of comments is long) */
+.margin>*{flex-shrink:0}
 .cmt-group{display:grid;gap:var(--s-2)}
 /* a comment is a note laid on the ground beside the sheet; the box being written keeps its frame */
 .cmt,.composer{display:grid;gap:6px;padding:var(--s-3);border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface);min-width:0}

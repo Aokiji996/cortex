@@ -128,12 +128,14 @@ html[data-phone]{
   .away-pop>.ph-head{margin:0 -16px}
 
   /* ---------- lists: the inbox, the projects, a worktree ---------- */
+  .sign-in{margin:8px 12px;font-size:16px}
   .list{padding:4px 12px 96px;gap:20px}
   .row{grid-template-columns:auto minmax(0,1fr);gap:8px 12px;padding:14px}
   .row-main{gap:3px}
   .row-main .nm{font-size:16.5px;line-height:1.35}
   .row-main .sub{font-size:14.5px}
   .row-acts{grid-column:1/-1;gap:10px}
+  .row-go{display:none}
   .row-acts>.btn{flex:1}
   .kind-icon{width:36px;height:36px}
   .kind-icon svg.ic{width:19px;height:19px}
@@ -181,6 +183,11 @@ html[data-phone]{
   .read-page summary::before{content:"\25B8";margin-inline-end:.5em;color:var(--ink-3)}
   .read-page details[open]>summary::before{content:"\25BE"}
   .work-run-disclosure>summary::before{content:none}
+  .work-fold,.work-run-disclosure>summary{min-width:var(--tap);min-height:var(--tap);justify-content:center}
+  .work-job-toggle{min-height:var(--tap)}
+  .work-run-title>b>a{display:inline-flex;align-items:center;min-height:var(--tap)}
+  :is(.work-candidate-title,.work-job-head)>a{position:relative}
+  :is(.work-candidate-title,.work-job-head)>a::after{content:"";position:absolute;inset:-14px -4px}
   .work-card>summary{flex-wrap:wrap;padding:8px 12px}
   .work-card>summary span{flex:1 1 100%;font-size:14px}
   :is(input[type="checkbox"],input[type="radio"]){flex:none;width:22px;height:22px;min-height:0;margin:0}
@@ -238,7 +245,7 @@ html[data-phone]{
   .ph-foot{flex:none;display:flex;flex-direction:column;background:var(--bg);border-top:1px solid var(--line-strong)}
   .ph-strip{display:flex;align-items:center;gap:4px;min-height:var(--tap);padding:0 4px 0 14px;background:var(--surface-2);color:var(--ink)}
   .ph-strip:has(>.diffbox:only-child:not([data-state="changed"],[data-state="stale"])){display:none}
-  .ph-says{flex:1;min-width:0;font-size:15px;line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2}
+  .ph-says{flex:1;min-width:0;font-size:15px;line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;white-space:normal}
   .ph-strip .btn-link{flex:none;padding:0 10px;font-weight:600}
   .ph-acts{display:flex;align-items:center;gap:8px;padding:8px 12px 9px}
   .ph-acts>.btn,.ph-acts .decide .btn{flex:1 1 0;min-width:0;min-height:var(--tap);padding:4px 10px;font-weight:600;white-space:normal}

@@ -65,7 +65,7 @@ WantedBy=default.target
 }
 
 func (w *W) show() error {
-	for _, s := range w.Services() {
+	for _, s := range append(w.Services(), w.always()...) {
 		fmt.Fprintf(w.Out, "== %s.service\n%s\n", s.Name, w.unit(s))
 	}
 	return nil
@@ -115,6 +115,12 @@ func (w *W) install(list []Service, always bool) error {
 		return err
 	}
 	return w.control("start", same)
+}
+
+// placed says whether a service was installed.
+func placed(s Service) bool {
+	file, err := unitFile(s.Name)
+	return err == nil && taken(file)
 }
 
 // drop takes services away.

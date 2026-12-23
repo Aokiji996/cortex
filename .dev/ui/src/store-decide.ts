@@ -15,11 +15,13 @@
 // sends them twice; when a tab is reloaded or loses the answer meanwhile, a draft the hub holds
 // (the same words, kind and anchor) is dropped and the others are unsent again.
 import { ApiFailure } from './api.ts';
+import { isRegion } from './anchor.ts';
+import { paperOfSource } from './paper.ts';
 import type { Anchor, Item, SendResult } from './types.ts';
 import { forgetCommented, rememberCommented, rememberCommentedPdf } from './commented.ts';
 import { itemKey } from './inbox.ts';
 import { placeOrder } from './keys.ts';
-import { shortName, treeKey } from './names.ts';
+import { partsOf, shortName, treeKey } from './names.ts';
 import {
   entriesIn, entryOf, heldBackWords, heldText, keepEntry, refusedItem, roundsOf, sentKey, sentWords, toSend,
   type Draft, type DraftKind, type Entry, type ItemEntry,
@@ -58,16 +60,40 @@ function keepOpen(store: Store, list: Draft[]): void {
   keepItem(store, o.project, o.item, e);
 }
 
+/** The paper the open file is a source of, when it is not in review (src/paper.ts): its comments are the paper's. */
+export function paperOfOpen(store: Store, o: Open | null = store.state.open): Item | null {
+  if (!o || !o.ro) return null;
+  const pdf = o.compiled && 'path' in o.compiled ? o.compiled.path : undefined;
+  return paperOfSource(store.state.items[o.project] ?? [], o.item, pdf);
+}
+
 /** A new unsent comment on the open item: on a passage or a region (`anchor`), or on the whole item. `kind`: Explain or
- *  Approve on a passage. An Approve on a passage already approved unsent is not added twice. */
+ *  Approve on a passage. An Approve on a passage already approved unsent is not added twice. On a paper's source that is
+ *  not in review, a region of the PDF beside it and a comment on the whole are the paper's PDF's, bound to the PDF shown
+ *  (or, with none shown, to the PDF as the hub lists it). */
 export function addDraft(store: Store, anchor: Anchor | null, text: string, kind?: DraftKind): void {
   if (kind && !anchor) return;
+  const o = store.state.open, paper = paperOfOpen(store);
+  if (o && paper && (!anchor || isRegion(anchor))) {
+    const e = entryOf(o.project, paper.item), list = e.list.filter((d) => !d.reject);
+    if (kind === 'approve' && list.some((d) => d.kind === 'approve' && JSON.stringify(d.anchor) === JSON.stringify(anchor))) return;
+    const hash = o.compiled && 'hash' in o.compiled && o.compiled.path === paper.item ? o.compiled.hash : paper.hash;
+    keepItem(store, o.project, paper.item, { ...e, ...(hash ? { hash } : {}), list: [...list, { id: newId(), anchor, text, ...(kind ? { kind } : {}), at: Date.now() }] });
+    return;
+  }
   const list = store.state.drafts.filter((d) => !d.reject);      // words written go back with them: the empty reject goes
   if (kind === 'approve' && list.some((d) => d.kind === 'approve' && JSON.stringify(d.anchor) === JSON.stringify(anchor))) return;
   keepOpen(store, [...list, { id: newId(), anchor, text, ...(kind ? { kind } : {}), at: Date.now() }]);
 }
 
-export function editDraft(store: Store, id: string, text: string): void { keepOpen(store, store.state.drafts.map((d) => (d.id === id ? { ...d, text } : d))); }
+/** Changes the words of an unsent comment of the open item, or of the item `at` names (a paper's comment kept under its
+ *  PDF or another of its sources). */
+export function editDraft(store: Store, id: string, text: string, at?: { project: string; item: string }): void {
+  const o = store.state.open;
+  if (!at || (o && o.project === at.project && o.item === at.item)) { keepOpen(store, store.state.drafts.map((d) => (d.id === id ? { ...d, text } : d))); return; }
+  const e = entryOf(at.project, at.item);
+  keepItem(store, at.project, at.item, { ...e, list: e.list.map((d) => (d.id === id ? { ...d, text } : d)) });
+}
 
 /** Removes an unsent comment or reject of an item (the open one when `item` is left out); the notice offers Undo for
  *  6 s, which puts it back where it stood. */
@@ -133,7 +159,7 @@ export function placed(store: Store, found: Record<string, [number, number] | nu
  *  refused because the file changed may go again (master looked again). */
 export function bindDrafts(store: Store): void {
   const o = store.state.open;
-  if (!o || o.ro || o.status !== 'ready' || o.stale) return;
+  if (!o || (o.ro && !paperOfOpen(store, o)) || o.status !== 'ready' || o.stale) return;      // a paper's source not in review takes comments too
   const e = entryOf(o.project, o.item);
   if (!e.list.length || e.gone) return;
   const hash = o.kind === 'outer' ? undefined : o.hash;
@@ -161,7 +187,11 @@ export function settleSent(store: Store, project?: string, now = false): void {
   for (const { item, entry } of entriesIn(p)) {
     if (!entry.list.some((d) => d.sending)) continue;
     const row = rows.find((x) => x.item === item);
-    const held = new Set((row?.comments ?? []).map((c) => sentKey(c.text, c.kind, (c.anchor ?? null) as Anchor | null)));
+    // a paper's source not in review: the hub keeps its comments on the paper's PDF, each anchor naming the source
+    const paper = row ? null : paperOfSource(rows, item), file = partsOf(item).path;
+    const kept = row?.comments ?? (paper?.comments ?? []).filter((c) => (c.anchor as { file?: unknown } | undefined)?.file === file)
+      .map((c) => { const { file: _f, ...a } = c.anchor as Record<string, unknown>; return { ...c, anchor: a }; });
+    const held = new Set(kept.map((c) => sentKey(c.text, c.kind, (c.anchor ?? null) as Anchor | null)));
     const left = entry.list.filter((d) => !(d.sending && held.has(sentKey(heldText(d), d.kind, d.anchor)))).map(({ sending: _s, ...d }) => d);
     gone += entry.list.length - left.length;
     keepItem(store, p, item, { ...entry, list: left });

@@ -199,6 +199,7 @@ You run no job and decide no preview. One job has one agent, named `j-<n>`, whic
 - **The job's agent says the job waits for master's decision:** tell master in one line, with the number of rows. Master decides in the Console; you never tick, approve or drop.
 - **The job's agent says the job ended:** tell master in one line what its report says, and close the agent's terminal (`ORCA terminal close --terminal <handle>`).
 - **Master asks for a task in words** ("search for papers on X", "check the mail", "sync the library", "resolve the venues of these papers"): make the same job, then start its agent as for `· asked`. `$C kinds` lists the kinds with the fields of their input; `$C ask --project library --kind <kind> --input '<the input as a JSON object>'` makes the job and answers its number. Put master's words into the input unchanged (a search's `guidance`). The job shows in the Console, and its preview is decided there like any other. An import is not asked in words: master ticks the candidates on the page and imports them there.
+- **Master asks to clean Zotero, merge its duplicates or bring its published preprints up to date:** that is no job and needs no project. Follow the skill `~/.cortex/.dev/harness/read/skill/zotero-upkeep/SKILL.md`: show master its numbered rows in the chat, and write only the rows master names there.
 
 ### Lines from the page
 

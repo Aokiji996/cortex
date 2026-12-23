@@ -110,8 +110,9 @@
   white-space: nowrap;
 }
 
-/* A phone's window (phone.ts). While the picture is whole, a finger scrolls the page past it. */
-@media (max-width: 40em), (max-height: 31.25em) and (max-width: 60em) {
+/* A phone's window (phone.ts), and any screen worked by fingers. While the picture is whole, a finger scrolls the page
+   past it. */
+@media (max-width: 40em), (max-height: 31.25em) and (max-width: 60em), (pointer: coarse) {
   .port:not([data-pannable]) {
     touch-action: pan-x pan-y;
   }

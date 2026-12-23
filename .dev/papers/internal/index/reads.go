@@ -27,6 +27,7 @@ type PaperRead struct {
 	CoreComponents string `json:"core_components"`
 	AIScore        int    `json:"ai_score"`
 	CodeURL        string `json:"code_url"`
+	ProjectURL     string `json:"project_url"`
 	Contents       string `json:"contents"`
 }
 
@@ -179,7 +180,8 @@ func sections(body string) (names, texts []string) {
 
 // parseRead reads a read's file: the paper it names, its core components, whether its Contents
 // hold anything (filled or empty; bad when the three sections every read holds are not there
-// once each and in their order), and the read's two fields of its Paper state.
+// once each and in their order), and the read's fields of its Paper state: ai_score, code_url and
+// project_url, each link empty for None.
 func parseRead(name, text string) (string, PaperRead) {
 	key, citekey, body := splitRead(text)
 	read := PaperRead{Path: name, Citekey: citekey, Contents: "bad"}
@@ -211,7 +213,8 @@ func parseRead(name, text string) (string, PaperRead) {
 		}
 	}
 	// The Paper state is the vault template's block, `> ai_score:: 7` between two `%%` lines; a
-	// read approved before it holds the two lines `- ai_score: 7`. Both are read.
+	// read approved before it holds the two lines `- ai_score: 7`. Both are read. A block without
+	// the line project_url has no project page.
 	state, _ := section(readSections[2])
 	for line := range strings.SplitSeq(state, "\n") {
 		line = strings.TrimSpace(line)
@@ -232,12 +235,20 @@ func parseRead(name, text string) (string, PaperRead) {
 		case "ai_score":
 			read.AIScore = readInteger(value)
 		case "code_url":
-			if value != "None" {
-				read.CodeURL = strings.Clone(value)
-			}
+			read.CodeURL = link(value)
+		case "project_url":
+			read.ProjectURL = link(value)
 		}
 	}
 	return key, read
+}
+
+// link is a link field's value, empty for None.
+func link(value string) string {
+	if value == "None" {
+		return ""
+	}
+	return strings.Clone(value)
 }
 
 func readInteger(s string) int {

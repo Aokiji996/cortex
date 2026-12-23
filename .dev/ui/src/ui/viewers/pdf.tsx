@@ -40,7 +40,7 @@ import { followRegion, rememberRegion } from '../../pdfplaces.ts';
 import { usePdfPanelKey } from '../../keys-pdf.ts';
 import { size } from '../../text.ts';
 import type { PdfBase, Region } from '../../types.ts';
-import { watchViewport } from '../../layout.ts';
+import { density as densityNow, watchViewport } from '../../layout.ts';
 import { Icon } from '../icons.tsx';
 import { usePhone } from '../phone.tsx';
 import type { SourcePlace } from './source.tsx';
@@ -117,7 +117,7 @@ type Paint = (p: number, divs: HTMLElement[], strs: string[]) => void;
  *  let go when it is far. */
 class Sheets {
   scale = 1;
-  private density = window.devicePixelRatio;
+  private density = densityNow();
   private texts: Promise<Content>[] = [];
   private drawn = new Map<number, { canvas: HTMLCanvasElement; layer: HTMLElement; divs: HTMLElement[]; strs: string[]; scale: number; density: number }>();
   private near = new Set<number>();
@@ -214,7 +214,7 @@ class Sheets {
   repaint(): void { for (const [p, d] of this.drawn) this.paint(p, d.divs, d.strs); }
 
   zoom(scale: number): void {
-    const density = window.devicePixelRatio;
+    const density = densityNow();
     if (scale === this.scale && density === this.density) return;
     this.scale = scale;
     this.density = density;
@@ -592,7 +592,7 @@ export function PdfView({ bytes, hash, name, regions, onRegion, note, base, diff
     void basePdf.getPage(flipped.was + 1).then((page) => {
       if (dead) return;
       const [w] = doc.sizes[flipped.page]!, vp = page.getViewport({ scale: (Math.floor(w * scale)) / page.getViewport({ scale: 1 }).width });
-      const k = Math.min(window.devicePixelRatio, Math.sqrt(16e6 / (vp.width * vp.height)));
+      const k = Math.min(densityNow(), Math.sqrt(16e6 / (vp.width * vp.height)));
       canvas.width = Math.max(1, Math.round(vp.width * k));
       canvas.height = Math.max(1, Math.round(vp.height * k));
       task = page.render({ canvas, canvasContext: canvas.getContext('2d')!, viewport: vp, ...(k !== 1 ? { transform: [k, 0, 0, k, 0, 0] } : {}) });

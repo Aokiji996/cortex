@@ -3,6 +3,7 @@
 // at stands out with what it is linked to, and the rest dims; a node is dragged with the others following; a new
 // middle moves in from where it stood. Beside those rules: the hubs' names stay at every zoom, and a small graph keeps
 // all of them, above its node where another name or a node stands below. Where the nodes stand is worked out in read/graph-layout.ts.
+import { density } from '../layout.ts';
 import { cut, fit, FORCES, lay, tick, type Cut, type Dot, type Forces, type Graph, type Laid, type Tone } from './graph-layout.ts';
 
 /** The settings of the panel. `deep`: every level under the middle; `names`: the hubs' names stay; `fade`, `line`: when
@@ -122,7 +123,7 @@ export class GraphDrawing {
     if (over > 0) { this.follow = true; this.go({ ...this.view, y: this.view.y - over }); }
   }
   /** Draws it anew at the window's density, which may change while its size does not. */
-  sharpen(): void { if (this.canvas.width !== Math.round(this.canvas.getBoundingClientRect().width * (devicePixelRatio || 1))) this.resize(); }
+  sharpen(): void { if (this.canvas.width !== Math.round(this.canvas.getBoundingClientRect().width * density())) this.resize(); }
 
   /** Lights a node from outside the graph (its row in the tree); null lights none. */
   point(id: string | null): void { this.hover = id === null ? null : this.g?.by.get(id) ?? null; this.wake(); }
@@ -154,7 +155,7 @@ export class GraphDrawing {
     this.wake();
   }
   private measure(): void {
-    const b = this.canvas.getBoundingClientRect(), dpr = devicePixelRatio || 1;
+    const b = this.canvas.getBoundingClientRect(), dpr = density();
     this.w = b.width; this.h = b.height;
     this.canvas.width = Math.round(this.w * dpr); this.canvas.height = Math.round(this.h * dpr);
   }
@@ -203,7 +204,7 @@ export class GraphDrawing {
 
   /** Draws the graph as it stands; answers whether something still fades. */
   private draw(): boolean {
-    const g = this.g!, { graph, look, ground, lit, only } = this.scene!, ctx = this.ctx, dpr = devicePixelRatio || 1, { x, y, k } = this.view, shrink = Math.sqrt(k);
+    const g = this.g!, { graph, look, ground, lit, only } = this.scene!, ctx = this.ctx, dpr = density(), { x, y, k } = this.view, shrink = Math.sqrt(k);
     const me = this.drag?.moved && this.drag.node ? this.drag.node : this.hover, tint = (t: Tone) => look.colours[t] ?? ground[t];
     let fading = false;
     const ease = (now: number, to: number): number => { const d = to - now; if (Math.abs(d) <= 0.004) return to; fading = true; return now + d * 0.1 * Math.min(3, Math.max(1, this.step)); };

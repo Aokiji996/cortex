@@ -40,8 +40,11 @@ def read_text(**changes):
     return writer.render_read(writer.Read("Cite2026", "KEY", "A Paper", FACTS, {**OUTPUTS, **changes}))
 
 
-def note_text(review=True):
-    state = "%%\n> status:: reading\n> rate:: 5\n> interesting_rate:: 2\n> ai_score:: 0\n> code_url:: None\n%%\n"
+def note_text(review=True, project_url=True):
+    # The note as the template makes it; project_url=False: a note made before the template held
+    # that line, with the five lines of before.
+    state = ("%%\n> status:: reading\n> rate:: 5\n> interesting_rate:: 2\n> ai_score:: 0\n> code_url:: None\n"
+             + ("> project_url:: None\n" if project_url else "") + "%%\n")
     regions = [("core_components", "\n"), ("contents", "\n")]
     if review:
         regions.append(("review", "An old staged read.\n"))
@@ -237,11 +240,11 @@ def test_a_read_goes_into_its_note(places):
     put(project, READ, read_text(text=TEXT + "\n[[05-math/New Topic]]", math_topics=topics, ai_score=9,
                                  code_url="https://example.org/code"))
     planned = merger.plan(project, vault)[0]
-    assert planned["state"] == "new" and planned["parts"] == list(merger.PARTS) and planned["topics"] == ["New Topic"]
+    assert planned["state"] == "new" and planned["parts"] == list(merger.PARTS[:4]) and planned["topics"] == ["New Topic"]
     assert note.read_bytes() == original.encode()
     result = merger.merge(project, vault)[0][0]
     assert result == {"doc": READ, "state": "new", "to": "02-papers/[arXiv - 2026 - 01]Paper.md",
-                      "parts": list(merger.PARTS), "kept": [], "topics": ["New Topic"]}
+                      "parts": list(merger.PARTS[:4]), "kept": [], "topics": ["New Topic"]}
     text = note.read_bytes().decode()
     assert body(text, "core_components") == "- Example.\r\n"
     assert body(text, "contents") == (TEXT + "\n[[05-math/New Topic]]").replace("\n", "\r\n") + "\r\n"
@@ -280,10 +283,11 @@ def test_a_read_of_either_form_writes_the_same_note(places, form):
     note.write_text(note_text())
     put(project, READ, form(read_text(ai_score=9, code_url="https://example.org/code"), "9", "https://example.org/code"))
     result = merger.merge(project, vault)[0][0]
-    assert (result["state"], result["parts"]) == ("new", list(merger.PARTS))
-    # The read's two fields are written; master's three are never touched.
+    assert (result["state"], result["parts"]) == ("new", list(merger.PARTS[:4]))
+    # The read's fields are written; master's three are never touched.
     assert body(note.read_text(), "paper_state") == ("%%\n> status:: reading\n> rate:: 5\n> interesting_rate:: 2\n"
-                                                     "> ai_score:: 9\n> code_url:: https://example.org/code\n%%\n")
+                                                     "> ai_score:: 9\n> code_url:: https://example.org/code\n"
+                                                     "> project_url:: None\n%%\n")
     if form is old_form:
         # The approved read brought to the new form: nothing new for the note.
         put(project, READ, read_text(ai_score=9, code_url="https://example.org/code"))
@@ -310,15 +314,16 @@ def test_the_project_page_stands_first_in_the_components_of_the_note(places, cap
     put(project, READ, read_text(project_page=page, core_components="- A.\n- B."))
     # The dry run shows the page, and writes nothing.
     planned = merger.plan(project, vault)[0]
-    assert planned["parts"] == ["core_components", "contents", "ai_score"] and planned["project_page"] == page
+    assert planned["parts"] == ["core_components", "contents", "ai_score", "project_url"] and planned["project_page"] == page
     assert merger.main(["plan", "--project", str(project), "--vault", str(vault)]) == 0
-    assert f"core_components, contents, ai_score; project page: {page}" in capsys.readouterr().out
+    assert f"core_components, contents, ai_score, project_url; project page: {page}" in capsys.readouterr().out
     assert body(note.read_bytes().decode(), "core_components") == "\r\n"
     result = merger.merge(project, vault)[0][0]
     assert result["project_page"] == page
     text = note.read_bytes().decode()
     assert body(text, "core_components") == f"Project page: {page}\r\n\r\n- A.\r\n- B.\r\n"
     assert f"%% begin core_components %%\r\nProject page: {page}\r\n\r\n- A." in text
+    assert f"> code_url:: None\r\n> project_url:: {page}\r\n%%" in text
     # A second merge changes nothing, in the note or in the record.
     kept, recorded = note.read_bytes(), (project / "vault-merged.json").read_bytes()
     results, state = merger.merge(project, vault)
@@ -331,8 +336,9 @@ def test_the_project_page_stands_first_in_the_components_of_the_note(places, cap
     # A read that no longer holds the line: the region is the components alone, as before.
     put(project, READ, read_text(core_components="- A.\n- B."))
     result = merger.merge(project, vault)[0][0]
-    assert result["parts"] == ["core_components"] and "project_page" not in result
+    assert result["parts"] == ["core_components", "project_url"] and "project_page" not in result
     assert body(note.read_bytes().decode(), "core_components") == "- A.\r\n- B.\r\n"
+    assert "> project_url:: None\r\n%%" in note.read_bytes().decode()
     assert record(project)[READ]["owners"]["core_components"] == "read"
 
 
@@ -345,7 +351,7 @@ def test_a_project_page_is_not_written_over_masters_components(places):
     assert body(note.read_text(), "core_components") == "- Example.\n"
     # The read gains a page: the region is still the read's, so the line is written above the components.
     put(project, READ, read_text(project_page="https://example.org/paper"))
-    assert merger.merge(project, vault)[0][0]["parts"] == ["core_components"]
+    assert merger.merge(project, vault)[0][0]["parts"] == ["core_components", "project_url"]
     assert body(note.read_text(), "core_components") == "Project page: https://example.org/paper\n\n- Example.\n"
     # Master edits the region: a later page stays out of it, and the plan does not name it.
     text = note.read_text()
@@ -353,9 +359,64 @@ def test_a_project_page_is_not_written_over_masters_components(places):
     note.write_text(text[:start] + "- Master's line.\n" + text[end:])
     put(project, READ, read_text(project_page="https://example.org/moved"))
     planned = merger.plan(project, vault)[0]
-    assert (planned["parts"], planned["kept"]) == ([], ["core_components"]) and "project_page" not in planned
+    assert (planned["parts"], planned["kept"]) == (["project_url"], ["core_components"]) and "project_page" not in planned
     merger.merge(project, vault)
     assert body(note.read_text(), "core_components") == "- Master's line.\n"
+    assert "> project_url:: https://example.org/moved\n" in note.read_text()
+
+
+@pytest.mark.parametrize("newline", ["\n", "\r\n"])
+@pytest.mark.parametrize("page", ["https://example.org/paper/", ""])
+def test_a_note_of_five_lines_gains_project_url_after_code_url(places, newline, page):
+    # About 640 notes were made before the template held project_url: their block has five lines.
+    project, vault = places
+    note = vault / "02-papers/Paper.md"
+    note.write_bytes(note_text(project_url=False).replace("\n", newline).encode())
+    put(project, READ, read_text(project_page=page, code_url="https://example.org/code"))
+    planned = merger.plan(project, vault)[0]
+    assert planned["parts"] == list(merger.PARTS) and note.read_bytes() == note_text(project_url=False).replace(
+        "\n", newline).encode()
+    result = merger.merge(project, vault)[0][0]
+    assert result["parts"] == list(merger.PARTS)
+    state = body(note.read_bytes().decode(), "paper_state")
+    assert state == newline.join(["%%", "> status:: reading", "> rate:: 5", "> interesting_rate:: 2", "> ai_score:: 8.5",
+                                  "> code_url:: https://example.org/code", f"> project_url:: {page or 'None'}", "%%", ""])
+    # The note is otherwise as it was, and a second merge has nothing to do.
+    assert note.read_bytes().decode().count("project_url") == 1
+    assert states(merger.merge(project, vault)[0]) == {READ: "merged"}
+    assert record(project)[READ]["owners"]["project_url"] == "read"
+
+
+def test_a_merged_note_of_five_lines_gains_the_line_when_its_read_changes(places):
+    project, vault = places
+    note = vault / "02-papers/Paper.md"
+    note.write_text(note_text(project_url=False))
+    put(project, READ, read_text())
+    merger.merge(project, vault)
+    # A record from before project_url names no owner for it; the line is added, and is the read's.
+    entry = json.loads((project / "vault-merged.json").read_text())
+    for field in ("owners", "written"):
+        entry["docs"][READ][field].pop("project_url")
+    (project / "vault-merged.json").write_text(json.dumps(entry))
+    git(project, "commit", "-qam", "An older record")
+    text = note.read_text().replace("> project_url:: None\n", "")
+    note.write_text(text)
+    assert states(merger.merge(project, vault)[0]) == {READ: "merged"} and note.read_text() == text
+    put(project, READ, read_text(project_page="https://example.org/paper"))
+    result = merger.merge(project, vault)[0][0]
+    assert result["parts"] == ["core_components", "project_url"]
+    assert "> code_url:: None\n> project_url:: https://example.org/paper\n%%" in note.read_text()
+
+
+def test_a_project_url_master_set_in_the_note_stays_masters(places):
+    project, vault = places
+    note = vault / "02-papers/Paper.md"
+    note.write_text(note_text().replace("> project_url:: None", "> project_url:: https://example.org/masters"))
+    put(project, READ, read_text(project_page="https://example.org/paper"))
+    result = merger.merge(project, vault)[0][0]
+    assert "project_url" in result["kept"] and "project_url" not in result["parts"]
+    assert "> project_url:: https://example.org/masters\n" in note.read_text()
+    assert record(project)[READ]["owners"]["project_url"] == "master"
 
 
 def test_a_part_master_edited_stays_masters(places):
@@ -376,7 +437,8 @@ def test_a_part_master_edited_stays_masters(places):
     assert body(text, "core_components") == "- Master's line.\n" and "ai_score:: 6" in text and "rate:: 4" in text
     assert body(text, "contents") == TEXT + "\nMore.\n"
     owners = record(project)[READ]["owners"]
-    assert owners == {"core_components": "master", "contents": "read", "ai_score": "master", "code_url": "read"}
+    assert owners == {"core_components": "master", "contents": "read", "ai_score": "master", "code_url": "read",
+                      "project_url": "read"}
     # Master sets the score back to the read's old value: it is still master's.
     note.write_text(text.replace("ai_score:: 6", "ai_score:: 8"))
     put(project, READ, read_text(ai_score=3, core_components="- Revised.", text=TEXT + "\nMore."))
@@ -395,7 +457,7 @@ def test_the_first_merge_takes_only_blank_parts(places):
     result = merger.merge(project, vault)[0][0]
     assert (result["parts"], result["kept"]) == (["contents", "ai_score"], ["core_components", "code_url"])
     assert record(project)[READ]["owners"] == {"core_components": "master", "contents": "read",
-                                               "ai_score": "read", "code_url": "master"}
+                                               "ai_score": "read", "code_url": "master", "project_url": "read"}
     assert "- Existing component." in note.read_text() and "code_url:: https://example.org/old" in note.read_text()
 
 

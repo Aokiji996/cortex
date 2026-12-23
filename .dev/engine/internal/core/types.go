@@ -57,17 +57,19 @@ type Comment struct {
 	At     string          `json:"at"`
 	// Read says the worktree's holder has read the comment.
 	Read bool `json:"read"`
-	// Where says a region of a picture or a PDF in words, with its numbers, for an agent.
+	// Where says a region of a picture or a PDF in words, with its numbers, for an agent; for a
+	// comment on a paper's PDF that names a passage of one of its sources, that file and its lines.
 	Where string `json:"where,omitempty"`
 	// Source is, for a comment on a region of a LaTeX document's PDF, the place the hub found for
-	// it in the document's sources when it was sent; nil for any other comment.
+	// it in the document's sources when it was sent; for a comment on a passage of a source, that
+	// place as master gave it (by master); nil for any other comment.
 	Source *Source `json:"source,omitempty"`
 }
 
 // Source is where a comment on a LaTeX document's PDF lies in the document's sources: the file
 // (its path from the worktree's top) and its lines, counted from 1, both included, and how it was
-// found: by synctex (SyncTeX's map of the PDF), or by words (the words under the region looked for
-// in the sources). Where no place was found, File is empty and Unresolved says why; the comment's
+// found: by synctex (SyncTeX's map of the PDF), by words (the words under the region looked for
+// in the sources), or by master (master commented on that passage of the source itself). Where no place was found, File is empty and Unresolved says why; the comment's
 // page, region and words still stand in its anchor and where.
 type Source struct {
 	File       string `json:"file,omitempty"`

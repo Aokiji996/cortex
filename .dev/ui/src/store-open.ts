@@ -30,7 +30,7 @@ import { besidePdf, kindOfPath } from './tree.ts';
 import { unifiedDiff } from './difftext.ts';
 import type { Item, Kind, PdfBase, TreeFile } from './types.ts';
 import type { Store } from './store.ts';
-import { bindDrafts, keptDrafts, settleSent } from './store-decide.ts';
+import { bindDrafts, keptDrafts, paperOfOpen, settleSent } from './store-decide.ts';
 
 /** What the review draws a file as: an item's kind, or `other` for a file of the `openspec` folder the page does not draw. */
 export type OpenKind = Kind | 'other';
@@ -415,7 +415,9 @@ export async function checkOpen(store: Store): Promise<void> {
     if (!now || now.n !== o.n) return;
     const stillMissing = !!beside && !had && !beside.listed;      // a read-only source still has no PDF listed beside it
     if (hash === o.hash && pdf === had && (row?.base ?? '') === o.base && (!beside || had || stillMissing)) return;      // the same bytes: shown, or too large to show, as before
-    if (o.ro || (!store.state.drafts.length && !store.state.composing)) await openItem(store, o.project, o.item, true);      // read only: nothing of master's waits on it
+    // read only, nothing of master's waits on it; a paper's source not in review holds master's comments as a review does
+    const holds = (!o.ro || !!paperOfOpen(store, o)) && (store.state.drafts.length > 0 || store.state.composing);
+    if (!holds) await openItem(store, o.project, o.item, true);
     else if (!now.stale) store.set({ open: { ...now, stale: true } });
   } catch {
     /* not in review any more, or the hub is away: the lists say so */

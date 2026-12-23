@@ -53,7 +53,7 @@ As holder.md says, with this for a `.tex` file and the paper's PDF:
 - **An `explain` comment** is answered at its passage, as a LaTeX comment (`%`) above it, so that the paper's text stays as it is.
 - **An `approve` comment** on a passage: that passage stays word for word in every later version.
 - **A comment on a page of the PDF** carries the page, the region (`where`), the words under it and `source`: the file and lines it lies in, or `unresolved` with why. Work it into that source.
-- **A comment on the paper's PDF itself,** which stands open for master at any time (rule `paper`, "A comment on the paper's PDF"): work it into the section `source` names; one that changes what the paper claims enters at the proposal or the spec first, and you tell master so. When the build is `built`, the PDF committed and the changed section checked and in review, call `review {agent, item: "openspec/paper/<main>.pdf", need: false}`: the PDF's comments drop, and it stays open.
+- **A comment on the paper's PDF itself,** which stands open for master at any time (rule `paper`, "A comment on the paper's PDF"): work it into the section `source` names (a comment master made on a passage of a source itself names that file and its lines in its anchor, `source` saying `by: master`); one that changes what the paper claims enters at the proposal or the spec first, and you tell master so. When the build is `built`, the PDF committed and the changed section checked and in review, call `review {agent, item: "openspec/paper/<main>.pdf", need: false}`: the PDF's comments drop, and it stays open.
 - A change after a check needs a new check before the file is put in review again.
 
 ## 7. The passes and the end

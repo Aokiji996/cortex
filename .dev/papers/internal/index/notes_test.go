@@ -23,6 +23,12 @@ func noteText(key, status, rate, interest string) string {
 		"\n> ai_score:: 8.6\n> code_url:: https://example.org/a\n%%\n\n%% end paper_state %%\n\n## Highlights\n> status is a word here\n"
 }
 
+// withProject is a note as the template makes it since it holds project_url: the line after
+// code_url. noteText alone is a note of the five lines of before.
+func withProject(note, url string) string {
+	return strings.Replace(note, "> code_url:: https://example.org/a\n", "> code_url:: https://example.org/a\n> project_url:: "+url+"\n", 1)
+}
+
 type vault struct {
 	t   *testing.T
 	dir string
@@ -171,6 +177,53 @@ func TestAPressWritesOneLine(t *testing.T) {
 				t.Fatal("a paper with a note has a mark beside it")
 			}
 		})
+	}
+}
+
+// A note's block of six lines and one of the five lines of before are both read and both
+// pressed: a press writes its one line, and drops, adds or moves none.
+func TestAPressKeepsTheBlockOfFiveAndOfSixLines(t *testing.T) {
+	for name, c := range map[string]struct {
+		form func(string) string
+		page string
+	}{
+		"six lines, with a page": {func(s string) string { return withProject(s, "https://example.org/p/") }, "https://example.org/p/"},
+		"six lines, None":        {func(s string) string { return withProject(s, "None") }, ""},
+		"six lines, with CRLF": {func(s string) string {
+			return strings.ReplaceAll(withProject(s, "https://example.org/p/"), "\n", "\r\n")
+		}, "https://example.org/p/"},
+		"five lines": {func(s string) string { return s }, ""},
+	} {
+		t.Run(name, func(t *testing.T) {
+			v := openVault(t)
+			v.write("A.md", c.form(noteText("AAAAAAAA", "no read", "0", "0")))
+			v.x.pollFolders()
+			if p := v.paper("AAAAAAAA"); p.Note == nil || *p.Note != (PaperNote{Path: "A.md", ProjectURL: c.page}) || v.problem() != "" {
+				t.Fatalf("%+v %q", p.Note, v.problem())
+			}
+			was := NoRead
+			if _, err := v.x.Set("AAAAAAAA", FieldStatus, Reading, &was); err != nil {
+				t.Fatal(err)
+			}
+			for _, press := range [][2]string{{FieldRate, "9"}, {FieldInterest, "4"}} {
+				if _, err := v.x.Set("AAAAAAAA", press[0], press[1], nil); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if v.text("A.md") != c.form(noteText("AAAAAAAA", "reading", "9", "4")) {
+				t.Fatalf("the note is now:\n%s", v.text("A.md"))
+			}
+			if p := v.paper("AAAAAAAA"); p.Own != (Own{Reading, 9, 4}) || p.Note.ProjectURL != c.page {
+				t.Fatalf("%+v %+v", p.Own, p.Note)
+			}
+		})
+	}
+	// The line twice is a block of another form, as any line twice is.
+	v := openVault(t)
+	v.write("A.md", withProject(withProject(noteText("AAAAAAAA", "no read", "0", "0"), "None"), "None"))
+	v.x.pollFolders()
+	if s := v.problem(); !strings.Contains(s, "has the line project_url twice") {
+		t.Fatal(s)
 	}
 }
 
@@ -384,7 +437,7 @@ func TestAShutVaultTakesNoPress(t *testing.T) {
 
 func TestWhatAPressMaySet(t *testing.T) {
 	v := openVault(t)
-	for _, bad := range [][2]string{{FieldStatus, "read"}, {FieldStatus, "reading\n> rate:: 10"}, {FieldRate, "11"}, {FieldRate, "-1"}, {FieldInterest, "07"}, {"ai_score", "9"}, {"code_url", "x"}} {
+	for _, bad := range [][2]string{{FieldStatus, "read"}, {FieldStatus, "reading\n> rate:: 10"}, {FieldRate, "11"}, {FieldRate, "-1"}, {FieldInterest, "07"}, {"ai_score", "9"}, {"code_url", "x"}, {"project_url", "https://example.org/p"}} {
 		if _, err := v.x.Set("AAAAAAAA", bad[0], bad[1], nil); err == nil {
 			t.Fatalf("%q was taken", bad)
 		} else {
@@ -393,7 +446,7 @@ func TestWhatAPressMaySet(t *testing.T) {
 	}
 	// a rate is read as the widget reads it
 	for value, want := range map[string]int{"7": 7, "7.5": 7, "": 0, "None": 0, "99": 10} {
-		if _, own, err := parseNote([]byte(noteText("AAAAAAAA", "", value, "0"))); err != nil || own.Rate != want || own.Status != NoRead {
+		if _, own, _, err := parseNote([]byte(noteText("AAAAAAAA", "", value, "0"))); err != nil || own.Rate != want || own.Status != NoRead {
 			t.Fatalf("%q is read as %+v, %v", value, own, err)
 		}
 	}

@@ -72,3 +72,50 @@ test('a region of words selected on a page keeps the lines they cover; anything 
   assert.equal(anchorWords(a, 'pdf'), 'Page 2 · words on 2 lines');
   assert.equal(anchorWords({ page: 1, rect: [0.1, 0.1, 0.5, 0.02], bands: [[0.1, 0.1, 0.5, 0.02]], lines: [4, 4] }, 'latex'), 'Page 1 · words on one line · line 4 of the source');
 });
+
+test('a source of a paper that is not in review belongs to the paper of the deepest folder that holds it; the PDF found by the hub\'s rule decides', async () => {
+  const { paperOfSource } = await import('../../src/paper.ts');
+  const outer = item({ paper: { document: 'openspec/paper/main.tex', pages: 2, modified_at: '' } });
+  const fig = item({ item: 'w:openspec/paper/figs/plot.pdf', paper: { document: 'openspec/paper/figs/plot.tex', pages: 1, modified_at: '' } });
+  const other = item({ worktree: 'v', item: 'v:openspec/paper/main.pdf', paper: { document: 'openspec/paper/main.tex', pages: 2, modified_at: '' } });
+  const inReview = item({ item: 'w:openspec/paper/sections/03-results.tex', kind: 'latex', state: 'needs_review' });
+  const items = [outer, fig, other, inReview];
+  assert.equal(paperOfSource(items, 'w:openspec/paper/main.tex')?.item, outer.item);
+  assert.equal(paperOfSource(items, 'w:openspec/paper/sections/02-method.tex')?.item, outer.item, 'a section');
+  assert.equal(paperOfSource(items, 'w:openspec/paper/refs.bib')?.item, outer.item, 'the bibliography');
+  assert.equal(paperOfSource(items, 'w:openspec/paper/figs/plot.tex')?.item, fig.item, 'a figure that is a document of its own');
+  assert.equal(paperOfSource(items, 'v:openspec/paper/main.tex')?.item, other.item, 'each worktree its own');
+  assert.equal(paperOfSource(items, 'w:openspec/paper/sections/03-results.tex'), null, 'in review: its own');
+  assert.equal(paperOfSource(items, ':openspec/paper/main.tex'), null, 'the merged paper takes no comment');
+  assert.equal(paperOfSource(items, 'w:openspec/paper/main.aux'), null, 'no .tex or .bib');
+  assert.equal(paperOfSource(items, 'w:openspec/notes/a.tex'), null, 'outside every paper\'s folder');
+  assert.equal(paperOfSource(items, 'w:openspec/paper/main.tex', 'w:openspec/paper/main.pdf')?.item, outer.item);
+  assert.equal(paperOfSource(items, 'w:openspec/paper/handout.tex', 'w:openspec/paper/handout.pdf'), null, 'a document whose PDF is no item');
+});
+
+test('a paper\'s unsent comments: those of its PDF and of its sources not in review, in the order written', async () => {
+  const { paperDrafts } = await import('../../src/paper.ts');
+  const { withDraft } = await import('../../src/drafts.ts');
+  const pdf = item({ paper: { document: 'openspec/paper/main.tex', pages: 2, modified_at: '' } });
+  const inReview = item({ item: 'w:openspec/paper/sections/03-results.tex', kind: 'latex', state: 'needs_review' });
+  const d = (id: string, at: number, anchor: unknown = { lines: [2, 2], quote: 'x' }) => ({ id, anchor, text: id, at });
+  let all = {};
+  all = withDraft(all, 'demo\u001fw:openspec/paper/main.pdf', { hash: 'p', list: [d('region', 3, { page: 1, rect: [0, 0, 0, 0] })] }, 1);
+  all = withDraft(all, 'demo\u001fw:openspec/paper/sections/02-method.tex', { hash: 's', list: [d('method', 1)] }, 2);
+  all = withDraft(all, 'demo\u001fw:openspec/paper/sections/03-results.tex', { hash: 'r', list: [d('results', 2)] }, 3);
+  all = withDraft(all, 'demo\u001fw:openspec/paper/refs.bib', { hash: 'b', list: [d('bib', 4)], gone: true }, 4);
+  all = withDraft(all, 'demo\u001fw:openspec/notes.md', { hash: 'n', list: [d('notes', 0)] }, 5);
+  const got = paperDrafts('demo', pdf, [pdf, inReview], all);
+  assert.deepEqual(got.map((x) => [x.item, x.draft.id, x.file ?? '']), [
+    ['w:openspec/paper/sections/02-method.tex', 'method', 'openspec/paper/sections/02-method.tex'],
+    ['w:openspec/paper/main.pdf', 'region', ''],
+  ], 'a source in review keeps its own round, and what is held back is no part of it');
+});
+
+test('a passage of a paper\'s source on its PDF keeps its file, and says it with its lines', () => {
+  const a = readAnchor({ file: 'openspec/paper/sections/02-method.tex', lines: [14, 16], quote: 'the loss' });
+  assert.deepEqual(a, { file: 'openspec/paper/sections/02-method.tex', lines: [14, 16], quote: 'the loss' });
+  assert.equal(anchorWords(a, 'pdf'), '02-method.tex · lines 14–16');
+  assert.equal(anchorWords(readAnchor({ file: 'openspec/paper/main.tex', lines: [4, 4], quote: 'x' }), 'pdf'), 'main.tex · line 4');
+  assert.equal((readAnchor({ file: '../x.tex', lines: [1, 1], quote: '' }) as { file?: string }).file, undefined, 'no plain path: no file');
+});

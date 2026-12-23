@@ -28,7 +28,8 @@ What Cortex itself is made of. Research projects live in `01-projects/`, papers 
 |---|---|---|
 | The hub | `http://127.0.0.1:46600` (the page at `/`) | `.dev/bin/hub serve`, the service `cortex-hub` |
 | The papers service | `http://127.0.0.1:46601`; the hub passes `/v1/papers` on to it (`--papers`) | `.dev/bin/cortex-papers serve`, the service `cortex-hub-papers`. Its store is `.dev/var/papers` |
-| The hub's tools for agents | Each CLI starts `.dev/bin/hub mcp --client cc\|cx\|ag` from its own config: `.mcp.json`, `.codex/config.toml`, `.agents/mcp_config.json`, which `cortex setup` writes and git does not keep | The same binary |
+| The page for your own phone and tablet | This computer's Tailscale address, port 46700, only while the command runs, or always where `direct.local.json` says so; it passes the page on to the devices that file names (the workspace's README) | `cortex direct`, or the service `cortex-direct` |
+| The hub's tools for agents | Each CLI starts `.dev/bin/hub mcp --client cc\|cx\|ag` from its own config. Claude Code and Codex read a file of the workspace, `.mcp.json` and `.codex/config.toml`, which `cortex setup` writes and git does not keep. Antigravity reads its servers from the user's own settings alone, so `cortex setup` names the hub there with `agy mcp add hub`; it leaves an entry `hub` that leads to another hub which is still there | The same binary |
 | MCP servers of your own | Where `mcp.local.json` says | `cortex setup` puts them into the three configs |
 | Zotero, paper search, a browser and library docs, once for every session | `http://127.0.0.1:8941` to `8944`, the services `cortex-mcp-<name>` | `cortex servers install <name>` (`servers/README.md`) |
 | The whole workspace on another device | One file: `cortex pack` | `cortex setup` there puts right the links, git's worktrees and the paths that named the old place |

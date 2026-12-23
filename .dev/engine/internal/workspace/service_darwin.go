@@ -64,7 +64,7 @@ func (w *W) plist(s Service) string {
 }
 
 func (w *W) show() error {
-	for _, s := range w.Services() {
+	for _, s := range append(w.Services(), w.always()...) {
 		fmt.Fprintln(w.Out, w.plist(s))
 	}
 	return nil
@@ -99,6 +99,12 @@ func (w *W) install(list []Service, always bool) error {
 		return err
 	}
 	return w.control("start", same)
+}
+
+// placed says whether a service was installed.
+func placed(s Service) bool {
+	file, err := agentFile(s)
+	return err == nil && taken(file)
 }
 
 // drop takes services away.

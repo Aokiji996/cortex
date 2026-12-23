@@ -48,7 +48,9 @@ docs lie and who writes which file is the rule `docs`.
    `interesting_rate` at the template's values (references/outputs.md). <!-- ai: master-request 2026-12-22 -->
    The frame holds no project page: when the
    paper has one, write the line `Project page: <link>` between the title and
-   `## Core components`; when it has none, write no such line. Working files lie in a temporary
+   `## Core components`; when it has none, write no such line.
+   The block's last line, `> project_url::`, holds the same link, or `None` when there is no
+   such line; the check refuses the two when they disagree. <!-- ai: master-request 2026-12-23 --> Working files lie in a temporary
    folder outside the vault and the project.
 5. Run the check on the file (`check_read.py`). Fix every error; fix a warning, or leave it where
    the paper gives no ground to fix it. Hold the read against the project's constitution yourself.

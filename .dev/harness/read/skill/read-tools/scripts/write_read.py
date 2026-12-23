@@ -26,12 +26,14 @@ SECTIONS = ("Core components", "Contents", "Paper state", "Math topics")
 PAGE = check_read.PAGE_LINE
 PAGE_RE = re.compile(r"^\s*project\s*page\s*:", re.I)
 FRONT = ("citekey", "item_key", "attachment_key", "pages")
-# The paper state is the block of the vault's template, character for character: these five
+# The paper state is the block of the vault's template, character for character: these six
 # fields in this order, each `> <name>:: <value>`, between two `%%` lines. The first three are
-# master's, set in Obsidian: a read holds them with the template's values and no other.
+# master's, set in Obsidian: a read holds them with the template's values and no other. The
+# last, project_url, is the link of the project page's line, or None when the read holds none.
 MASTER = {"status": "no read", "rate": "0", "interesting_rate": "0"}
-STATE = (*MASTER, "ai_score", "code_url")
-# The form of earlier reads: the read's two fields alone, as `- <name>: <value>` lines.
+STATE = (*MASTER, "ai_score", "code_url", "project_url")
+# The form of earlier reads: the read's two fields alone, as `- <name>: <value>` lines. It holds
+# no project_url: the project page's line alone says it.
 OLD_STATE = ("ai_score", "code_url")
 KEY_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:+-]*$")
 TOPIC_RE = re.compile(r"^- ([^:]+): (.+)$")
@@ -50,15 +52,16 @@ class Read:
     old_state: int = 0  # the line of `## Paper state` when it holds the old two lines
 
 
-def state_block(ai_score, code_url) -> str:
+def state_block(ai_score, code_url, project_url="None") -> str:
     # The paper state as the read holds it: the template's block, master's fields at their defaults.
-    values = {**MASTER, "ai_score": ai_score, "code_url": code_url}
+    values = {**MASTER, "ai_score": ai_score, "code_url": code_url, "project_url": project_url}
     return "\n".join(["%%", *(f"> {name}:: {values[name]}" for name in STATE), "%%"])
 
 
 def render_read(read: Read) -> str:
     # The whole file: the frontmatter with the paper's keys, the title, the project page's line
-    # when the paper has one, then the sections.
+    # when the paper has one, then the sections. The one value project_page fills both the line
+    # and the block's project_url, None when the paper has no page.
     outputs = read.outputs
     score = check_read.score_text(outputs["ai_score"])
     head = (f"---\ncitekey: {read.citekey}\nitem_key: {read.item_key}\n"
@@ -67,7 +70,8 @@ def render_read(read: Read) -> str:
         head += f"\n\n{PAGE}{outputs['project_page']}"
     parts = [head, "## Core components", outputs["core_components"].strip("\n"),
              "## Contents", outputs["text"].strip("\n"),
-             "## Paper state", state_block(outputs["ai_score"] if score is None else score, outputs["code_url"])]
+             "## Paper state", state_block(outputs["ai_score"] if score is None else score, outputs["code_url"],
+                                           outputs.get("project_page") or "None")]
     if outputs.get("math_topics"):
         parts.extend(["## Math topics", "\n".join(f"- {t['name']}: {t['scope']}" for t in outputs["math_topics"])])
     return "\n\n".join(parts) + "\n"
@@ -75,7 +79,8 @@ def render_read(read: Read) -> str:
 
 def frame(citekey: str, item_key: str, att_key: str, pages: int, title: str) -> str:
     # The file a read starts from: the paper's keys, its title and the empty sections. It holds
-    # no project page's line: the reader writes one only for a page it opened.
+    # no project page's line, so its project_url is None: the reader writes both only for a page
+    # it opened.
     return (f"---\ncitekey: {citekey}\nitem_key: {item_key}\nattachment_key: {att_key}\npages: {pages}\n---\n"
             f"# {title}\n\n## Core components\n\n## Contents\n\n### Problem\n\n### Method\n\n"
             f"## Paper state\n\n{state_block('0', 'None')}\n")
@@ -114,7 +119,8 @@ def _state(lines, at):
 
 
 # The block as the messages show it.
-BLOCK = " ".join(f"`{line}`" for line in state_block("<0-10>", "<the link, or None>").split("\n"))
+BLOCK = " ".join(f"`{line}`" for line in state_block("<0-10>", "<the link, or None>",
+                                                     "<the project page's link, or None>").split("\n"))
 
 
 def _strip(lines):
@@ -143,7 +149,9 @@ def parse_read(text: str) -> Read:
     # Read the file back into the paper's keys and the outputs of a read. A `## ` heading
     # outside a fenced block opens a section; the Contents hold no heading above `### `.
     # Between the title and the first section only the line `Project page: <link>` may stand,
-    # once: its link is the output `project_page`, empty when the line is not there.
+    # once: its link is the output `project_page`, empty when the line is not there. The block's
+    # project_url is the output `project_url`; a read of the old form holds none, and takes the
+    # line's link, or None.
     # Raises ValueError that names the line and what is expected there.
     lines = text.replace("\r\n", "\n").split("\n")
     front, end = _front(lines)
@@ -218,6 +226,7 @@ def parse_read(text: str) -> Read:
         raise ValueError("`## Math topics` is left out when the read proposes no topic")
     outputs = {"text": "\n".join(bodies["Contents"][0]), "core_components": "\n".join(bodies["Core components"][0]),
                "ai_score": fields["ai_score"][0], "code_url": fields["code_url"][0], "project_page": page or "",
+               "project_url": fields["project_url"][0] if "project_url" in fields else page or "None",
                "math_topics": topics}
     facts = check_read.PaperFacts(front["attachment_key"], int(front["pages"]))
     return Read(front["citekey"], front["item_key"], title, facts, outputs, contents_line,

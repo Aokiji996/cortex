@@ -33,6 +33,18 @@ before(async () => {
 });
 after(async () => { await closeChrome(); await h.stop(); });
 
+test('"Code in VS Code" stands inside its card, in a race and outside one', () => withPage(h, [`#/p/${P}`] as const, async (o) => {
+  await o.page.locator(card('tune-loss')).waitFor();
+  for (const wt of ['tune-loss', 'orphan', 'add-head-cc']) {
+    const [link, box] = await o.page.locator(card(wt)).evaluate((c) => {
+      const a = c.querySelector('.wt-vscode')!, r = document.createRange();
+      r.selectNodeContents(a);
+      return [r, c].map((x) => { const b = x.getBoundingClientRect(); return { left: b.left, right: b.right }; });
+    });
+    assert.ok(link!.left >= box!.left && link!.right <= box!.right, `${wt}: ${link!.left} to ${link!.right} in ${box!.left} to ${box!.right}`);
+  }
+}));
+
 test('a project\'s page lists its worktrees: the race first, its worktrees side by side under the change they share; then the others', () => withPage(h, [`#/p/${P}`] as const, async (o) => {
   const page = o.page, sec = page.locator('.worktrees');
   await sec.locator(card('tune-loss')).waitFor();

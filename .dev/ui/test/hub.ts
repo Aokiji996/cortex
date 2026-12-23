@@ -648,20 +648,34 @@ export class FakeHub {
     const todo: { row: Row; comments: Json[]; made: boolean }[] = [];
     for (const r of rounds) {
       const item = String(r.item), at = item.indexOf(':'), wt = item.slice(0, at), path = item.slice(at + 1);
-      let row = p.rows.get(item), made = false;
+      let row = p.rows.get(item), made = false, source = '';
       const w = p.worktrees.get(wt);
       if (!row && w && path.startsWith(DOCS) && isEvidence(path.slice(DOCS.length)) && w.files.has(path)) {      // master's comment makes an evidence item
         row = { ...this.blank(item, wt, typeOf(path, w.files.get(path)!.bytes)), state: 'evidence' };
         made = true;
       }
+      // a source of a paper that is not in review: its round goes to the paper's PDF (contract, "A comment on a paper's source")
+      if (!row && w && path.startsWith(DOCS) && /\.(tex|bib)$/i.test(path) && w.files.has(path)) {
+        const pdf = this.compiledOf(w, path), paper = pdf && this.documentOf(w, pdf.path) ? p.rows.get(`${wt}:${pdf.path}`) : undefined;
+        if (paper && paper.kind === 'pdf') { row = paper; source = path; }
+      }
       if (!row || !w) throw notFound(`${item} is not in review in ${p.id}`);
-      const now = row.gone ? 'gone' : row.kind === 'outer' ? '' : this.hashOf(w, row);
+      const now = source ? blob(w.files.get(source)!.bytes) : row.gone ? 'gone' : row.kind === 'outer' ? '' : this.hashOf(w, row);
       if (row.kind !== 'outer' && now !== String(r.hash ?? '')) throw changed(`${item}: changed since it was shown`);
-      (r.comments as Json[]).forEach((c, i) => {
+      const doc = row.kind === 'pdf' ? this.documentOf(w, row.item.slice(wt.length + 1)) : '';
+      const comments = (r.comments as Json[]).map((c, i) => {
         if ((c.kind === 'explain' || c.kind === 'approve') && !c.anchor) throw invalid(`${item}: comment ${i + 1}: ${c.kind} needs an anchor`);
         if (c.anchor !== undefined && (typeof c.anchor !== 'object' || c.anchor === null || Array.isArray(c.anchor))) throw invalid(`${item}: comment ${i + 1}: anchor is a JSON object`);
+        if (source && (!c.anchor || 'page' in (c.anchor as Json))) throw invalid(`${item}: comment ${i + 1}: a comment on a source that is not in review is on a passage of it`);
+        const a = source ? { ...(c.anchor as Json), file: source } : c.anchor as Json | undefined;
+        if (a && 'file' in a) {
+          const file = String(a.file), dir = doc.slice(0, doc.lastIndexOf('/') + 1);
+          if (!doc) throw invalid(`${item}: comment ${i + 1}: anchor.file names a source of a paper: only a comment on a paper's PDF names one`);
+          if (!file.startsWith(dir) || file.split('/').some((x) => x === '..' || x.startsWith('.')) || !/\.(tex|bib)$/i.test(file) || !w.files.has(file)) throw invalid(`${item}: comment ${i + 1}: anchor.file ${file} is no source of ${doc}`);
+        }
+        return a ? { ...c, anchor: a } : c;
       });
-      todo.push({ row, comments: r.comments as Json[], made });
+      todo.push({ row, comments, made });
     }
     for (const a of answers) this.checkAnswer(Number(a.question), a, p.id);
     const held = [...p.rows.values()].filter((r) => r.held && (!only || r.worktree === only));
@@ -675,7 +689,8 @@ export class FakeHub {
       const doc = !w ? '' : row.kind === 'pdf' ? this.documentOf(w, rel) : row.kind === 'latex' ? this.documentOf(w, this.compiledOf(w, rel)?.path ?? '') : '';
       for (const c of comments) {
         const kind = c.kind === 'explain' || c.kind === 'approve' ? c.kind : 'comment', text = String(c.text ?? '').trim();
-        const source = doc && w ? this.sourceOf(w, doc, c.anchor) : undefined;
+        const named = (c.anchor as Json | undefined)?.file, lines = (c.anchor as Json | undefined)?.lines;
+        const source = named && doc ? { file: String(named), lines, by: 'master' } : doc && w ? this.sourceOf(w, doc, c.anchor) : undefined;
         row.comments.push({ id: ++this.ids, kind, ...(c.anchor ? { anchor: c.anchor } : {}), text: text || (kind === 'explain' ? 'Explain this passage' : kind === 'approve' ? 'Approve' : 'rejected'), at, read: false, ...(source ? { source } : {}) });
         written++;
       }
@@ -683,10 +698,10 @@ export class FakeHub {
     }
     for (const r of held) Object.assign(r, { held: false, news: true, newsAt: at });
     const asked = answers.map((a) => this.answer(Number(a.question), a));
-    for (const { row } of todo) this.told(p, row.item);
+    for (const row of new Set(todo.map((t) => t.row))) this.told(p, row.item);
     for (const r of held) this.told(p, r.item);
     this.emit('projects.changed', {});
-    return { items: [...todo.map((t) => t.row), ...held].map((r) => this.itemOf(p, r)), questions: asked, comments: written, approvals: held.length, answers: asked.length };
+    return { items: [...new Set([...todo.map((t) => t.row), ...held])].map((r) => this.itemOf(p, r)), questions: asked, comments: written, approvals: held.length, answers: asked.length };
   }
 
   private checkAnswer(id: number, a: Json, project = ''): Question {

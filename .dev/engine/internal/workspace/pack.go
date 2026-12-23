@@ -84,6 +84,13 @@ func (w *W) Pack(p Pack) error {
 		return err
 	}
 	k := &packer{w: w, p: p, left: map[string]string{}}
+	if taken(w.path(zoteroStore)) {
+		if _, err := look(zoteroOpen); err == nil && !p.List {
+			return errors.New("Zotero is open, and its library lies in this workspace: close it, so that its database goes along whole, then run this again")
+		} else if err == nil {
+			k.notes = append(k.notes, "Zotero is open: close it before you pack, so that its database goes along whole")
+		}
+	}
 	var done func() error
 	if !p.List {
 		if k.p.File == "" {
@@ -145,6 +152,11 @@ func (w *W) Pack(p Pack) error {
 	k.report()
 	return nil
 }
+
+// Zotero's library where it is kept in the workspace, and where an open Zotero answers.
+const zoteroStore = ".zotero/zotero.sqlite"
+
+var zoteroOpen = "http://127.0.0.1:23119/connector/ping"
 
 // in says whether p is root or lies in it.
 func in(root, p string) bool {
@@ -402,7 +414,7 @@ func (k *packer) describe(extra, user string) {
 	// Cortex's own MCP servers are made and started again by cortex setup. Another one at an address
 	// of this machine is started by something else.
 	var own map[string]server
-	ours := k.w.Services()
+	ours := append(k.w.Services(), k.w.directService())
 	if taken(k.w.path(localServers)) { // else servers would write it
 		own, _ = k.w.servers()
 		servers, _ := k.w.shared()
@@ -481,7 +493,7 @@ func (k *packer) report() {
 		}
 		w.say("left", "%s: %s", strings.Join(rels, ", "), why)
 	}
-	w.say("left", "what other programs keep of their own: the logins and past sessions of Claude Code, Codex and Antigravity, Orca's settings, Zotero's library")
+	w.say("left", "what other programs keep of their own: the logins and past sessions of Claude Code, Codex and Antigravity, Orca's settings%s", map[bool]string{false: ", Zotero's library"}[taken(w.path(zoteroStore))])
 	if k.p.List {
 		w.say("would", "pack %d files, %s", k.files, size(k.bytes))
 		return
@@ -514,6 +526,9 @@ func (w *W) Settle() error {
 	if note != nil && !note.Settled {
 		if err := w.adapt(note.OS); err != nil {
 			return err
+		}
+		if taken(w.path(zoteroStore)) {
+			w.say("note", "Zotero's library came along: in Zotero choose Settings, Advanced, Files and Folders, Data Directory Location, Custom: %s", w.path(".zotero"))
 		}
 		note.Settled = true
 		if err := os.WriteFile(w.path(filepath.FromSlash(movedDir), "moved.json"), pretty(note), 0o600); err != nil {

@@ -1,5 +1,5 @@
 ---
-description: The upkeep of what Zotero holds, when master asks for it: one item per paper (the duplicates merged) and the old reading times trashed. A plan of numbered rows, master's word on them in chat, a write of those rows alone through the Zotero app, and an undo from the record. Never an outright delete.
+description: The upkeep of what Zotero holds, when master asks for it: one item per paper (the duplicates merged), a published preprint brought up to date in place, papers in no collection put into 00-waitlist, and what is of no use cleaned by category. A plan of numbered rows, master's word on them in chat, a write of those rows alone through the Zotero app, and an undo from the record. Never an outright delete.
 ---
 
 # zotero-upkeep
@@ -27,6 +27,9 @@ the chat, and master decides there. Below, `$PY` and `$S` are as the skill `read
 | Kind | A row |
 |---|---|
 | `duplicates` | One work that lies there more than once, by the rule an add uses (`survey_add.same`): `[x]` when a DOI or an arXiv number they share proves it, `[ ]` when only the title and the first author do |
+| `published` | A preprint that was published: its item becomes the conference paper or journal article ("A preprint that was published", below). `[x]` when two sources agree, `[ ]` when one alone says so, another contradicts, or it is a workshop |
+| `waitlist` | A paper in no collection: into `00-waitlist`. A web page is `clean`'s |
+| `clean` | A category, or one loose web page; never ticked. The web snapshots of papers that have their PDF go to the trash; an arXiv comment that lost its paper goes back under it, known by the second an import made both in. Master's own words, and what cannot be told, are only listed |
 | `reading-times` | The notes an add-on that is gone kept its reading times in, with its own item; the times are saved first as a table, `reading-times.md`, beside the record |
 
 ## A merge
@@ -40,6 +43,28 @@ the chat, and master decides there. Below, `$PY` and `$S` are as the skill `read
   on it, which its row says, or when the copy that stays has none. No PDF is fetched or replaced
   unless master asks.
 - **Citation keys stay.** No key is changed.
+
+## A preprint that was published
+
+First the evidence, then the plan:
+
+    $PY $S/zotero_upkeep.py evidence --out <dir>/evidence.json
+    $PY $S/zotero_upkeep.py plan published --evidence <dir>/evidence.json --out <dir>/plan.json
+
+The evidence takes some minutes for a whole library: run it in the background. Each answer is kept
+as it comes; a run that stops, or a source that refuses for a while, goes on with the same command.
+
+- **Only a preprint changes,** or an item typed as an article that names no venue, no date and no
+  DOI. A conference paper or a journal article that says where it was published is never updated.
+- **Two sources must agree on the venue,** and the year comes from Crossref, OpenReview or the
+  authors' comment on arXiv (the note "Comment: …"). Never from Semantic Scholar: it often gives
+  the preprint's year.
+- **The same item changes:** its kind, venue, date, DOI, pages, volume, publisher and link. Its key,
+  citation key, collections, tags, notes and PDF stay, and its arXiv number is kept in Extra.
+  Zotero itself then fits the PDF's file name to the new year, where the name was its own; the file
+  is the same, and is not uploaded again.
+- The plan ends with counts: `waiting` (only Semantic Scholar names a venue: ask again later),
+  `preprint` (nobody names one), `not asked` (run the evidence again).
 
 ## Never
 

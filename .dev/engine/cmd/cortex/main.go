@@ -11,7 +11,9 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/signal"
 	"path/filepath"
+	"syscall"
 
 	"hub/internal/workspace"
 )
@@ -30,6 +32,10 @@ cortex service install|start|stop|restart|remove|check|show
 cortex servers [install|remove|restart|check] [<name>...]
                                                     the MCP servers Cortex runs once for every session
 cortex run [--log]                                  run the hub, the papers service and those servers here, with no service
+cortex phone [--width <px>] [--height <px>] [--sharp <1 to 3>] [--learn]
+                                                    open the page in Orca in your phone's shape; the numbers are kept
+cortex direct [<device> ...] [--port <n>] [--list]   let your own phone or tablet open the page over Tailscale, while it runs;
+                                                    "always" in direct.local.json keeps it open
 cortex orca <words>                                 run Orca's command line, wherever it lies here
 cortex root                                         print the workspace's folder
 cortex version
@@ -137,6 +143,25 @@ func cli(args []string, out, errw io.Writer) int {
 				return w.Shared("", nil)
 			}
 			return w.Shared(words[0], words[1:])
+		}
+	case "phone":
+		var p workspace.Phone
+		fs.IntVar(&p.Width, "width", 0, "")
+		fs.IntVar(&p.Height, "height", 0, "")
+		fs.Float64Var(&p.Sharp, "sharp", 0, "")
+		fs.BoolVar(&p.Learn, "learn", false, "")
+		act = func(w *workspace.W, _ []string) error { return w.Phone(p) }
+	case "direct":
+		var d workspace.Direct
+		fs.IntVar(&d.Port, "port", 0, "")
+		fs.BoolVar(&d.List, "list", false, "")
+		fs.BoolVar(&d.Kept, "kept", false, "") // how the service cortex-direct runs it
+		most = 20
+		act = func(w *workspace.W, words []string) error {
+			d.Names = words
+			ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+			defer stop()
+			return w.Direct(ctx, d)
 		}
 	case "run":
 		logs := fs.Bool("log", false, "")

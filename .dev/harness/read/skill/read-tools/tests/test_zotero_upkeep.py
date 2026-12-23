@@ -147,6 +147,7 @@ def test_the_only_pdf_moves_to_the_copy_that_stays(zotero, plan, tmp_path, capsy
 @pytest.mark.parametrize("change, said", [
     (lambda app: app.change("PRE", {"title": "Another title"}), "PRE changed since the plan"),
     (lambda app: app.change("PRE", {"deleted": 1}), "PRE changed since the plan"),
+    (lambda app: app.change("PREPDF", {"md5": "another file"}), "PREPDF changed since the plan"),
     (lambda app: under(app, "NEWMARK", "PREPDF", "annotation", annotationText="new"), "NEWMARK came under PREPDF since the plan"),
     (lambda app: under(app, "NEWNOTE", "PRE", "note", note="new"), "NEWNOTE came under PRE since the plan"),
 ])
@@ -157,8 +158,19 @@ def test_a_row_that_changed_since_the_plan_is_left(zotero, plan, tmp_path, capsy
     assert code == 1 and f"1 skipped: UniK3D: Universal Camera ({said})" in out and held(zotero) == before
 
 
+def test_what_comes_while_a_run_writes_stops_its_row(zotero, plan, tmp_path, capsys, monkeypatch):
+    write = upkeep.write
+    def and_master_marks(zot, key, data, change, version):
+        write(zot, key, data, change, version)
+        if key == "PRE":        # the last write of the first row
+            under(zotero, "NEWNOTE", "ARX", "note", note="new")
+    monkeypatch.setattr(upkeep, "write", and_master_marks)
+    code, out = run(capsys, "apply", "--plan", plan[0], "--rows", "all", "--records", tmp_path / "records")
+    assert code == 1 and "1 written" in out and "2 skipped: Controllable synthesis (NEWNOTE came under ARX since the plan)" in out
+
+
 def test_what_passes_by_itself_is_no_change(zotero, plan, tmp_path, capsys):
-    zotero.change("PREPDF", {"lastRead": 1, "dateModified": "2026-01-01T00:00:00Z"})
+    zotero.change("PREPDF", {"lastRead": 1, "dateModified": "2026-01-01T00:00:00Z", "title": "PDF", "filename": "Wang - 2025.pdf"})
     assert run(capsys, "apply", "--plan", plan[0], "--rows", "1", "--records", tmp_path / "records")[0] == 0
 
 
@@ -179,16 +191,16 @@ def test_an_item_gone_from_the_trash_is_said(zotero, plan, tmp_path, capsys):
 
 
 def test_a_merge_that_stops_half_way_lost_nothing_and_is_undone(zotero, plan, tmp_path, capsys, monkeypatch):
-    before, patch = held(zotero), upkeep.patch
-    def stop(zot, key, change, version):
+    before, patch = held(zotero), upkeep.write
+    def stop(zot, key, data, change, version):
         if key == "PRE":
             raise ValueError("the network is gone")
-        patch(zot, key, change, version)
-    monkeypatch.setattr(upkeep, "patch", stop)
+        patch(zot, key, data, change, version)
+    monkeypatch.setattr(upkeep, "write", stop)
     code, out = run(capsys, "apply", "--plan", plan[0], "--rows", "1", "--records", tmp_path / "records")
     assert code == 1 and "1 part: UniK3D: Universal Camera (the network is gone)" in out
     assert not zotero.items["PRE"]["data"].get("deleted")
-    monkeypatch.setattr(upkeep, "patch", patch)
+    monkeypatch.setattr(upkeep, "write", patch)
     assert run(capsys, "undo", "--record", record_of(tmp_path / "records"))[0] == 0 and held(zotero) == before
 
 
@@ -244,3 +256,43 @@ def test_an_item_that_holds_more_than_the_logs_stays(zotero, tmp_path, capsys):
     run(capsys, "plan", "reading-times", "--out", file)
     planned, = json.loads(file.read_text())["rows"]
     assert [s["key"] for s in planned["steps"]] == ["LOG1"]
+
+
+def test_a_paper_in_no_collection_goes_to_the_waitlist(zotero, tmp_path, capsys):
+    paper(zotero, "LOST", "preprint", "Filed in a collection that is gone", collections=["GONE"])
+    paper(zotero, "TOOL", "computerProgram", "Addon item")
+    before, file = held(zotero), tmp_path / "plan.json"
+    _, out = run(capsys, "plan", "waitlist", "--out", file)
+    titles = [r["text"].split("\n")[0] for r in json.loads(file.read_text())["rows"]]
+    assert titles == ["Another work", "Controllable synthesis", "Controllable synthesis", "Filed in a collection that is gone"]
+    assert "web page" not in out and "Addon item" not in out and "into 00-waitlist" in out
+    assert run(capsys, "apply", "--plan", file, "--rows", "all", "--records", tmp_path / "records")[0] == 0
+    assert zotero.items["ALONE"]["data"]["collections"] == ["WAIT"] and zotero.items["LOST"]["data"]["collections"] == ["GONE", "WAIT"]
+    assert run(capsys, "plan", "waitlist", "--out", tmp_path / "again.json")[1].startswith("Nothing to do.")
+    assert run(capsys, "undo", "--record", record_of(tmp_path / "records"))[0] == 0 and held(zotero) == before
+
+
+def test_cleaning_is_by_category_and_never_touches_masters_words(zotero, tmp_path, capsys):
+    shot = {"contentType": "text/html", "title": "Snapshot"}
+    under(zotero, "SHOT", "PUB", "attachment", **shot)
+    under(zotero, "ONLYSHOT", "ALONE", "attachment", **shot)                       # all the paper has
+    under(zotero, "NOTEDSHOT", "PUB", "attachment", note="<p>mine</p>", **shot)
+    paper(zotero, "BORN", "preprint", "Born with its comment", day="2025-03-03", collections=["C3DV"])
+    def loose(key, note, day):
+        zotero.hold(key, itemType="note", note=note, tags=[], relations={}, dateAdded=f"{day}T00:00:00Z", dateModified=f"{day}T00:00:00Z")
+    loose("HOME", "<p>Comment: Accepted by ICRA</p>", "2025-03-03")
+    loose("AGAIN", "Comment: Accepted by ICRA", "2025-04-04")                      # no paper of that second
+    loose("MANY", "Comment: 8 pages", "2025-01-01")                                # several papers of that second
+    loose("MINE", "excellent work!!!", "2025-03-03")
+    pdf(zotero, "LONEPDF", None)
+    before, file = held(zotero), tmp_path / "plan.json"
+    _, out = run(capsys, "plan", "clean", "--out", file)
+    rows = json.loads(file.read_text())["rows"]
+    assert not any(r["ticked"] for r in rows)
+    assert [[s["key"] for s in r["steps"]] for r in rows] == [["SHOT"], ["HOME"], ["WEB"]]
+    listed = out.split("Only listed, never written:")[1]
+    assert all(k in listed for k in ("AGAIN", "MANY", "MINE", "LONEPDF")) and "HOME" not in listed
+    assert run(capsys, "apply", "--plan", file, "--rows", "1,2", "--records", tmp_path / "records")[0] == 0
+    assert zotero.items["HOME"]["data"]["parentItem"] == "BORN" and not zotero.items["WEB"]["data"].get("deleted")
+    assert {k for k, i in zotero.items.items() if i["data"].get("deleted")} == {"SHOT"}
+    assert run(capsys, "undo", "--record", record_of(tmp_path / "records"))[0] == 0 and held(zotero) == before

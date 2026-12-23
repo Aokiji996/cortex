@@ -75,7 +75,7 @@ A paper is Zotero's item (`key`, `citekey`, `type`, `title`, `authors`, `year`, 
 `doi`, `arxiv`, `url`, `collections`, `added`, `modified`, `version`), its PDF's attachment key
 (`pdf`, for `zotero://open-pdf/library/items/<pdf>`; empty when it has none), `reads` (how many
 reads name it), `read` (the first of them by name, or null), `watch` (its venue watch row, or
-null), `vault_note` (its note in the vault, `{path, problem}`, or null) and what master said of it:
+null), `vault_note` (its note in the vault, `{path, problem, project_url}`, or null) and what master said of it:
 `status` (`no read`, `reading` or `finished`), `rate` and `interesting_rate` (0 to 10, 0 for none).
 
 **Guards.** A request whose `Host` is not a loopback address is refused (421), and one whose
@@ -103,9 +103,9 @@ the route does not take is refused by its name (400). Another method of a route 
   text under `## Core components`), `contents` (`filled` when `## Contents` holds text, `empty`
   when it holds none, `bad` when the three sections `## Core components`, `## Contents`,
   `## Paper state` are not each there once in that order), and of `## Paper state` the lines
-  `> ai_score::` and `> code_url::` of its block, or `- ai_score:` and `- code_url:` in a read of
-  the old form (`None` is no link). A read over 2 MiB, or one that cannot be read,
-  is counted in `problem` (up to 20 names). Folders, links and hidden names are passed over.
+  `> ai_score::`, `> code_url::` and `> project_url::` of its block, or `- ai_score:` and
+  `- code_url:` in a read of the old form, which has no `project_url` (`None` is no link, `""`).
+  A read over 2 MiB, or one that cannot be read, is counted in `problem` (up to 20 names). Folders, links and hidden names are passed over.
   Neither folder is read through a link; one that is not there is said in `problem`, and read
   once it is.
 - **The venue watch.** `library/venue-watch.json` of the upkeep folder, keyed by Zotero key: each paper's `state`,
@@ -115,11 +115,15 @@ the route does not take is refused by its name (400). Another method of a route 
 - **The vault's notes.** The top-level `*.md` files of the upkeep folder whose frontmatter names a paper
   (`zotero_item_key`), looked at with the folders and before every press. Of a note the service
   reads three lines of the region `paper_state`, `> status::`, `> rate::` and `> interesting_rate::`:
-  what master says of the paper, in Obsidian or here. The note is the truth. Master's press on the
-  page writes that one line, as Obsidian's status widget does, and leaves every other byte: the
-  note is read again for it, and replaced in one step only while it is still the text that was
-  read. A note whose region does not hold the template's five lines once each, whose `status` is
-  another word, or that shares its paper with a second note is never written; `vault_note.problem`
+  what master says of the paper, in Obsidian or here. It reads `> project_url::` too, given as
+  `vault_note.project_url` in the form of `read.code_url` (`""` for `None`); a note made before
+  the template held that line has the five others, and its `project_url` is `""`. The note is
+  the truth. Master's press on the page writes that one line, as Obsidian's status widget does,
+  and leaves every other byte, a block of five lines or of six: the note is read again for it,
+  and replaced in one step only while it is still the text that was read. A note whose region
+  does not hold the lines `status`, `rate`, `interesting_rate`, `ai_score` and `code_url` once
+  each (and `project_url` at most once), whose `status` is another word, or that shares its
+  paper with a second note is never written; `vault_note.problem`
   and `problem` say why. No agent and no script presses.
 - **Marks kept until there is a note.** `marks.json` of the store, `{<Zotero key>: {status, rate,
   interesting_rate, at}}`: what master said of a paper that has no note. Once the note is there and

@@ -1,5 +1,8 @@
 /* Lists of rows: the inbox, the projects, a project's items, and the question asked in place before a
    delete. Moved out of app.css whole, in its order. */
+.sign-in{display:flex;align-items:flex-start;gap:8px;max-width:var(--read-measure);margin:20px var(--s-5) 0;padding:10px 12px;border-radius:8px;font-size:14px;line-height:1.5;
+  background:color-mix(in srgb,var(--warn) 14%,var(--bg));color:var(--ink)}
+.sign-in>svg.ic{flex:none;margin-top:3px;color:var(--warn)}
 .list{padding:20px var(--s-5) 64px;display:grid;gap:var(--s-4)}
 .list-head{margin-top:var(--s-2)}
 .group{display:grid;gap:var(--s-2)}

@@ -5,14 +5,16 @@ if (window.top !== window.self) throw new Error('framed');
 import { render } from 'preact';
 import { startTab } from './composing.ts';
 import { growAsTyped } from './grow.ts';
-import { fitPhone, fitWide } from './layout.ts';
+import { fitAsked, fitPhone, fitWide, followPress } from './layout.ts';
 import { loadPrefs } from './prefs.ts';
 import { Store } from './store.ts';
 import { startTuned } from './tune.ts';
 import { App } from './ui/app.tsx';
 
 document.body.dataset.theme = loadPrefs().theme;       // before the first paint of the page itself
+fitAsked(document);                                      // the width the address asks for (`cortex phone`)
 fitPhone(document);                                      // a phone's window: one view at a time (styles/phone.css)
+followPress();                                           // a finger's press or a mouse's (src/layout.ts)
 startTuned();                                          // and the layout's numbers tried in this browser (src/tune.ts)
 void startTab();                                       // this tab's name and its lock: the comment it writes is its own (47)
 // Exported so that a test of the page can reach its one store by importing this script's own address again (the

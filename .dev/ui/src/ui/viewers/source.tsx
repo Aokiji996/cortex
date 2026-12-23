@@ -15,6 +15,7 @@ import { currentHunk, setHunks, stepChange } from '../../diff.ts';
 import { plainLines, sourceLines, type Row, type SrcLine } from '../../difftext.ts';
 import { anchorOf, lineAt } from '../../passage.ts';
 import { Head, markAll, type TextMark } from './doc.tsx';
+import { byTouch } from '../../layout.ts';
 import { usePhone } from '../phone.tsx';
 
 /** Where master is in a source, for the PDF beside a LaTeX source to follow. Lines of the file as it is now, from 1. */
@@ -40,7 +41,7 @@ function showAcross(pre: HTMLElement, top: number, bottom: number): void {
   pre.scrollLeft = Math.max(0, pre.scrollLeft + mark.left - from - 32);
 }
 
-/** In a phone's window a line is wrapped, not scrolled sideways to: each number is made as high as its line, so that it
+/** In a phone's window, and on any screen worked by fingers, a line is wrapped, not scrolled sideways to: each number is made as high as its line, so that it
  *  stands beside the line's beginning. Without `wrap` the numbers are as high as one line again. */
 function fitNumbers(pre: HTMLElement, nums: HTMLElement, wrap: boolean): void {
   const spans = [...nums.children] as HTMLElement[];
@@ -145,15 +146,15 @@ export function SourceView({ path, text, rows, marks, onPlaced, onChanges, onPla
     onPlaced(markAll(root, marks));
   }, [lines, marksKey]);
 
-  const phone = usePhone();
+  const wrapped = usePhone() || byTouch();
   useLayoutEffect(() => {                              // the numbers of wrapped lines follow the pre's own size
     const root = pre.current, box = nums.current;
-    if (!root || !box || !phone) return;
+    if (!root || !box || !wrapped) return;
     const fit = () => fitNumbers(root, box, true), seen = new ResizeObserver(fit);
     fit();
     seen.observe(root);
     return () => { seen.disconnect(); fitNumbers(root, box, false); };
-  }, [phone, lines]);
+  }, [wrapped, lines]);
 
   useLayoutEffect(() => {                              // the changes, one per run of marked lines
     const box = nums.current, root = pre.current;

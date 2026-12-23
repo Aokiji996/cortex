@@ -30,7 +30,7 @@
 	$dir = if ($env:CORTEX_DIR) { $env:CORTEX_DIR } else { Join-Path $HOME 'cortex' }
 	$source = if ($env:CORTEX_SOURCE) { $env:CORTEX_SOURCE } else { $repo }
 	$arch = if ($env:PROCESSOR_ARCHITEW6432) { $env:PROCESSOR_ARCHITEW6432 } else { $env:PROCESSOR_ARCHITECTURE }
-	$arch = switch ($arch) { 'AMD64' { 'amd64' } 'ARM64' { 'arm64' } default { throw "there is no build for $arch" } }
+	$arch = switch ($arch) { 'AMD64' { 'amd64' } 'ARM64' { throw 'Cortex does not run on Windows for ARM' } default { throw "there is no build for $arch" } }
 
 	Need git 'https://git-scm.com'
 	Need node 'Node.js 22.20 or later: https://nodejs.org'

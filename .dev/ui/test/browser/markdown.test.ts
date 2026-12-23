@@ -420,6 +420,8 @@ test('an Obsidian paper note draws its state, callouts and highlights, with comm
     assert.deepEqual(await card.locator('.paper-stars').allTextContents(), ['★★☆☆☆', '★★★★☆']);
     assert.equal(await card.locator('dl > div', { hasText: 'AI score' }).locator('dd').innerText(), '10');
     assert.equal(await card.getByRole('link', { name: 'Open code' }).getAttribute('href'), 'https://github.com/hbb1/2d-gaussian-splatting');
+    assert.equal(await card.locator('dl > div', { hasText: 'Project page' }).getByRole('link', { name: 'Open page' }).getAttribute('href'), 'https://surfsplatting.github.io/');
+    assert.deepEqual(await card.locator('dl > div > dt').allTextContents(), ['Status', 'Rate', 'Interest', 'AI score', 'Code', 'Project page']);
     const removed = body.locator('details.dataview-source.df-x');
     await removed.waitFor();
     assert.equal(await removed.getAttribute('open'), null);

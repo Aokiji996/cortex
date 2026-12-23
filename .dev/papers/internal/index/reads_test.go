@@ -36,6 +36,7 @@ pages: 14
 > interesting_rate:: 0
 > ai_score:: 7
 > code_url:: None
+> project_url:: None
 %%
 `
 
@@ -61,11 +62,21 @@ func TestReadFieldsAndSections(t *testing.T) {
 	filled := strings.NewReplacer("## Contents\n", "## Contents\n\n### Problem\n\nwritten\n\n```mermaid\n## no heading\nflowchart LR\n```\n", ": None", ": https://example.org/code",
 		"ai_score:: 7", "ai_score:: 999999999999999999999999").Replace(testRead)
 	_, r := parseRead("x", filled+"\n## Math topics\n\n- Surface Splatting: disks blended in screen space.\n")
-	if r.Contents != "filled" || r.AIScore != 0 || r.CodeURL != "https://example.org/code" || r.CoreComponents != "- depth\n- motion" {
+	if r.Contents != "filled" || r.AIScore != 0 || r.CodeURL != "https://example.org/code" || r.ProjectURL != "https://example.org/code" || r.CoreComponents != "- depth\n- motion" {
+		t.Fatal(r)
+	}
+	// The project page's link is read beside the code's, and None is no link.
+	paged := strings.Replace(testRead, "> project_url:: None", "> project_url:: https://example.org/page/", 1)
+	if _, r := parseRead("x", paged); r.ProjectURL != "https://example.org/page/" || r.CodeURL != "" {
+		t.Fatal(r)
+	}
+	// A block of the five lines of before has no project page.
+	five := strings.Replace(testRead, "> project_url:: None\n", "", 1)
+	if _, r := parseRead("x", five); five == testRead || r.ProjectURL != "" || r.AIScore != 7 || r.Contents != "empty" {
 		t.Fatal(r)
 	}
 	// A read approved before the template's block holds the two lines of the old form.
-	old := strings.Replace(testRead, "%%\n> status:: no read\n> rate:: 0\n> interesting_rate:: 0\n> ai_score:: 7\n> code_url:: None\n%%\n",
+	old := strings.Replace(testRead, "%%\n> status:: no read\n> rate:: 0\n> interesting_rate:: 0\n> ai_score:: 7\n> code_url:: None\n> project_url:: None\n%%\n",
 		"- ai_score: 6\n- code_url: https://example.org/old\n", 1)
 	if _, r := parseRead("x", old); old == testRead || r.AIScore != 6 || r.CodeURL != "https://example.org/old" || r.Contents != "empty" {
 		t.Fatal(r)

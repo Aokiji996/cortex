@@ -1,9 +1,8 @@
 // "Paper": first on a project's page and on a worktree's, a row per worktree's document PDF, open for master's comments
 // at any time (src/paper.ts). A row opens the PDF full width beside the comment margin. On the project's page, a paper
 // the merged docs hold and no worktree does says so in one line.
-import { buildOf, mergedPapers, paperName, papersOf, paperWords } from '../paper.ts';
+import { buildOf, mergedPapers, paperDrafts, paperName, papersOf, paperWords } from '../paper.ts';
 import { treeKey } from '../names.ts';
-import { entryOf } from '../send.ts';
 import type { State, Store } from '../store.ts';
 import { ago } from '../text.ts';
 import type { Item } from '../types.ts';
@@ -22,7 +21,7 @@ export function PaperSection({ project, worktree, items, s, store }: { project: 
     {papers.length > 0
       ? <><p class="cap muted paper-note">Open for your comments at any time; it waits for no approval. The writer works each comment into its section.</p>
         <div class="rows">{papers.map((it) => {
-          const to = { view: 'item', project, item: it.item } as const, unsent = entryOf(project, it.item).list.length;
+          const to = { view: 'item', project, item: it.item } as const, unsent = paperDrafts(project, it, s.items[project] ?? items).length;
           return <div class="row" key={it.item} data-type="paper" data-item={it.item} data-state={it.state}
             onClick={(e) => { if (!(e.target as Element).closest('button, a')) store.go(to); }}>
             <span class="kind-icon"><Icon n="pdf" /></span>

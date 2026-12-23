@@ -25,6 +25,10 @@ service reads it, and the Library shows each paper's row of it.
 
 ## Resolve
 
+**Not to be run now.** The line takes Semantic Scholar's year, which is often the preprint's and not
+the venue's (24 of 57 papers compared with Crossref). A published preprint is brought up to date by
+the skill `zotero-upkeep` instead; a job of this kind ends `--failed` with that word.
+
 1. **Preview.** `$PY $S/resolve_arxiv_venues.py --plan-out <dir>/plan.json --rows-out
    <dir>/rows.json --vault <vault> --item K1 --item K2 …`: the `Venue: <venue> <year>` line each
    paper would get in its Extra, and the ambiguous ones, which are never written. Then

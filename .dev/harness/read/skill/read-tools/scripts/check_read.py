@@ -33,6 +33,7 @@ class ReadOutputs(TypedDict):
     ai_score: float
     code_url: str
     project_page: str
+    project_url: str
     math_topics: list[ProposedTopic]
 
 
@@ -414,6 +415,8 @@ def validate_outputs(outputs: ReadOutputs, index: Index) -> Report:
     # Require 1–20 component bullet lines of at most 300 characters and no %%.
     # Require a score from 0 to 10 with at most one decimal, and None or one HTTP(S) URL.
     # The project page, when the read holds one, is one HTTP(S) URL and not the code link.
+    # The paper state's project_url is None or one HTTP(S) URL, and agrees with the line: the
+    # line's link, or None when there is no line. Outputs without it take the line's value.
     # Check up to ten name/scope pairs with math_index.name_problem, exact, topic and fold.
     # Reject duplicates and alternate spellings of pending topics. A scope is one line,
     # at most 200 characters. Keep near matches available to the reviewer.
@@ -436,6 +439,15 @@ def validate_outputs(outputs: ReadOutputs, index: Index) -> Report:
     elif page and not_a_page(page):
         errors.append(Problem("project_page", f"A page of {not_a_page(page)} is no project page: the line names the "
                                               "paper's own page, and is left out when the paper has none"))
+    project_url = outputs.get("project_url", page or "None")
+    if project_url != "None" and not is_link(project_url):
+        errors.append(Problem("project_url", "Expected None or an HTTP(S) URL"))
+    elif isinstance(page, str) and project_url != (page or "None"):
+        errors.append(Problem("project_url", f"The line `{PAGE_LINE}{page}` and `> project_url:: {project_url}` "
+                                             f"disagree: project_url is the line's link, `{page}`" if page else
+                              f"The read holds no line `{PAGE_LINE}<link>` and its paper state holds "
+                              f"`> project_url:: {project_url}`: they disagree. project_url is None when the "
+                              "read holds no such line, and the line's link when it does"))
     topics = outputs.get("math_topics", [])
     if not isinstance(topics, list) or len(topics) > MAX_TOPICS:
         errors.append(Problem("math_topics", "Expected a list of at most ten topics"))

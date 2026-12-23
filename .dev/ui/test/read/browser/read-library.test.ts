@@ -13,12 +13,12 @@ import { NO_PAPERS, papersBin, ReadStack } from '../stack.ts';
 
 let s: ReadStack;
 const skip = papersBin() ? false : NO_PAPERS;
-const A = 'AAAAAAAA', B = 'BBBBBBBB', C = 'CCCCCCCC';
+const A = 'AAAAAAAA', B = 'BBBBBBBB', C = 'CCCCCCCC', PAGE = 'https://example.org/3dgs-page/';
 
 before(async () => {
   if (skip) return;
   s = await ReadStack.start();
-  s.read({ citekey: 'kerbl2023', key: A, title: '3D Gaussian Splatting', components: ['anisotropic Gaussians', 'tile rasterizer'], contents: '### Problem\n\nNovel views in real time.', score: 8, code: 'https://example.org/3dgs' });
+  s.read({ citekey: 'kerbl2023', key: A, title: '3D Gaussian Splatting', components: ['anisotropic Gaussians', 'tile rasterizer'], contents: '### Problem\n\nNovel views in real time.', score: 8, code: 'https://example.org/3dgs', page: PAGE });
   await s.library([{ key: 'COLL0001', name: '3DV' }, { key: 'COLL0002', name: 'Splatting', parent: 'COLL0001' }, { key: 'COLL0003', name: 'Other' }], [
     { key: A, title: '3D Gaussian Splatting for Real-Time Radiance Field Rendering', citekey: 'kerbl2023', authors: ['Bernhard Kerbl'], date: '2023', venue: 'SIGGRAPH', collections: ['COLL0002'], pdf: 'PDFAAAAA', added: '2026-03-01T00:00:00Z' },
     { key: B, title: 'Depth Anything', citekey: 'yang2024', authors: ['Lihe Yang'], date: '2024', venue: 'CVPR', collections: ['COLL0001'], pdf: 'PDFBBBBB', added: '2026-02-01T00:00:00Z' },
@@ -39,7 +39,11 @@ test('the papers with their reads, the tree, the search and the filters; a read 
   const a = page.locator(`tr[data-read-row="${A}"]`);
   assert.equal(flat(await a.locator('[data-cell="Core components"]').textContent()), 'anisotropic Gaussians · tile rasterizer');
   assert.equal(flat(await a.locator('[data-cell="AI score"]').textContent()), '8');
-  assert.equal(await a.locator('[data-cell="Code"] a').getAttribute('href'), 'https://example.org/3dgs');
+  assert.equal(await a.locator('[data-cell="Code"] a[data-link="code"]').getAttribute('href'), 'https://example.org/3dgs');
+  // the project page's link stands beside the code's, in the same style; a paper with neither has none
+  assert.equal(await a.locator('[data-cell="Code"] a[data-link="project"]').getAttribute('href'), PAGE);
+  assert.deepEqual(await a.locator('[data-cell="Code"] a').allTextContents(), ['Code', 'Page']);
+  assert.equal(await page.locator(`tr[data-read-row="${B}"] [data-cell="Code"] a`).count(), 0);
   assert.equal(await a.locator('.read-paper-name').getAttribute('href'), 'zotero://open-pdf/library/items/PDFAAAAA');
   assert.deepEqual(await page.locator(`tr[data-read-row="${C}"] .read-flags .pill`).allTextContents(), ['No PDF', 'No citekey'], 'that it has no note is its state');
   assert.equal(flat(await page.locator('[data-coordinator]').first().textContent()).startsWith('No coordinator is named: notes cannot be asked from the page until one is.'), true);
@@ -65,6 +69,28 @@ test('the papers with their reads, the tree, the search and the filters; a read 
   await page.locator('.review').waitFor();
   assert.equal(new URL(page.url()).hash, `#/p/library/i/${encodeURIComponent(':openspec/papers/kerbl2023.md')}`);
   await page.locator('.review .doc-body').getByText('Novel views in real time.').waitFor();
+}));
+
+test('the paper\'s page links its project page beside its code, and both fit a phone', { skip }, () => withPage(s.hub, [`#/read/library/${A}`, { width: 375, height: 760 }] as const, async (o) => {
+  const page = o.page, e = entry(page, A);
+  await e.locator('.read-links a[data-link="project"]').waitFor();
+  assert.deepEqual(await e.locator('.read-links a').evaluateAll((xs) => xs.map((x) => `${x.getAttribute('data-link')} ${(x.textContent ?? '').trim()} ${x.getAttribute('href')}`)),
+    ['paper Open PDF zotero://open-pdf/library/items/PDFAAAAA', 'code Code https://example.org/3dgs', `project Project page ${PAGE}`]);
+  assert.equal(await e.locator('.read-links a[data-link="project"]').getAttribute('target'), '_blank');
+  // nothing stands out of the screen's width, on the paper's page and in the list's cards
+  const wide = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  assert.equal(await wide(), 0, 'the page is no wider than the phone');
+  const right = await e.locator('.read-links a[data-link="project"]').evaluate((x) => x.getBoundingClientRect().right);
+  assert.ok(right <= 375, `the project page's button ends at ${right}`);
+  await page.evaluate(() => { location.hash = '#/read/library'; });
+  const cell = page.locator(`tr[data-read-row="${A}"] [data-cell="Code"]`);
+  await cell.locator('a[data-link="project"]').waitFor();
+  assert.equal(await wide(), 0, 'the list is no wider than the phone');
+  const [code, project] = await cell.locator('a').evaluateAll((xs) => xs.map((x) => x.getBoundingClientRect().right));
+  assert.ok(code! < project! && project! <= 375, `the two links end at ${code} and ${project}`);
+  await page.evaluate((k) => { location.hash = `#/read/library/${k}`; }, B);
+  await entry(page, B).locator('.read-links a[data-link="paper"]').waitFor();
+  assert.equal(await entry(page, B).locator('.read-links a[data-link="project"]').count(), 0, 'a paper with no read has no project page');
 }));
 
 test('master marks a paper in the list and on its page: one mark, kept by the service, and a filter of the list', { skip }, () => withPage(s.hub, ['#/read/library'] as const, async (o) => {

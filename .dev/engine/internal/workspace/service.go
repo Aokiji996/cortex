@@ -200,7 +200,7 @@ func (w *W) Run(ctx context.Context, logs bool) error {
 	if err != nil {
 		fmt.Fprintf(w.Err, "left     the MCP servers: %v\n", err)
 	}
-	for _, s := range servers {
+	for _, s := range append(servers, w.always()...) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
@@ -292,6 +292,7 @@ func (w *W) Manage(what string) error {
 			if err := w.Answering(30 * time.Second); err != nil {
 				return err
 			}
+			w.settleDirect(true)
 		}
 		if err := w.keepServers(); err != nil {
 			fmt.Fprintf(w.Err, "note     the MCP servers: %v (cortex servers install <name> tries again)\n", err)
@@ -306,7 +307,11 @@ func (w *W) Manage(what string) error {
 		if err != nil {
 			fmt.Fprintf(w.Err, "left     the MCP servers: %v\n", err)
 		}
-		if err := w.control(what, append(w.Services(), servers...)); err != nil {
+		list := append(w.Services(), servers...)
+		if s := w.directService(); what != "start" && placed(s) {
+			list = append(list, s)
+		}
+		if err := w.control(what, list); err != nil {
 			return err
 		}
 	case "show":
@@ -317,11 +322,15 @@ func (w *W) Manage(what string) error {
 		return fmt.Errorf("no such thing to do with the services: %q (install, start, stop, restart, remove, check, show)", what)
 	}
 	if what == "stop" || what == "remove" {
-		w.say(map[string]string{"stop": "stopped", "remove": "removed"}[what], "cortex-hub, cortex-hub-papers and the MCP servers Cortex runs; the store in .dev/var stays")
+		w.say(map[string]string{"stop": "stopped", "remove": "removed"}[what], "cortex-hub, cortex-hub-papers, the MCP servers Cortex runs and the page for your devices; the store in .dev/var stays")
 		return nil
 	}
-	if err := w.Answering(30 * time.Second); err != nil || what == "restart" && !sys.Windows {
+	if err := w.Answering(30 * time.Second); err != nil {
 		return err
+	}
+	w.settleDirect(what == "restart")
+	if what == "restart" && !sys.Windows {
+		return nil
 	}
 	// The MCP servers were started too: on Windows one program runs them all.
 	servers, _ := w.shared()

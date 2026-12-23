@@ -23,7 +23,7 @@ reads again.
 | A worktree | Its own page at `#/p/<id>/w/<worktree>` (below, "Worktrees"): who holds it, its paper first when it holds one (below, "A paper's PDF"), what waits, what master sent that its holder has not read, what of it needs master, its items by state, and its own `openspec` folder as a tree |
 | A question | One or several options, master's own words, the line of what will be sent, Answer. An answer goes at once |
 | A review | The item by its kind (below), what it says (below, "What an item says"), `problem 2` at the end of the crumb while questions of that project wait, the margin of master's comments not sent yet (below, "Deciding and Send"), Reject (`r`), Approve with a note, Approve (`a`); what is said of the decision ("Approved · not sent yet"). The buttons go back to the list master came from; the keys open the next item waiting |
-| A file not in review | Any file a tree lists, at the same address a review has: the same viewer, read only, a grey "Not in review": no Reject or Approve, no diff (its diff button stands disabled, "No diff"). A file of a worktree's evidence takes comments (below, "What an item says"); a file of the merged docs takes none. A LaTeX source shows beside it the PDF of the document it belongs to, and says when that PDF is older than the source. When the file comes into review the view becomes its review without a reload; when an item leaves review while open, the view becomes read only and says how many unsent comments this browser keeps |
+| A file not in review | Any file a tree lists, at the same address a review has: the same viewer, read only, a grey "Not in review": no Reject or Approve, no diff (its diff button stands disabled, "No diff"). A file of a worktree's evidence takes comments (below, "What an item says"), and so does a source of a worktree's paper (below, "A paper's PDF"); a file of the merged docs takes none. A LaTeX source shows beside it the PDF of the document it belongs to, and says when that PDF is older than the source. When the file comes into review the view becomes its review without a reload; when an item leaves review while open, the view becomes read only and says how many unsent comments this browser keeps |
 | The vault | `#/vault`: the folders and notes of master's vault as a tree (`GET /v1/vault/tree`), a note opened read only in the page's viewers (`GET /v1/vault/doc`), and its tasks ticked in place (below, "The vault") |
 | A Read view | `#/read/<entry>`: **Library**, **Math**, **Candidates**, **Console** and **Learn**, the five entries under "Read" in the side menu, each a view of its own on the project `library` and the papers service (below, "The Read views") |
 
@@ -370,6 +370,8 @@ review at the last gate; then it is decided as any PDF.
 | Its comments | Written, kept and sent as any. Once sent they stay, unlike any other comment: on their words on the pages (a solid line), and in the margin under "1 comment sent: with the writer until it works it in", each card with its kind, its age, its words, "not read yet" or "read by the writer", and where the hub found it in the sources (`source`): "paper/sections/method.tex · lines 4–6 · by SyncTeX" (or "by its words"), a link that opens the source at those lines; or "Not found in the sources: <why>. The page and the words show the place."; "Being looked for in the sources." while the hub makes the SyncTeX data. A sent mark follows its words when the PDF is built again, as an unsent one does |
 | Since your comments | The Send of comments on it keeps the PDF master was shown in this browser's IndexedDB (`hub-ui-commented`, its own store, the last 6 PDFs); once the PDF changed, it is compared with that one: "2 changes since your comments", the pages marked, Every change, `f` (`src/commented.ts`, `pdfBaseOf` in `src/store-open.ts`) |
 | The writer deals with them | `review {need: false}` drops its comments: the cards and the marks go, and the PDF stays open |
+| Its sources | A `.tex` or `.bib` file of the document's folder (or below: `sections/02-method.tex`) that is not in review opens "Open for comments" in place of "Not in review", with no decision and no diff, under the line "Open for your comments at any time; it waits for no approval. Select words in the source or on the PDF, or draw a region on a page, then Send: the writer works each one into the paper." (a `.bib`, one column: "Select words, then Send: …"). Words selected in the source take Comment, Explain and Approve as anywhere; words or a region of the PDF beside it, as on the PDF's own page. A passage of the source is kept in this browser under the source's own name, bound to the source's hash, and the Send names the source (`{item: <the source>, hash, comments}`): the hub takes it to the paper's PDF, at its file and lines (contract, "A comment on a paper's source"). A region of the PDF, and Comment on the whole paper, are the PDF's own, bound to the PDF shown. The document is found as a source's PDF is (`documentPdf`), the paper being the item of that PDF; the deepest paper's folder that holds the source until the source is read (`paperOfSource` in `src/paper.ts`). A source of the merged docs, and one whose document's PDF is no item, stay read only; a source in review is reviewed as any LaTeX item, its comments its own round. A source that comes into review while a comment on it waits becomes its review, the comment found again by its words |
+| One list of the paper | The margin of a source and the PDF's own margin list the paper's comments whole (`paperDrafts`): those not sent, on the PDF and on each source not in review, in the order written, and those sent and still with the writer, each with its place: "Page 2 · words on one line", "02-method.tex · line 4". A click shows the place: a region in the PDF, a passage of the source shown in the source (both columns come back for it when one is shown alone), a passage of another source opens that source's page at its lines. Edit and Remove act on the comment where it is kept. A comment on a source, sent, stays marked in the source (a solid line) and in the list until the writer deals with it, as a region stays on the PDF. The head's count, "Comments n", the phone's foot, the tree's dot and the Paper row's "n not sent" count the paper's comments whole; the row's "n comments with the writer" counts the sent ones of both kinds |
 
 ## Deciding and Send
 
@@ -922,9 +924,37 @@ a pointer's hover, a drag or a key.
 | A graph | A tap lights the node it lands on or beside (22 px) and names it at the foot, with Open, Show only this part, and its place in Zotero; a swipe moves the graph, buttons zoom it |
 | A progress page's figures | Their tools stand under them, a comparison shows one item at a time (`../present/README.md`, "On a phone") |
 
-Orca chooses how sharp its picture of the page is, not the page: the page helps with larger words, by
-drawing PDFs and graphs anew when the window's density changes (`watchViewport`), and by repainting
-nothing while nothing moves.
+How sharp Orca's picture is: while anything moves it has one pixel for each px of the tab, whatever the
+tab's density, so a tab of the phone's own size is coarse there. With **`?phone=<width>`** in the
+address (280 to 640, before the `#`) the page lays itself out by that width and fills a larger tab with
+it, enlarged (`fitAsked` in `src/layout.ts`); PDFs and graphs are drawn for the pixels they are then
+seen with (`density`). `cortex phone` opens such a tab in the phone's shape (the workspace's README, "The
+page on your phone"). Only a phone, or a tab shown as one, follows it: a desk's window passes it over.
+The page helps besides with larger words, by drawing PDFs and graphs anew when the window's density or
+zoom changes (`watchViewport`), and by repainting nothing while nothing moves.
+
+A phone's own browser, which `cortex direct` lets in (the workspace's README, "The page in your phone's or
+tablet's own browser"), draws the page itself: as sharp as its screen, with its own selection and zoom.
+In the last two weeks of a sign-in to Tailscale, this computer's or the device's, `cortex direct` says so with
+the hub's health (`X-Cortex-Sign-In`), and a note over the inbox names the day (`src/signin.ts`).
+
+## On a tablet
+
+A tablet's window is larger than a phone's, so it has the desk's layout, worked by a finger:
+
+| Part | On a screen worked by fingers |
+|---|---|
+| What is pressed | 44 px or more, and what the desk shows under the pointer (a folder's Approve) always shown: `src/styles/touch.css`, whose rules ask for a screen whose first pointer is a finger. A window worked by a mouse has none of them |
+| Words selected | The browser's handles send no press and no release, so the menu follows the selection itself once it rests, where the last press was a finger's (`byFinger` in `src/layout.ts`). It stands under the words, since over them the browser shows its own menu; at the window's foot it stands over both |
+| A region | Drawn by a finger as by a mouse |
+| A picture | Shown whole, a finger that starts on it scrolls the page; zoomed in, the finger moves the picture |
+| A comment being written | Stays in sight when the device is turned: where the comments become a drawer, it opens |
+| A source | Its lines are wrapped, as in a phone's window (`byTouch`): the pane beside its PDF is narrower than they are |
+| A PDF's bar | On one line: its name gives way, and a new tab is its sign alone |
+| A figure of a progress page | Its tools stand in a row under it, 44 px each (`../present/README.md`, "On a phone") |
+
+`test/browser/tablet.test.ts` and `test/read/browser/tablet-read.test.ts` hold this. The browser's own boxes and
+lists follow the page's theme, not the device's (`color-scheme`, `app.css`).
 
 ## Keys
 
@@ -1130,7 +1160,7 @@ written (`test/unit/markdown.test.ts`, `math.test.ts`, `turns.test.ts`,
 | `src/tree.ts` | One `openspec` folder as a tree: built from `tree` and the worktree's items, its order, the marks (a deletion that waits), a file's type, what waits in a folder, the folders that are pages, the files Approve all takes, the key a fold is kept under, which folders stand unfolded on the way to the place shown (`wayTo`) |
 | `src/inbox.ts` | The rows of the inbox and of a project, and the inbox's sections; code per worktree and the link that opens VS Code; an agent type's name; a "things done" in words; what came to wait since the last read, for this browser's Notify |
 | `src/problems.ts` | A project's problems: its questions not answered, in the inbox's order, for the project or one worktree; the chip's words |
-| `src/paper.ts`, `src/ui/paper.tsx`, `src/columns.ts` | A paper: its rows on the project's page and the worktree's, its build's words, the merged paper nobody holds; a LaTeX source's columns, kept in this browser |
+| `src/paper.ts`, `src/ui/paper.tsx`, `src/columns.ts` | A paper: its rows on the project's page and the worktree's, its build's words, the merged paper nobody holds, the paper a source not in review belongs to and the paper's unsent comments whole; a LaTeX source's columns, kept in this browser |
 | `src/facts.ts` | What an item says: who marked it, changed since a decision, a deletion, evidence, a check or none on a gated document, approved without a check |
 | `src/build.ts` | What the review says of a LaTeX document's build: the line for one that waits or is being built, the failure with its error lines, nothing for a built one |
 | `src/compare.ts`, `src/commented.ts` | What a file is compared with (approved, the text at the Send of comments, the merge base, new); that text, kept in IndexedDB |
@@ -1138,8 +1168,10 @@ written (`test/unit/markdown.test.ts`, `math.test.ts`, `turns.test.ts`,
 | `src/answer.ts`, `src/drafts.ts` | A question's answer; what master wrote and has not sent, kept in this browser |
 | `src/away.ts` | The away switch and Notify's state in words: the hub's answer read defensively, the words beside the switch, the panel's sentences, a message that did not leave or may not have arrived as a row |
 | `src/keys.ts`, `src/keyreg.ts`, `src/keys-decide.ts`, `src/keys-pdf.ts` | A press as its key (Caps Lock, an input method), the guards (`gate`), the list of keys, the order `j k [ ]` walk, the words a key says when it cannot act; who a press reaches; `a`, `r`, `s` (`a` takes no picture master could not see); `i` |
+| `src/signin.ts` | The sign-ins to Tailscale that end soon, on a page that came over `cortex direct` |
 | `src/side.ts` | The side menu's width: by its rows, by hand, and what gives way to the reading column |
 | `src/phone-tap.ts`, `src/ui/phone.tsx`, `src/ui/phone-review.tsx`, `src/styles/phone.css` | A phone's window (above, "On a phone"): what a tap takes, the head of a view that fills the window, the foot of a review and the file's own view, and every rule of its look |
+| `src/styles/touch.css` | A tablet (above, "On a tablet"): the sizes of the desk's layout on a screen worked by fingers |
 | `src/layout.ts`, `src/paths.ts`, `src/tabs-guard.ts`, `src/parts.ts` | The widths of the drawers, what counts as a phone's window, and the growth of a wide one; short paths; the guard against too many tabs; a part loaded on first use that is gone after a new build |
 | `src/markdown.ts`, `src/sanitize.ts`, `src/text.ts` | A doc's text as safe markup; the allow-list; words cut short, sizes, and the direction controls |
 | `src/math.ts`, `src/math-guard.ts`, `src/diagram.ts`, `src/diagram-map.ts`, `src/diagram-svg.ts`, `src/pele.ts` | Formulas by KaTeX within their bounds; mermaid diagrams by pele (loaded on first use), their SVG's allow-list, and where the parts of a drawing stand in its source (a comment on a part, its mark, what changed). pele is the git submodule `.dev/vendor/pele`, built by `.dev/vendor/pele.sh`; `package.json` names it as `file:../vendor/pele` |
@@ -1154,7 +1186,7 @@ written (`test/unit/markdown.test.ts`, `math.test.ts`, `turns.test.ts`,
 | `src/read/` | The Read views (above, "The Read views"): `entries` (the five entries, the frame, the side menu's part, the inbox's section, the keys' list), `api` (the requests to the papers service and the coordinator's line), `coordinator` and `asked` (who the coordinator is in words; what this tab asked for), `library`, `math`, `learn*`, `graph*` (the graph of the Library and the study graph of Math and Learn, with the wiki: their data, their layout, their drawing), `console*`, `candidate*`, `work-*` (the Console's and Candidates' lists), `rows`, `needs`, `follow*` (the inbox's rows), `views.css` (their look, put into the page when a view loads) |
 | `test/read/` | Their tests: `unit/` (the pure parts), `browser/` (each view, the inbox's rows and one run through the real hub), `stack.ts` (the papers service, the stand-in Zotero and the stand-in hub together), `lesson.ts` (a lesson's files) |
 | `test/hub.ts`, `test/harness.ts` | The stand-in hub; what a browser test stands on (above, "Build and test") |
-| `test/phone.ts` | A phone's window in the tests: Orca's tap, words tapped, and what is too small for a finger. The tests that use it are `test/browser/phone*.test.ts` and `test/read/browser/phone-graph.test.ts` |
+| `test/phone.ts` | A phone's window in the tests: Orca's tap, words tapped, and what is too small for a finger. The tests that use it are `test/browser/phone*.test.ts`, `test/browser/tablet.test.ts` and `test/read/browser/phone-graph.test.ts` |
 | `test/built.mjs` | Runs a command on a build of its own: builds into a scratch folder, names it in `HUB_UI_DIST`, removes it after |
 | `test/demo.ts`, `test/sample.ts`, `test/fixtures/` | The demo; sample documents, PDFs and pictures the tests write |
 | `test/unit/`, `test/browser/` | The unit tests (pure parts and the store against a stand-in `fetch`) and the browser tests, one file per feature; `test/browser/kept.test.ts` is one walk through the whole page |

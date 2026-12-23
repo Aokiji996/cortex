@@ -10,7 +10,7 @@ import {
 } from '../../../src/read/data.ts';
 import type { Paper, PaperRead } from '../../../src/read/types.ts';
 
-const read = (more: Partial<PaperRead> = {}): PaperRead => ({ path: 'a2025.md', citekey: 'a2025', core_components: '', ai_score: 0, code_url: '', contents: 'empty', ...more });
+const read = (more: Partial<PaperRead> = {}): PaperRead => ({ path: 'a2025.md', citekey: 'a2025', core_components: '', ai_score: 0, code_url: '', project_url: '', contents: 'empty', ...more });
 const paper = (more: Partial<Paper> = {}): Paper => ({
   key: 'ABCD1234', citekey: 'a2025', type: 'journalArticle', title: 'Depth Pro', authors: ['Aleksei Bochkovskii'], year: '2025', date: '', venue: '', doi: '', arxiv: '',
   url: '', collections: [], added: '', pdf: 'PDF00001', reads: 1, read: read(), watch: null, ...more,

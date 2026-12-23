@@ -61,8 +61,8 @@ workspace from its own place.
 | `$PY $S/parse_pdf.py <pdf> --cache ~/.cortex/.dev/var/read/parses/<citekey>/parsed_output.json --quiet` | The PDF's text, page by page, into the parse cache; a cache of this same PDF is kept | the PDF cannot be opened |
 | `$PY $S/extract-images.py <pdf> <dir>` | The PDF's figures into a temporary folder, to look at | |
 | `$PY $S/math_index.py --lines` | The chapters and the topics as lines: the vault's, and the chapters of the checkout it is run from | |
-| `$PY $S/write_read.py new --citekey <citekey> --key <KEY> --att-key <ATTKEY> --pages <n> --title "<title>"` | Writes the frame of the read, `openspec/papers/<citekey>.md`, in the worktree it is run from: the frontmatter, the title and the empty sections, with no project page's line, and `## Paper state` as the template's block with its values `no read`, `0`, `0`, `0`, `None`. Answers `made` or `there` (a read that stands is left as it is), the `file` and the `item` | it is run outside a worktree, or in the main checkout; a key holds a space |
-| `$PY $S/check_read.py openspec/papers/<citekey>.md` | Checks the read's file: its format (rule `paper-note`), the project page's line when there is one (one HTTP(S) link, once, between the title and `## Core components`, not the code link, and no page of GitHub's or GitLab's repositories, of arXiv or of a DOI's address), the Contents skeleton, with the `- Why:` line and the `- From:` chain under every innovation and no `- Inspired by` point left under Motivation (warnings), the page links against the attachment and its pages, the math links against the index, and the paper state: the template's block, with master's `status`, `rate` and `interesting_rate` at the template's values (an error for any other), or the old two lines (a warning that names the block). Prints errors and warnings, each with the file's line | an error stands (exit 1); the file cannot be read (exit 2) |
+| `$PY $S/write_read.py new --citekey <citekey> --key <KEY> --att-key <ATTKEY> --pages <n> --title "<title>"` | Writes the frame of the read, `openspec/papers/<citekey>.md`, in the worktree it is run from: the frontmatter, the title and the empty sections, with no project page's line, and `## Paper state` as the template's block with its values `no read`, `0`, `0`, `0`, `None`, `None`. Answers `made` or `there` (a read that stands is left as it is), the `file` and the `item` | it is run outside a worktree, or in the main checkout; a key holds a space |
+| `$PY $S/check_read.py openspec/papers/<citekey>.md` | Checks the read's file: its format (rule `paper-note`), the project page's line when there is one (one HTTP(S) link, once, between the title and `## Core components`, not the code link, and no page of GitHub's or GitLab's repositories, of arXiv or of a DOI's address), the Contents skeleton, with the `- Why:` line and the `- From:` chain under every innovation and no `- Inspired by` point left under Motivation (warnings), the page links against the attachment and its pages, the math links against the index, and the paper state: the template's block, with master's `status`, `rate` and `interesting_rate` at the template's values (an error for any other) and `project_url` the project page's link or `None` when the read holds no such line (an error that names both when they disagree), or the old two lines (a warning that names the block). Prints errors and warnings, each with the file's line | an error stands (exit 1); the file cannot be read (exit 2) |
 
 - **`item`** in a script's answer is what the hub's `review` takes: the file's path from the
   worktree's top.
@@ -70,12 +70,13 @@ workspace from its own place.
   nothing in it after `new`.
 - **The project page's line,** `Project page: <link>`, is the one line the reader may write
   between the title and `## Core components`, and only for a paper that has such a page. The
-  check names a wrong one as it names a wrong `code_url`.
+  check names a wrong one as it names a wrong `code_url`. The block's `project_url` holds the
+  same link, or `None` when there is no such line.
 - **The paper state** is the block of the note's region `paper_state` in the vault's template,
   character for character: `%%`, then `> status:: no read`, `> rate:: 0`,
-  `> interesting_rate:: 0`, `> ai_score:: <0 to 10>`, `> code_url:: <the link, or None>`, then
-  `%%`. Master's three fields keep the template's values in a read; the reader fills in the
-  last two. These two `%%` lines are the only ones a read holds.
+  `> interesting_rate:: 0`, `> ai_score:: <0 to 10>`, `> code_url:: <the link, or None>`,
+  `> project_url:: <the link, or None>`, then `%%`. Master's three fields keep the template's
+  values in a read; the reader fills in the last three. These two `%%` lines are the only ones a read holds.
 
 ## A math chapter
 
@@ -116,8 +117,11 @@ Each doc gets one line with its state:
 | `gone` | The record knows the doc, and the project no longer holds it | moves the vault's file to the vault's `.trash` while it is still what the script wrote; a note stays as it is |
 
 - **A paper's read** goes into its note, found by `zotero_item_key`: the regions
-  `core_components` and `contents`, and the lines `ai_score` and `code_url` of `paper_state`,
-  taken from the read's block, or from its old two lines in a read approved before the block.
+  `core_components` and `contents`, and the lines `ai_score`, `code_url` and `project_url` of
+  `paper_state`, taken from the read's block, or from its old two lines and its project page's
+  line in a read approved before the block. A note whose block has no `project_url` line yet,
+  as a note made before the template held it, gets the line after `code_url`; the doc's line
+  then names `project_url` among the parts written.
   The note has no region for the project page: when the read holds one, the region
   `core_components` opens with the line `Project page: <link>` and an empty line. The dry run
   and the merge name it on the doc's line, `project page: <link>`, when they write that region.
@@ -186,7 +190,7 @@ the vault is made only for the rows master approved in the job's preview.
 | `s2_limiter.py` | the search's and the venues' calls of Semantic Scholar, paced together | |
 | `sync-zotero-collections-to-obsidian.py`, `rename_notes.py`, with `render-note-path-template.py` | `sync` | `sync` |
 | `import_candidates.py` | `import` | `import-candidates` |
-| `zotero_upkeep.py` | no job: asked for in words, decided in the chat | `zotero-upkeep` |
+| `zotero_upkeep.py`, with `publication.py` | no job: asked for in words, decided in the chat | `zotero-upkeep` |
 
 Their places are the vault's (`paths.py`): the anchors in `02-papers/anchors`, and in
 `02-papers/library` the collections' pages, the venue watch's record (`venue-watch.json`), the

@@ -33,7 +33,8 @@ export interface Collection { key: string; name: string; path: string; parent: s
 /** A paper's read in the library project: `path` its name in the reads folder (`<citekey>.md`; in the project it is
  *  `openspec/papers/<path>`). */
 export interface PaperRead {
-  path: string; citekey: string; core_components: string; ai_score: number; code_url: string;
+  /** `code_url` and `project_url` are links, '' for none. */
+  path: string; citekey: string; core_components: string; ai_score: number; code_url: string; project_url: string;
   contents: 'filled' | 'empty' | 'bad' | string;
 }
 
@@ -46,8 +47,9 @@ export type Status = 'no read' | 'reading' | 'finished';
 /** What master says of a paper, by the names of the lines in its note in the vault; a rate is 1 to 10, 0 for none. */
 export interface Own { status: Status; rate: number; interesting_rate: number }
 
-/** A paper's note in the vault: its name in the vault's `02-papers`, and why its lines are not read, when they are not. */
-export interface VaultNote { path: string; problem: string }
+/** A paper's note in the vault: its name in the vault's `02-papers`, why its lines are not read, when they are not, and
+ *  the project page's link of its block ('' for none, and for a note of the five lines of before). */
+export interface VaultNote { path: string; problem: string; project_url: string }
 
 /** One paper of Zotero, with its PDF's attachment key, its read, its venue watch row, its note in the vault
  *  and what master says of it (none from a papers service older than these). */

@@ -15,7 +15,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"runtime"
 	"sort"
 	"strconv"
 	"strings"
@@ -268,7 +267,7 @@ func (w *W) prepare(s shared) (bool, error) {
 		return false, err
 	}
 	if exec.Command(pythonIn(env), "-c", "").Run() != nil {
-		if err := w.uv("venv", "--quiet", "--clear", "--python", python312(), env); err != nil {
+		if err := w.uv("venv", "--quiet", "--clear", "--python", "3.12", env); err != nil {
 			return false, err
 		}
 	}
@@ -291,15 +290,6 @@ func (w *W) prepare(s shared) (bool, error) {
 		return false, err
 	}
 	return true, os.WriteFile(filepath.Join(env, made), []byte(want+"\n"), 0o644)
-}
-
-// python312 names the Python of the environments. On Windows for ARM it is the one for x64, which runs
-// there too: some packages have no build for ARM on Windows.
-func python312() string {
-	if sys.Windows && runtime.GOARCH == "arm64" {
-		return "cpython-3.12-windows-x86_64-none"
-	}
-	return "3.12"
 }
 
 // uv runs uv, with its cache and its Pythons in the workspace.

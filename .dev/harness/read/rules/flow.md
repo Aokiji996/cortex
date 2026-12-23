@@ -223,7 +223,7 @@ in review and no merge. Each task is a job of the Console, kept by the papers se
 | `venue_watch`, `venue_state`, `venue_resolve`, `venue_undo` | Console, or in words | `venue` |
 | `sync`: Sync the library | Console, or in words | `sync` |
 | `import`: Import candidates | Candidates, on the papers master ticked | `import-candidates` |
-| Zotero's duplicates and old reading times | in words only; no job | `zotero-upkeep` |
+| Zotero's duplicates, its published preprints, its papers in no collection, and its cleaning | in words only; no job | `zotero-upkeep` |
 
 | Step | What happens | Who | Master |
 |---|---|---|---|
@@ -269,7 +269,7 @@ checkout: first its dry run, then the merge (skill `read-tools`, "The merge to t
 
 | Finished in the project | Goes to |
 |---|---|
-| A paper's read | its note in the vault's `02-papers`: the regions `core_components` (the project page's line first, when the read holds one) and `contents`, and the lines `ai_score` and `code_url`. The topics it proposes are filed in `05-math/topics.md` |
+| A paper's read | its note in the vault's `02-papers`: the regions `core_components` (the project page's line first, when the read holds one) and `contents`, and the lines `ai_score`, `code_url` and `project_url` (added after `code_url` in a note whose block has no such line yet). The topics it proposes are filed in `05-math/topics.md` |
 | A math chapter | the vault's `05-math/<category>/<Chapter>.md` |
 | A lesson's docs | the vault's `04-learn/<topic>/…` |
 

@@ -29,6 +29,10 @@
 /.codex/config.toml
 /.agents/mcp_config.json
 /mcp.local.json
+# The phone the page is opened for on this machine (cortex phone)
+/phone.local.json
+# The devices let in to the page on this machine (cortex direct), by the pattern of direct.local.example.json
+/direct.local.json
 # Claude Code's own record of which project servers master enabled on this machine
 /.claude/settings.local.json
 # The install step's record of what it wrote on this machine, each file with its hash

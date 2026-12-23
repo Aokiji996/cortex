@@ -868,7 +868,7 @@ export class Store {
   markUnseen(n: number, how: 'undrawn' | 'flat' | null): void { markUnseen(this, n, how); }
   setComposing(on: boolean): void { if (this.state.composing !== on) this.set({ composing: on, ...(on ? {} : { sendAsIs: '' }) }); }
   addDraft(anchor: Anchor | null, text: string, kind?: DraftKind): void { addDraft(this, anchor, text, kind); }
-  editDraft(id: string, text: string): void { editDraft(this, id, text); }
+  editDraft(id: string, text: string, at?: { project: string; item: string }): void { editDraft(this, id, text, at); }
   dropDraft(id: string, at?: { project: string; item: string }): void { dropDraft(this, id, at); }
   dropHeldBack(project: string, item: string): void { dropHeldBack(this, project, item); }
   placed(found: Record<string, [number, number] | null>): void { placed(this, found); }

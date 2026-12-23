@@ -22,8 +22,9 @@ import type { Passage } from '../../types.ts';
 import { openLightbox, pictures as enlargeable } from '../lightbox.tsx';
 
 /** The passage to mark of a comment master has not sent: `id` is `d:<id>`, or `d:` for the one being written; `kind` the
- *  comment's (`explain`, `approve`), set on its mark as `data-kind`. A comment master sent is not marked. */
-export interface TextMark { id: string; anchor: Passage; kind?: 'explain' | 'approve' }
+ *  comment's (`explain`, `approve`), set on its mark as `data-kind`. A comment master sent is not marked, save one on a
+ *  paper's source, kept with the paper's PDF until the writer deals with it (`sent`, `id` `c:<id>`): a solid line. */
+export interface TextMark { id: string; anchor: Passage; kind?: 'explain' | 'approve'; sent?: boolean }
 
 const nameOf = (path: string) => path.slice(path.lastIndexOf('/') + 1);
 const dirOf = (path: string) => path.slice(0, path.lastIndexOf('/') + 1);
@@ -41,7 +42,7 @@ export function Head({ path, properties }: { path: string; properties: [string, 
 /** Takes every comment's mark off a drawn text. */
 export function clearMarks(root: HTMLElement): void {
   for (const m of root.querySelectorAll('mark.hl')) m.replaceWith(...m.childNodes);
-  for (const el of root.querySelectorAll<HTMLElement>('.hl-lines')) { el.classList.remove('hl-lines'); delete el.dataset.comment; delete el.dataset.draft; delete el.dataset.kind; }
+  for (const el of root.querySelectorAll<HTMLElement>('.hl-lines')) { el.classList.remove('hl-lines'); delete el.dataset.comment; delete el.dataset.draft; delete el.dataset.sent; delete el.dataset.kind; }
   root.normalize();
 }
 
@@ -49,7 +50,7 @@ export function clearMarks(root: HTMLElement): void {
 export function markAll(root: HTMLElement, marks: TextMark[]): Record<string, [number, number] | null> {
   const found: Record<string, [number, number] | null> = {};
   for (const m of marks) {
-    found[m.id.slice(2)] = markPassage(root, m.anchor, { comment: m.id, draft: '', ...(m.kind ? { kind: m.kind } : {}) });
+    found[m.id.slice(2)] = markPassage(root, m.anchor, { comment: m.id, ...(m.sent ? { sent: '' } : { draft: '' }), ...(m.kind ? { kind: m.kind } : {}) });
   }
   return found;
 }

@@ -201,12 +201,17 @@ build after an edit.
 
 The PDF beside the main file is open to master in every worktree, whether or not a text is in
 review. It waits for no one and takes no approval until the writer puts it in review at the
-last gate.
+last gate. Master comments on the paper's sources too: a comment on a passage of a `.tex` or
+`.bib` that is not in review is kept on the PDF, with the PDF's own comments.
 
 - **A comment on a region of it** reaches the writer through `read`, like any comment. Beside
   the page, the region (`where`) and the words under it, it carries `source`: the file from
   the worktree's top and its lines (`by` is `synctex` or `words`), or `unresolved` with why.
   Where it is unresolved, the page and the words show the place.
+- **A comment on a passage of a source** comes on the PDF the same way, and names the place
+  itself: its anchor holds `file` and `lines` with the words, its `source` is that file and
+  those lines with `by: master`, and `where` says them. It is dealt with as any comment on the
+  PDF.
 - **A comment on wording or layout** is worked into the section it lies in, the file and the
   lines `source` names.
 - **A comment that changes what the paper claims** is no wording. It enters at the proposal or

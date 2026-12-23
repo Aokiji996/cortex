@@ -7,6 +7,8 @@ import (
 	"database/sql"
 	"errors"
 	"io"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -306,6 +308,40 @@ func TestAListWritesNothingAndNamesWhatStays(t *testing.T) {
 }
 
 // tar makes a link before the folder it leads to, and Windows then takes it for a link to a file.
+// Zotero writes its database while it is open, so a pack waits for its end.
+func TestAPackWaitsUntilZoteroIsClosed(t *testing.T) {
+	w, said := open(t)
+	zotero := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
+	defer func(was string) { zoteroOpen = was }(zoteroOpen)
+	zoteroOpen = zotero.URL
+	file := filepath.Join(t.TempDir(), "all.tar.gz")
+	must(t, w.Pack(Pack{File: file})) // its library lies elsewhere
+	if !strings.Contains(said.String(), "Zotero's library") {
+		t.Errorf("it does not say that the library stays:\n%s", said)
+	}
+	must(t, os.Remove(file))
+	write(t, w.path(".zotero", "zotero.sqlite"), "x")
+	said.Reset()
+	if err := w.Pack(Pack{File: file}); err == nil || !strings.Contains(err.Error(), "close it") || taken(file) {
+		t.Errorf("a pack was made beside an open Zotero: %v", err)
+	}
+	must(t, w.Pack(Pack{List: true}))
+	if !strings.Contains(said.String(), "close it before you pack") {
+		t.Errorf("a list does not say it:\n%s", said)
+	}
+	zotero.Close()
+	must(t, w.Pack(Pack{File: file}))
+	home := t.TempDir()
+	unpackInto(t, file, home)
+	said.Reset()
+	there, err := Open(filepath.Join(home, packed), said, said)
+	must(t, err)
+	must(t, there.Settle())
+	if got := read(t, there.path(".zotero", "zotero.sqlite")); got != "x" || !strings.Contains(said.String(), "Data Directory Location") {
+		t.Errorf("the library is %q and it says:\n%s", got, said)
+	}
+}
+
 // The servers Cortex runs come back by cortex setup: only another program's are left to the user.
 func TestAPackNamesTheServersOfOthersAlone(t *testing.T) {
 	if _, err := exec.LookPath("node"); err != nil {

@@ -204,7 +204,8 @@ function FileRow({ project, e, depth, open, kept }: { project: string; e: Entry;
   const k = markOf(e.item), type = typeOf(e), gone = !!e.item?.gone, evidence = e.item?.state === 'evidence' || (!e.item && !!e.file?.evidence);
   const what = type === 'image' ? 'a picture' : type === 'text' ? 'a text' : type === 'other' ? 'not drawn by the page' : '';
   const facts = e.item ? factsOf(e.item).filter((f) => f.mark !== 'gone').map((f) => f.words) : [];
-  const unsent = e.item ? unsentOf(project, e.name, kept) : 0, held = !!e.item?.held;
+  // a file not in review holds master's unsent comments too: evidence, a paper's source
+  const unsent = e.item || e.file ? unsentOf(project, e.name, kept) : 0, held = !!e.item?.held;
   const nocheck = !!e.item && noCheckStands(e.item);
   const toSend = unsent ? `${plural(unsent, 'comment')} of yours wait${unsent === 1 ? 's' : ''} for the Send` : held ? 'your approval waits for the Send' : '';
   const words = [evidence ? 'evidence: read, not decided on' : k.words, ...facts.filter((f) => f !== 'Read, not decided on'), toSend].filter(Boolean).join('; ');

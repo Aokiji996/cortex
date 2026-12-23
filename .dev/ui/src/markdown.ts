@@ -221,8 +221,8 @@ function obsidianTags(md: Md): void {
   });
 }
 
-const PAPER_FIELD = /^(status|rate|interesting_rate|ai_score|code_url)::[ \t]*(.*)$/i;
-type PaperFields = Partial<Record<'status' | 'rate' | 'interesting_rate' | 'ai_score' | 'code_url', string>>;
+const PAPER_FIELD = /^(status|rate|interesting_rate|ai_score|code_url|project_url)::[ \t]*(.*)$/i;
+type PaperFields = Partial<Record<'status' | 'rate' | 'interesting_rate' | 'ai_score' | 'code_url' | 'project_url', string>>;
 type RenderEnv = { ctx: DocContext; fields: PaperFields; stateDrawn?: boolean };
 
 function readPaperFields(rows: string[], from: number, to: number, fields: PaperFields): void {
@@ -244,15 +244,21 @@ function paperStars(value: string | undefined): string {
   return `<span class="paper-stars" title="${count} of 5">${'★'.repeat(count)}${'☆'.repeat(5 - count)}</span>`;
 }
 
+/** A link field of the paper state as the card shows it: the words that open it, or the words for none (`None`, no line). */
+function paperLink(value: string | undefined, ctx: DocContext, open: string, none: string): string {
+  const url = value ?? '';
+  return /^https?:\/\/\S+$/i.test(url) && URL.canParse(url) ? `${linkOpen(url, ctx)}${open}</a>` : none;
+}
+
 function paperStateCard({ fields, ctx }: RenderEnv, source: string): string {
-  const code = fields.code_url ?? '';
-  const link = /^https?:\/\/\S+$/i.test(code) && URL.canParse(code) ? `${linkOpen(code, ctx)}Open code</a>` : 'no code';
+  // a block of the five lines of before has no project_url: no page
   return '<div class="paper-state"><dl data-nodiff="">'
     + `<div><dt>Status</dt><dd><span class="paper-status">${esc(fields.status || '—')}</span></dd></div>`
     + `<div><dt>Rate</dt><dd>${paperStars(fields.rate)}</dd></div>`
     + `<div><dt>Interest</dt><dd>${paperStars(fields.interesting_rate)}</dd></div>`
     + `<div><dt>AI score</dt><dd>${paperNumber(fields.ai_score) ?? '—'}</dd></div>`
-    + `<div><dt>Code</dt><dd>${link}</dd></div></dl>\n${source}</div>\n`;
+    + `<div><dt>Code</dt><dd>${paperLink(fields.code_url, ctx, 'Open code', 'no code')}</dd></div>`
+    + `<div><dt>Project page</dt><dd>${paperLink(fields.project_url, ctx, 'Open page', 'no page')}</dd></div></dl>\n${source}</div>\n`;
 }
 
 interface Admonition { kind: string; title: string; titleLine?: number; collapse: 'open' | 'closed' | ''; body: Token[] }

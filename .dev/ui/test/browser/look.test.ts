@@ -7,7 +7,7 @@
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Page } from 'playwright-core';
-import { closeChrome, doc, Hub, itemAt, unfoldAll, unfoldDirs, withPage, type StandIn } from '../harness.ts';
+import { chrome, closeChrome, doc, Hub, itemAt, unfoldAll, unfoldDirs, withPage, type StandIn } from '../harness.ts';
 
 let h: Hub, cc: StandIn;
 const P = 'depth-estimation-with-a-frozen-encoder', W = 'add-the-scale-invariant-head-26-12-21';
@@ -99,3 +99,22 @@ test('the gear has no Design row; an address or a browser that names a design th
     assert.equal(new URL(page.url()).hash, '#/inbox');
   }
 }));
+
+test('what the browser itself draws, such as an empty box, follows the page\'s theme where the device has the other one', async () => {
+  for (const [device, page_] of [['dark', 'light'], ['light', 'dark']] as const) {
+    const context = await (await chrome()).newContext({ viewport: { width: 1280, height: 800 }, colorScheme: device });
+    try {
+      const page = await context.newPage();
+      await page.goto(`${h.url}/${itemAt(P, ITEM)}`);
+      await page.locator('.review[data-ready]').waitFor();
+      await page.evaluate((t) => { document.body.dataset.theme = t; }, page_);
+      const box = await page.evaluate(() => {
+        const i = document.querySelector('.app')!.appendChild(document.createElement('input'));
+        i.style.cssText = 'all:revert;position:fixed';
+        return { scheme: getComputedStyle(i).colorScheme, ground: getComputedStyle(i).backgroundColor };
+      });
+      assert.equal(box.scheme, page_);
+      assert.equal(Number(box.ground.match(/\d+/)![0]) < 128, page_ === 'dark', `${box.ground} in the ${page_} theme`);
+    } finally { await context.close(); }
+  }
+});

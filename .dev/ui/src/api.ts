@@ -6,6 +6,7 @@ import {
   type SendResult, type StreamType, type Tree, type VaultTree, type Worktree, type WorktreePage,
 } from './types.ts';
 import { docPathOf, worktreeOf } from './names.ts';
+import { readSignIn } from './signin.ts';
 
 export class ApiFailure extends Error {
   status: number;
@@ -112,7 +113,11 @@ export class Api {
   }
 
   // ---- the requests of the page ----
-  health(): Promise<Health> { return this.get('v1/health'); }
+  /** The hub's health, and on a page that came over `cortex direct` the sign-ins to Tailscale that end soon. */
+  async health(): Promise<Health> {
+    const res = await this.call('GET', 'v1/health'), signIn = readSignIn(res.headers.get('X-Cortex-Sign-In'));
+    return { ...await res.json() as Health, ...(signIn ? { signIn } : {}) };
+  }
   projects(): Promise<Project[]> { return this.get('v1/projects'); }
   /** Forgets a project whose folder is gone (`there: false`); refused (409) while the folder is there. */
   forgetProject(id: string): Promise<unknown> { return this.request('DELETE', `v1/projects/${enc(id)}`); }

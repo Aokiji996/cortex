@@ -12,6 +12,11 @@
 // drawn on their words, and in the margin with where the hub found them in the sources, until the
 // writer deals with them.
 //
+// A source of a paper of a worktree (a .tex or .bib file of a document's folder) that is not in review is open for
+// master's comments too, kept with the paper (src/paper.ts): a passage of the source is kept under the source's own name
+// and goes, at the Send, to the paper's PDF; a region of the PDF beside it is the PDF's own. Its head says "Open for
+// comments", and its margin, as the PDF's own page, lists every comment of the paper, each with its place.
+//
 // A LaTeX source shows both columns, the source and its PDF, or one of them alone across the width:
 // the switch in the line under the head, or l, kept in this browser (src/columns.ts). An address with lines
 // (`…/L4-5`, src/route.ts) opens the source at them.
@@ -43,13 +48,15 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { anchorWords, isPictureRegion, isRegion, readAnchor, texLines } from '../anchor.ts';
+import { paperDrafts, paperOfSource } from '../paper.ts';
+import { entryOf } from '../send.ts';
 import { COLUMNS, keepColumns, keptColumns, onColumns, type Columns } from '../columns.ts';
 import { buildSays, type BuildSays } from '../build.ts';
-import { holds } from '../layout.ts';
+import { byFinger, holds, watchViewport } from '../layout.ts';
 import { NO_BASE, onStep } from '../changes.ts';
 import { parseDiff } from '../difftext.ts';
 import { itemKey, vscodeLink } from '../inbox.ts';
-import { beside, docPathOf, fileName, shortName, treeKey, worktreeOf } from '../names.ts';
+import { beside, docPathOf, fileName, partsOf, shortName, treeKey, worktreeOf } from '../names.ts';
 import type { DocContext } from '../markdown.ts';
 import { progressProject } from '../markdown.ts';
 import type { DocPick } from '../diagram.ts';
@@ -69,7 +76,7 @@ import { decidedWords, DecideButtons, NoteBox } from './review-decide.tsx';
 import { Crumb, DiffBox, FactsLine, flipDiff, ItemFacts, NoDiffBox } from './review-head.tsx';
 import { usePhone } from './phone.tsx';
 import { PhoneFile, PhoneFoot, PhoneTitle, PickedFoot, useTaps } from './phone-review.tsx';
-import { regionDrawn, SelMenu, type Picked } from './selmenu.tsx';
+import { regionDrawn, selectedAt, SelMenu, type Picked } from './selmenu.tsx';
 import { DocView, type TextMark } from './viewers/doc.tsx';
 import { viewerOf } from './viewers/index.ts';
 import { OtherView } from './viewers/other.tsx';
@@ -118,8 +125,13 @@ export function ReviewView({ project, item, s, store, lines }: { project: string
     // evidence of a worktree takes master's comments, read and decided on never: the hub makes an evidence item of the
     // first comment sent on it. Nothing of the merged docs is an item: evidence there is read only
     const evidence = !!listed.evidence && !!wt;
-    const stand: Item = { project, worktree: wt, item, kind: roKind, state: evidence ? 'evidence' : 'needs_review', by: '', base: '', at: listed.modified_at, comments: [] };
+    // a source of a paper of a worktree takes master's comments at any time, kept with the paper: the PDF beside it, once
+    // read, names the document it belongs to by the hub's rule
+    const pdf = o?.ro && o.compiled && 'path' in o.compiled ? o.compiled.path : undefined;
+    const paper = evidence ? null : paperOfSource(list, item, pdf);
+    const stand: Item = { project, worktree: wt, item, kind: roKind, state: evidence ? 'evidence' : paper ? 'standing' : 'needs_review', by: '', base: '', at: listed.modified_at, comments: [] };
     if (evidence) return <Review key={`${project}\u001f${item}\u001fev`} it={stand} ro={false} o={o?.ro ? o : null} s={s} store={store} back={back} lines={lines} />;
+    if (paper) return <Review key={`${project}\u001f${item}\u001fpaper`} it={stand} ro={false} paper={paper} o={o?.ro ? o : null} s={s} store={store} back={back} lines={lines} />;
     return <Review key={`${project}\u001f${item}\u001fro`} it={stand} ro o={o?.ro ? o : null} s={s} store={store} back={back} lines={lines} />;
   }
   if (!it && path && !tree && !s.treeFailed[key]) return <section class="view"><div class="titlerow">{back}<div class="crumb"><b>{shortName(item)}</b></div></div>
@@ -152,14 +164,30 @@ function PaneSwitch({ pane, onPane }: { pane: 'source' | 'pdf'; onPane(p: 'sourc
   </span>;
 }
 
-function Review({ it, ro, o, s, store, back, lines }: { it: Item; ro: boolean; o: Open | null; s: State; store: Store; back: ComponentChildren; lines?: [number, number] | undefined }) {
+/** `paper`: the paper's PDF item when the file is a source of it that is not in review: the file takes master's
+ *  comments, kept with the paper. */
+function Review({ it, ro, o, s, store, back, lines, paper = null }: { it: Item; ro: boolean; o: Open | null; s: State; store: Store; back: ComponentChildren; lines?: [number, number] | undefined; paper?: Item | null }) {
   const [compose, setComposeNow] = useState<Compose | null>(null);
   const [kept, setKept] = useState<Columns>(keptColumns);
-  useEffect(() => onColumns(setKept), []);
+  // both columns for a moment, to show a comment that lies in the column hidden; master's next pick ends it
+  const [force, setForce] = useState<Columns | null>(null);
+  useEffect(() => onColumns((c) => { setKept(c); setForce(null); }), []);
   // opened at some lines of the source: the source is shown, beside the PDF when master keeps the PDF alone
   // in a phone's window one of the two is shown, by a switch of its own that leaves the columns kept as they are
   const phone = usePhone(), [pane, setPane] = useState<'source' | 'pdf'>(!lines && kept === 'pdf' ? 'pdf' : 'source');
-  const cols: Columns = phone ? pane : lines && kept === 'pdf' ? 'both' : kept;
+  const cols: Columns = phone ? pane : force ?? (lines && kept === 'pdf' ? 'both' : kept);
+  // the paper whose comments the margin lists whole: the one this source belongs to, or the paper's PDF shown itself
+  const host = paper ?? (it.state === 'standing' && it.kind === 'pdf' && it.paper ? it : null);
+  const here = paper ? partsOf(it.item).path : '';
+  void s.draftsAt;
+  const paperList = host ? paperDrafts(it.project, host, s.items[it.project] ?? []) : null;
+  /** Before a comment's place is shown: the pane it lies in comes into sight. True when the layout changes first. */
+  const toShow = (a: Anchor): boolean => {
+    if (phone) { setPane(isRegion(a) ? 'pdf' : 'source'); return true; }
+    if (it.kind !== 'latex' || cols === 'both' || (isRegion(a) ? cols === 'pdf' : cols === 'source')) return false;
+    setForce('both');
+    return true;
+  };
   const [sel, setSel] = useState<Picked | null>(null);
   const [noting, setNoting] = useState(false);
   const view = useRef<HTMLElement>(null);
@@ -169,6 +197,14 @@ function Review({ it, ro, o, s, store, back, lines }: { it: Item; ro: boolean; o
     if (c && holds('cards-drawer')) store.setDrawer('margin');      // where the comments are out of sight, the box is brought into it
     if (!ro) keepWriting(it.project, it.item, c ? { anchor: c.anchor, quote: c.quote, text: c.text ?? '', ...(c.kind ? { kind: c.kind } : {}), ...(c.edit ? { edit: c.edit } : {}) } : null);
   };
+  // a window made narrower while a comment is written, as a tablet turned upright: the comments become a drawer, and it opens
+  const inDrawer = useRef(holds('cards-drawer')), writing = useRef(false);
+  writing.current = !!compose;
+  useEffect(() => watchViewport(() => {
+    const now = holds('cards-drawer');
+    if (now && !inDrawer.current && writing.current) store.setDrawer('margin');
+    inDrawer.current = now;
+  }), []);
   /** The words typed in the composer, kept for this tab at once (47). */
   const onWords = (text: string) => { if (!ro && compose) keepWriting(it.project, it.item, { anchor: compose.anchor, quote: compose.quote, text, ...(compose.kind ? { kind: compose.kind } : {}), ...(compose.edit ? { edit: compose.edit } : {}) }); };
   useEffect(() => {                                      // what this tab was writing here, or what a closed tab left here
@@ -202,7 +238,8 @@ function Review({ it, ro, o, s, store, back, lines }: { it: Item; ro: boolean; o
   const anchorIn = (r: Range, root: HTMLElement): Anchor | null => {
     if (!root.classList.contains('pdf-pages')) return anchorOf(r, root);
     const region = selectionRegion(r), { o: cur, kind } = now.current;
-    return region && kind === 'latex' && cur?.text && region.quote ? withLines(region, cur.text) : region;
+    // beside a paper's source not in review, a region is the paper's PDF's: the hub finds it in the sources
+    return region && kind === 'latex' && !paper && cur?.text && region.quote ? withLines(region, cur.text) : region;
   };
   const taps = useTaps({ on: phone && !ro, view, sel, setSel, writing: !!compose, anchor: anchorIn });
   useEffect(() => {                                      // a selection in the item's text offers a comment on it
@@ -215,18 +252,17 @@ function Review({ it, ro, o, s, store, back, lines }: { it: Item; ro: boolean; o
       if (!root || !root.contains(picked.focusNode) || !view.current?.contains(root)) { setSel(null); return; }
       const r = picked.getRangeAt(0), anchor = anchorIn(r, root);
       if (!anchor) { setSel(null); return; }
-      const b = r.getClientRects()[0] ?? r.getBoundingClientRect();
-      setSel({ anchor, x: b.left, y: b.top });
+      setSel({ anchor, ...selectedAt(r) });
     };
     const seen = (e: Event) => {
       if ((e.target as Element | null)?.closest?.('.sel-menu, .composer, .ph-foot, .pdf-pages[data-mark]')) return;
       window.setTimeout(look);
     };
-    // the handles of a phone's own browser select with no press or release on the page
+    // the handles of a phone's or a tablet's own browser select with no press or release on the page
     let settling = 0;
     const handles = () => {
       window.clearTimeout(settling);
-      if (holds('phone') && !getSelection()?.isCollapsed && !document.activeElement?.closest('.composer')) settling = window.setTimeout(look, 350);
+      if ((holds('phone') || byFinger()) && !getSelection()?.isCollapsed && !document.activeElement?.closest('.composer')) settling = window.setTimeout(look, 350);
     };
     const key = (e: KeyboardEvent) => { if (e.shiftKey || e.key === 'Shift') seen(e); };
     const away = (e: MouseEvent) => { if (!(e.target as Element | null)?.closest?.('.sel-menu, .ph-foot')) setSel((x) => (x?.region || x?.part ? null : x)); };
@@ -246,10 +282,11 @@ function Review({ it, ro, o, s, store, back, lines }: { it: Item; ro: boolean; o
   }, []);
   useEffect(() => () => store.setComposing(false), []);
 
-  const key = itemKey(it.project, it.item), busy = !!s.busy[key], refused = s.refused[key], n = s.drafts.length;
-  const said = ro ? '' : decidedWords(it, s.drafts.filter((d) => !d.reject).length, s.drafts.some((d) => d.reject), !!it.unchecked);
+  const key = itemKey(it.project, it.item), busy = !!s.busy[key], refused = s.refused[key], n = paperList ? paperList.length : s.drafts.length;
+  const said = ro ? '' : paperList ? decidedWords(it, paperList.filter((x) => !x.draft.reject).length, false, false)
+    : decidedWords(it, s.drafts.filter((d) => !d.reject).length, s.drafts.some((d) => d.reject), !!it.unchecked);
   const ready = !!o && o.status === 'ready';
-  const region = (r: Region) => regionDrawn(it.kind === 'latex' && o?.text ? withLines(r, o.text) : r, point.current, setSel, (a) => setCompose({ anchor: a, quote: r.quote ?? '' }));
+  const region = (r: Region) => regionDrawn(it.kind === 'latex' && !paper && o?.text ? withLines(r, o.text) : r, point.current, setSel, (a) => setCompose({ anchor: a, quote: r.quote ?? '' }));
   const pictureRegion = (r: PictureRegion) => regionDrawn(r, point.current, setSel, (a) => setCompose({ anchor: a, quote: '' }));
   const pick = (kind?: 'explain') => { if (!sel) return; setCompose({ anchor: sel.anchor, quote: quoteOf(sel.anchor), ...(kind ? { kind } : {}) }); getSelection()?.removeAllRanges(); };
   const approvePassage = (a: Anchor, text = '') => {
@@ -282,7 +319,7 @@ function Review({ it, ro, o, s, store, back, lines }: { it: Item; ro: boolean; o
     : o.status === 'failed' && o.tooLarge ? <TooLarge it={it} o={o} store={store} />
     : o.status === 'failed' ? <Empty icon="alert" title="It cannot be shown" text={o.why ?? ''} />
     : <Body it={it} o={o} s={s} store={store} onRegion={ro ? undefined : region} onPictureRegion={ro ? undefined : pictureRegion} composing={compose && !compose.edit ? compose.anchor : phone && sel?.region ? sel.anchor : null}
-      onChanges={onChanges} onPdfChanges={setPdfChanges} pdfSteps={changes === 0} onPlace={setPlace} place={place} cols={cols} goto={lines} />;
+      onChanges={onChanges} onPdfChanges={setPdfChanges} pdfSteps={changes === 0} onPlace={setPlace} place={place} cols={cols} goto={lines} paper={paper} />;
   const file = phone && s.drawer === 'file';
   /** A PDF or a picture opens in a tab of its own from the file's view: the viewer's bar has no room for it there. */
   const newTab = (to: string) => (it.kind === 'pdf' || it.kind === 'image') && !o?.gone && <a class="ph-item" href={to} target="_blank" rel="noopener noreferrer"><Icon n="external" />Open it in a new tab</a>;
@@ -304,7 +341,8 @@ function Review({ it, ro, o, s, store, back, lines }: { it: Item; ro: boolean; o
     {file && <PhoneFile it={it} ro o={o} s={s} store={store} said="" more={newTab(store.api.docUrl(it.project, it.item))} />}
   </section>;
 
-  const diff = !o?.gone && it.kind !== 'outer' && it.state !== 'evidence'
+  // a paper's source not in review has no approved version: no diff
+  const diff = !o?.gone && it.kind !== 'outer' && it.state !== 'evidence' && !paper
     && <DiffBox it={it} o={o} s={s} store={store} changes={changes} pdf={it.kind === 'latex' ? pdfChanges : 0} at={at} none={none} />;
   return <section class="view review" ref={view} data-project={it.project} data-item={it.item} data-kind={it.kind} data-ready={ready ? '' : undefined} data-diff={s.diff ? 'on' : 'off'} data-picking={taps.picking || undefined}>
     <div class="titlerow">
@@ -313,7 +351,7 @@ function Review({ it, ro, o, s, store, back, lines }: { it: Item; ro: boolean; o
         <Crumb it={it} s={s} />
         <ItemFacts it={it} ro={false} />
         {said && <span class="pill said" data-said={it.state === 'approved' ? (it.held ? 'held' : 'approved') : 'unsent'} title={it.note ? `Your note: ${it.note}` : undefined}>{said}</span>}
-        {o?.gone ? <span class="pill said" data-said="gone">Deleted · waits for you</span> : diff}
+        {o?.gone ? <span class="pill said" data-said="gone">Deleted · waits for you</span> : paper ? <NoDiffBox /> : diff}
         <span class="spacer" />
         <span class="decide" role="group" aria-label="Your decision"><DecideButtons it={it} o={o} s={s} store={store} busy={busy} onNote={() => setNoting(true)} /></span>
         <button type="button" class="btn btn-ghost btn-sm margin-btn" aria-controls="margin" aria-expanded={s.drawer === 'margin'}
@@ -323,8 +361,11 @@ function Review({ it, ro, o, s, store, back, lines }: { it: Item; ro: boolean; o
     {/* a LaTeX source's columns stand on the line under the head, where they cost the decision no room; in a phone's
         window what these lines say is in the file's own view (ui/phone-review.tsx) */}
     {!phone && <FactsLine it={it} s={s} store={store} said={said}>{it.kind === 'latex' && <ColumnsSwitch cols={cols} />}</FactsLine>}
-    {!phone && it.state === 'standing' && <div class="rv-standing" role="note"><Icon n="comment" />
-      <span><b>Open for your comments at any time; it waits for no approval.</b> Select words or draw a region on a page, then Send: the writer works each comment into its section, and the PDF is built again.</span></div>}
+    {!phone && it.state === 'standing' && (paper
+      ? <div class="rv-standing" role="note" data-paper=""><Icon n="comment" />
+        <span><b>Open for your comments at any time; it waits for no approval.</b> {it.kind === 'latex' ? 'Select words in the source or on the PDF, or draw a region on a page' : 'Select words'}, then Send: the writer works each one into the paper.</span></div>
+      : <div class="rv-standing" role="note"><Icon n="comment" />
+        <span><b>Open for your comments at any time; it waits for no approval.</b> Select words or draw a region on a page, then Send: the writer works each comment into its section, and the PDF is built again.</span></div>)}
     {!phone && noting && it.state !== 'approved' && <NoteBox store={store} onDone={() => setNoting(false)} />}
     {o?.stale && <div class="line line-stale" role="status"><Icon n="alert" />This file changed since it was shown.{n ? ' Your unsent comments stay.' : ''}
       <button type="button" class="btn-link" onClick={() => store.reloadOpen()}>Reload</button></div>}
@@ -334,14 +375,15 @@ function Review({ it, ro, o, s, store, back, lines }: { it: Item; ro: boolean; o
       <button type="button" class="btn-link" onClick={() => setTaken(false)}>Dismiss</button></div>}
     <div class="rv-body">
       <div class="rv-main">{body}</div>
-      <Margin it={it} s={s} store={store} compose={compose} setCompose={setCompose} onWords={onWords} onShow={(a) => setPane(isRegion(a) ? 'pdf' : 'source')} />
+      <Margin it={it} s={s} store={store} compose={compose} setCompose={setCompose} onWords={onWords} onShow={toShow} paper={host} list={paperList} here={here} />
     </div>
     {sel && !compose && !phone && <SelMenu sel={sel} kind={it.kind} onComment={() => pick()} onExplain={() => pick('explain')} onApprove={() => approvePassage(sel.anchor)} />}
     {phone && (sel && !compose
       ? <PickedFoot sel={sel} kind={it.kind} taps={taps} onComment={() => pick()} onExplain={() => pick('explain')} onApprove={() => approvePassage(sel.anchor)} />
-      : <PhoneFoot it={it} ro={false} o={o} s={s} store={store} busy={busy} writing={!!compose}
+      : <PhoneFoot it={it} ro={false} o={o} s={s} store={store} busy={busy} writing={!!compose} count={n}
         strip={(diff || it.kind === 'latex') && <div class="ph-strip">{it.kind === 'latex' && <PaneSwitch pane={pane} onPane={setPane} />}{diff}</div>} />)}
-    {file && <PhoneFile it={it} ro={false} o={o} s={s} store={store} said={o?.gone ? 'Deleted · waits for you' : said} diff={diff} onWhole={() => setCompose({ anchor: null, quote: '' })} more={newTab(store.api.fileUrl(it.project, it.item))} />}
+    {file && <PhoneFile it={it} ro={false} o={o} s={s} store={store} said={o?.gone ? 'Deleted · waits for you' : said} diff={diff} onWhole={() => setCompose({ anchor: null, quote: '' })} whole={paper ? 'Comment on the whole paper' : undefined}
+      more={newTab(paper ? store.api.docUrl(it.project, it.item) : store.api.fileUrl(it.project, it.item))} />}
   </section>;
 }
 
@@ -355,7 +397,7 @@ function withLines(r: Region, source: string): Region {
  *  the place of the comment being written. A comment master sent is drawn nowhere, the hub keeping it for the agents;
  *  but on a paper's PDF open for comments (`standing`) the regions of those sent stay drawn (`c:<id>`) until the writer
  *  deals with them. */
-function marksOf(it: Item, s: State, composing: Anchor | null): { text: TextMark[]; regions: RegionMark[]; pictures: PictureMark[] } {
+function marksOf(it: Item, s: State, composing: Anchor | null, paper: Item | null): { text: TextMark[]; regions: RegionMark[]; pictures: PictureMark[] } {
   const text: TextMark[] = [], regions: RegionMark[] = [], pictures: PictureMark[] = [];
   const add = (id: string, a: Anchor | null, kind?: DraftKind) => {
     if (!a) return;
@@ -363,35 +405,44 @@ function marksOf(it: Item, s: State, composing: Anchor | null): { text: TextMark
     else if (isRegion(a)) regions.push({ id, anchor: a, words: anchorWords(a, it.kind), ...(kind ? { kind } : {}) });
     else text.push({ id, anchor: a as Passage, ...(kind ? { kind } : {}) });
   };
-  if (it.state === 'standing') for (const c of it.comments ?? []) {
-    const a = readAnchor(c.anchor);
-    if (a && isRegion(a)) regions.push({ id: `c:${c.id}`, anchor: a, words: anchorWords(a, it.kind), sent: true, ...(c.kind === 'explain' || c.kind === 'approve' ? { kind: c.kind } : {}) });
+  // beside a paper's source not in review: the paper's comments, those sent on the PDF and on this source, and the
+  // regions not sent yet, kept under the PDF's own name
+  const host = paper ?? it, here = paper ? partsOf(it.item).path : '';
+  if (host.state === 'standing') for (const c of host.comments ?? []) {
+    const a = readAnchor(c.anchor), kind = c.kind === 'explain' || c.kind === 'approve' ? { kind: c.kind } : {};
+    if (a && isRegion(a)) regions.push({ id: `c:${c.id}`, anchor: a, words: anchorWords(a, 'pdf'), sent: true, ...kind });
+    else if (a && here && !isPictureRegion(a) && (a as Passage).file === here) text.push({ id: `c:${c.id}`, anchor: a as Passage, sent: true, ...kind });
   }
   for (const d of s.drafts) add(`d:${d.id}`, d.anchor, d.kind);
+  if (paper) for (const d of entryOf(it.project, paper.item).list) add(`d:${d.id}`, d.anchor, d.kind);
   add('d:', composing);
   return { text, regions, pictures };
 }
 
-function Body({ it, o, s, store, onRegion, onPictureRegion, composing, onChanges, onPdfChanges, pdfSteps, onPlace, place, cols, goto }: {
+function Body({ it, o, s, store, onRegion, onPictureRegion, composing, onChanges, onPdfChanges, pdfSteps, onPlace, place, cols, goto, paper = null }: {
   it: Item; o: Open; s: State; store: Store; onRegion?(r: Region): void; onPictureRegion?(r: PictureRegion): void; composing: Anchor | null;
+  /** The paper the file is a source of, not in review: read only, but marked with the paper's comments. */
+  paper?: Item | null;
   /** The columns of a LaTeX source; `goto`: lines of the source to open it at. */
   cols: Columns; goto?: [number, number] | undefined;
   onChanges(n: number | null, why?: string): void; onPlace(p: SourcePlace): void; place: SourcePlace | null;
   /** Beside a LaTeX source: the PDF's changes, and whether n and p step through them (the source has none). */
   onPdfChanges(n: number | null): void; pdfSteps: boolean;
 }) {
-  const ro = o.ro, marks = ro ? { text: [], regions: [], pictures: [] } : marksOf(it, s, composing);
+  // read only: no diff, no comment; a paper's source not in review is read so too, and takes the paper's comments
+  const ro = o.ro, marking = !ro || !!paper, marks = !marking ? { text: [], regions: [], pictures: [] } : marksOf(it, s, composing, paper);
   const noPdf = !o.compiled || 'missing' in o.compiled;
   useEffect(() => { if (noPdf) onPdfChanges(NO_BASE); }, [noPdf]);      // no PDF beside it: none of its changes stay counted
   // the diff of a text shown as it is; a drawn doc compares its approved text (`before`) as drawn
-  const rows = useMemo(() => (ro || (!o.base && !o.baseFrom) ? null : parseDiff(o.diff ?? '')), [ro, o.base, o.baseFrom, o.diff]);
+  // (a new file has none: no diff that is empty, which would say that nothing changed)
+  const rows = useMemo(() => (ro || (!o.base && !o.baseFrom) || o.baseFrom === 'new' ? null : parseDiff(o.diff ?? '')), [ro, o.base, o.baseFrom, o.diff]);
   // a link from one doc to another of the same folder opens it, in review or not: by its path in that folder
   const wt = worktreeOf(it.item), tree = s.trees[treeKey(it.project, wt)], docPath = docPathOf(it.item) ?? it.item;
   const files = useMemo(() => new Set([...(s.items[it.project] ?? []).filter((x) => isDocItem(x) && x.worktree === wt).map((x) => docPathOf(x.item) ?? ''), ...(tree?.files ?? []).map((f) => f.path)]),
     [s.items[it.project], tree, wt]);
   const inReview = !ro && it.state !== 'evidence' || !!s.items[it.project]?.some((x) => x.item === it.item);
   const name = shortName(it.item);
-  const placed = ro ? () => undefined : (found: Record<string, [number, number] | null>) => store.placed(found);
+  const placed = !marking ? () => undefined : (found: Record<string, [number, number] | null>) => store.placed(found);
   const changes = ro ? undefined : onChanges;
 
   const viewer = viewerOf(o.kind, it.item);
@@ -446,7 +497,7 @@ function Body({ it, o, s, store, onRegion, onPictureRegion, composing, onChanges
   return <div class="rv-pane rv-doc"><div class="pane-scroll">
     {viewer === 'doc'
       ? <DocView text={text} before={ro ? null : o.before ?? null} ctx={ctx} pictures={store.api.assetUrl(it.project, it.item, '', inReview)} marks={marks.text} onPlaced={placed} onChanges={changes} />
-      : <SourceView path={docPath} text={text} rows={rows} marks={marks.text} onPlaced={placed} onChanges={changes} />}
+      : <SourceView path={docPath} text={text} rows={rows} marks={marks.text} onPlaced={placed} onChanges={changes} goto={goto} />}
   </div></div>;
 }
 
