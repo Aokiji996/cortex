@@ -124,9 +124,14 @@ test('a tick of a line that changed since it was shown is refused: the page says
   const page = o.page;
   await note(page, TODAY).waitFor();
   assert.deepEqual(await boxes(page), [true, false]);
-  // the file changes behind the page's back: a line is added above, so line 3 is no longer the line shown
+  // the file changes behind the page's back: a line is added above, so line 3 is no longer the line shown. It changes as
+  // the tick is on its way: the page reads a note again once the vault's tree lists it, and changed before that the note
+  // would be shown as it is now, and the tick taken
   const changed = '# Today\n\n- [ ] Call the lab\n- [x] Read the paper\n- [ ] Write the plan\n';
-  h.fake.vault.set(TODAY, { bytes: Buffer.from(changed, 'utf8'), at: h.fake.now() });
+  await page.route('**/v1/vault/tick', async (r) => {
+    h.fake.vault.set(TODAY, { bytes: Buffer.from(changed, 'utf8'), at: h.fake.now() });
+    await r.continue();
+  }, { times: 1 });
   o.expect.push(/\/v1\/vault\/tick$/);
   await page.locator('.vault-doc .cbx').nth(0).click();
   const toast = page.locator('.toast');

@@ -139,7 +139,8 @@ class Sheets {
 
   watch(root: Element | null, sheets: HTMLElement[], margin: number): void {
     this.io?.disconnect();
-    this.near.clear();
+    // the pages near stay near until the new look has said each one's place (it says all of them at its start): forgotten
+    // here, the text of the page in view would be taken away and drawn again at every new width of the pane
     this.io = new IntersectionObserver((seen, observer) => {
       if (observer !== this.io || this.dead) return;
       for (const e of seen) { const p = Number((e.target as HTMLElement).dataset.at); if (e.isIntersecting) this.near.add(p); else this.near.delete(p); }

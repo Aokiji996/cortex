@@ -215,6 +215,27 @@ test('Source alone and PDF alone take comments; a card of the column hidden brin
   await until(async () => (await paper())?.comments?.some((x: any) => x.text === 'On the PDF alone.') && (await paper()).comments.some((x: any) => x.text === 'Shorter.'), 'both reach the paper');
 }));
 
+test('a PDF whose pane changes its width keeps the text of its pages while they are drawn anew', () => withPage(h, [itemAt(P, MAIN)] as const, async (o) => {
+  const page = o.page, group = page.locator('.rv-cols[role="group"]'), wrap = page.locator('.rv-pdf .pdf-wrap');
+  await group.locator('button', { hasText: 'Both' }).click();
+  await ready(page);
+  await page.evaluate(() => {
+    const w = window as unknown as { gone: number };
+    w.gone = 0;
+    new MutationObserver((ms) => { for (const m of ms) for (const n of m.removedNodes) if (n instanceof HTMLElement && n.classList.contains('textLayer')) w.gone++; })
+      .observe(document.querySelector('.rv-pdf .pdf-pages')!, { childList: true, subtree: true });
+  });
+  // a slow computer, where a page let go too soon would be seen to go
+  await (await page.context().newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: 4 });
+  for (const cols of ['PDF', 'Both', 'PDF', 'Both', 'PDF', 'Both']) {
+    const before = await wrap.getAttribute('data-scale');
+    await group.locator('button', { hasText: cols }).click();
+    await until(async () => await wrap.getAttribute('data-scale') !== before, `${cols}: the pages are fitted to the new width`);
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(null)))));
+  }
+  assert.equal(await page.evaluate(() => (window as unknown as { gone: number }).gone), 0, 'no page near the view lost its text');
+}));
+
 test('a .tex in review is reviewed as before: its comments are its own round', () => withPage(h, [itemAt(P, RESULTS)] as const, async (o) => {
   const page = o.page;
   await ready(page);
