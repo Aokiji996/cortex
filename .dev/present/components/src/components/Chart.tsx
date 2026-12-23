@@ -273,6 +273,7 @@ export function Plot(props: {
       // as the file says, for "Show the whole" and for the enlarged view.
       const { width: _w, height: _h, ...layout } = structuredClone(figure.layout ?? {});
       const mode = drag();
+      let size = { w: node.clientWidth, h: node.clientHeight };      // the box the chart is drawn into
       await plotly.newPlot(
         node,
         structuredClone(figure.data),
@@ -292,9 +293,14 @@ export function Plot(props: {
       if (kept.current && Object.keys(kept.current).length) await plotly.relayout(node, kept.current);
       if (torn) return;
       // A chart drawn while hidden keeps Plotly's default width until its box gets a size.
-      // Plotly refuses to resize a hidden plot, so the zero-size reports are skipped.
+      // Plotly refuses to resize a hidden plot, so the zero-size reports are skipped. So is the
+      // report every observer makes at its start: the chart drawn again at the size it has would
+      // lose the drag of a pointer pressed on it by then.
       observer = new ResizeObserver(() => {
-        if (node.clientWidth > 0) void plotly.Plots.resize(node);
+        const { clientWidth: w, clientHeight: h } = node;
+        if (w === 0 || (w === size.w && h === size.h)) return;
+        size = { w, h };
+        void plotly.Plots.resize(node);
       });
       observer.observe(node);
       view = plotView(plotly, node, figure, own);

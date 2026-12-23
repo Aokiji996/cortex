@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -220,6 +221,44 @@ func TestHomeLinksOnceAndReplacesNothing(t *testing.T) {
 	write(t, filepath.Join(at, "mine"), "x")
 	if err := w.home(); err == nil || !isDir(at) || isLink(at) {
 		t.Errorf("a folder of the user's own at ~/.cortex was not left alone: %v", err)
+	}
+}
+
+// Orca knows a project by its real path; the skills name it through the link ~/.cortex.
+func TestOrcaIsGivenAPathAsItKnowsIt(t *testing.T) {
+	w, _ := open(t)
+	if err := w.CanLink(); err != nil {
+		t.Skip(err)
+	}
+	if err := w.home(); err != nil {
+		t.Fatal(err)
+	}
+	user, _ := os.UserHomeDir()
+	link, sep := filepath.Join(user, ".cortex"), string(filepath.Separator)
+	project := filepath.Join(w.Root, "01-projects", "depth")
+	for _, c := range []struct{ given, want []string }{
+		{[]string{"repo", "show", "--repo", "path:~/.cortex/01-projects/depth"}, []string{"repo", "show", "--repo", "path:" + project}},
+		{[]string{"repo", "show", "--repo=path:~/.cortex/01-projects/depth", "--json"}, []string{"repo", "show", "--repo=path:" + project, "--json"}},
+		{[]string{"agent", "launch", "--worktree", "path:" + filepath.Join(link, "01-projects", "depth")}, []string{"agent", "launch", "--worktree", "path:" + project}},
+		{[]string{"repo", "add", "--path", filepath.Join(link, "01-projects", "depth")}, []string{"repo", "add", "--path", project}},
+		{[]string{"repo", "show", "--repo", "path:" + link}, []string{"repo", "show", "--repo", "path:" + w.Root}},
+	} {
+		if got := forOrca(c.given); !slices.Equal(got, c.want) {
+			t.Errorf("%q became %q, want %q", c.given, got, c.want)
+		}
+	}
+	// what is no path through the link stays as it was given
+	for _, same := range [][]string{
+		{"repo", "show", "--repo", "path:" + project},
+		{"repo", "show", "--repo", "name:depth"},
+		{"worktree", "rm", "--worktree", "path:" + link + "-old" + sep + "x"},
+		{"agent", "launch", "--prompt", "path:~/.cortex/01-projects/depth", "--json"},
+		{"repo", "show", "--repo", "path:~/.cortex/01-projects/depth", "--environment", "desk"},
+		{"orchestration", "check"},
+	} {
+		if got := forOrca(same); !slices.Equal(got, same) {
+			t.Errorf("%q became %q", same, got)
+		}
 	}
 }
 

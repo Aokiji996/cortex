@@ -157,6 +157,26 @@ describe('CC-12 the chart', () => {
     await until(() => svgWidth() > 0 && svgWidth() <= 600 && Math.abs(svgWidth() - areaWidth()) <= 2, 5000, 'the chart at its area\'s width');
   });
 
+  test('CC-12/10 a chart is drawn once: again only when its box changes its size, so a drag begun at once is not lost', async () => {
+    const t = makeHost({ auto: true });
+    await renderIn(t, (
+      <div id="box" style={{ width: 700 }}>
+        <Chart src={chartJson} height="360" />
+      </div>
+    ));
+    await until(() => area()?.dataset.ppState === 'ready', 20_000, 'the chart');
+    const plot = document.querySelector('.js-plotly-plot') as HTMLElement & { on(event: string, f: () => void): void; _fullLayout: { width: number } };
+    let again = 0;
+    plot.on('plotly_afterplot', () => again++);
+    // Plotly answers a new size 100 ms later.
+    await new Promise((r) => setTimeout(r, 500));
+    expect(again).toBe(0);
+    const was = plot._fullLayout.width;
+    document.getElementById('box')!.style.width = '500px';
+    await until(() => plot._fullLayout.width < was - 100, 5000, 'the chart fitted to its narrower box');
+    expect(again).toBeGreaterThan(0);
+  });
+
   test('CC-12/8 a figure packed into the page draws without a fetch', async () => {
     const figure = await (await realFetch(chartJson)).json();
     const fetched: string[] = [];

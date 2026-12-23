@@ -7,6 +7,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 
 	"hub/internal/sys"
@@ -231,7 +232,7 @@ func Orca(args []string) int {
 		fmt.Fprintln(os.Stderr, "cortex orca: Orca's command line is not on this machine: install Orca (https://onorca.dev), and its command in Orca's settings")
 		return 127
 	}
-	cmd := exec.Command(cli, args...)
+	cmd := exec.Command(cli, forOrca(args)...)
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
 	err := cmd.Run()
 	var exit *exec.ExitError
@@ -243,6 +244,54 @@ func Orca(args []string) int {
 		return 126
 	}
 	return 0
+}
+
+// forOrca is the words given with each path as Orca knows it. Orca knows a project by its real path alone, while the
+// skills name the workspace as ~/.cortex, a link to it, and a shell leaves the ~ of path:~/… as it stands. Words for
+// another machine's Orca are left alone: their paths are that machine's.
+func forOrca(args []string) []string {
+	user, err := os.UserHomeDir()
+	if err != nil {
+		return args
+	}
+	link := filepath.Join(user, ".cortex")
+	onDisk := func(p string) string {
+		if rest, ok := strings.CutPrefix(p, "~/"); ok {
+			p = filepath.Join(user, filepath.FromSlash(rest))
+		}
+		if rest, ok := strings.CutPrefix(p, link); ok && (rest == "" || os.IsPathSeparator(rest[0])) {
+			p = real(link) + rest
+		}
+		return p
+	}
+	out := slices.Clone(args)
+	flag := ""
+	for i, word := range out {
+		name, value, joined := strings.Cut(word, "=")
+		if !joined || !strings.HasPrefix(name, "--") {
+			name, value, joined = flag, word, false
+		}
+		flag = word
+		switch name {
+		case "--environment", "--on":
+			return args
+		case "--repo", "--worktree", "--parent-worktree":
+			p, ok := strings.CutPrefix(value, "path:")
+			if !ok {
+				continue
+			}
+			value = "path:" + onDisk(p)
+		case "--path":
+			value = onDisk(value)
+		default:
+			continue
+		}
+		if joined {
+			value = name + "=" + value
+		}
+		out[i] = value
+	}
+	return out
 }
 
 // CanLink says whether this user can make links in the workspace, by making one.
