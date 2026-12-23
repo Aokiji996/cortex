@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"math/rand/v2"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -62,12 +63,22 @@ type said struct {
 func (s *said) Write(b []byte) (int, error) { s.mu.Lock(); defer s.mu.Unlock(); return s.b.Write(b) }
 func (s *said) String() string              { s.mu.Lock(); defer s.mu.Unlock(); return s.b.String() }
 
+// freePort answers a port nothing listens at. It is taken from below the ports a system gives out by itself (from 32768
+// on Linux, from 49152 on Windows and macOS): one of those may be given to another test, or to a connection, before the
+// test that asked for it listens there.
 func freePort(t *testing.T) int {
 	t.Helper()
-	l, err := net.Listen("tcp4", "127.0.0.1:0")
-	must(t, err)
-	defer l.Close()
-	return l.Addr().(*net.TCPAddr).Port
+	var err error
+	for range 100 {
+		port := 20000 + rand.IntN(12000)
+		var l net.Listener
+		if l, err = net.Listen("tcp4", fmt.Sprintf("127.0.0.1:%d", port)); err == nil {
+			must(t, l.Close())
+			return port
+		}
+	}
+	t.Fatal(err)
+	return 0
 }
 
 // served runs the command until the test ends and answers its address, and how to end it before.
@@ -400,8 +411,22 @@ func TestDirectKeptOpenFollowsTheConfig(t *testing.T) {
 	never(other, "a config that does not read opened it")
 	says(other, `, "always": true`, "phone")
 	wait(other, true, "the config was put right")
-	must(t, os.Remove(w.path(localDirect)))
+	removeRead(t, w.path(localDirect))
 	shut(other, "the config is gone, and it listens")
+}
+
+// removeRead removes a file the running service reads every few milliseconds: Windows refuses to remove a file while
+// anybody has it open, so it is asked again until the reader is done with it.
+func removeRead(t *testing.T, path string) {
+	t.Helper()
+	var err error
+	for i := 0; i < 150; i++ {
+		if err = os.Remove(path); err == nil {
+			return
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	t.Fatal(err)
 }
 
 func TestDirectKeptOpenWaitsForTailscaleAndTheHub(t *testing.T) {
