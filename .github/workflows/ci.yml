@@ -26,6 +26,9 @@ env:
   OPENSPEC_TELEMETRY: 0
   DO_NOT_TRACK: 1
 
+# GitHub has too few Macs with Apple silicon, and ends a job that got none: the tests run on its Intel
+# Macs. On Apple silicon are the install, whose bundle is built for it, and the read harness, whose PDF
+# library is not made for Intel Macs.
 jobs:
   checks:
     name: Scripts, workflows and keys
@@ -63,12 +66,16 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [ubuntu-latest, macos-15-intel, windows-latest]
         module: [engine, papers]
         exclude:
           - { os: windows-latest, module: engine }
+          - { os: macos-15-intel, module: engine }
         include:
-          # Git starts slowly on Windows, and the hub's tests start it thousands of times: four parts
+          # Git starts slowly on Windows and on the Intel Macs, and the hub's tests start it thousands of times
+          - { os: macos-15-intel, module: engine, part: 1, parts: 3 }
+          - { os: macos-15-intel, module: engine, part: 2, parts: 3 }
+          - { os: macos-15-intel, module: engine, part: 3, parts: 3 }
           - { os: windows-latest, module: engine, part: 1, parts: 4 }
           - { os: windows-latest, module: engine, part: 2, parts: 4 }
           - { os: windows-latest, module: engine, part: 3, parts: 4 }
@@ -135,7 +142,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [ubuntu-latest, macos-15-intel, windows-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     defaults:
@@ -180,9 +187,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        os: [ubuntu-latest, macos-15-intel]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
