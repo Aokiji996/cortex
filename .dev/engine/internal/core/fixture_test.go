@@ -14,6 +14,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"sort"
 	"strings"
 	"sync"
@@ -378,9 +379,10 @@ func addWantWords(t *testing.T, what string, err error, status int, words ...str
 	}
 }
 
-// slow is a time of a test as the system needs it.
+// slow is a time of a test as the system needs it: programs start slowly on Windows, and on the
+// Macs with an Intel processor that GitHub lends.
 func slow(d time.Duration) time.Duration {
-	if sys.Windows {
+	if sys.Windows || runtime.GOOS == "darwin" && runtime.GOARCH == "amd64" {
 		return 8 * d
 	}
 	return d

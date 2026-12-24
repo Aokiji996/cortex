@@ -284,15 +284,25 @@ test('a source and its PDF keep their line and their page across the limits', ()
   await ready(page, TEX);
   await page.locator('.rv-pdf .pdf-pg:has(canvas)').first().waitFor();
   await page.locator('.rv-src .src-nums span').nth(39).evaluate((e) => { const pane = e.closest('.pane-scroll')!; pane.scrollTop += e.getBoundingClientRect().top - pane.getBoundingClientRect().top + 2; });
-  await page.locator('.rv-pdf .pdf-sheet').nth(2).evaluate((e) => { const pane = e.closest('.pane-scroll')!; pane.scrollTop += e.getBoundingClientRect().top - pane.getBoundingClientRect().top - 60; });
-  const page3 = () => page.locator('.rv-pdf .pdf-where').textContent().then((t) => flat(t) === 'Page 3 of 4');
-  await until(page3, 'the third page is read');
   const at = await readAt(page, '.rv-src .src');
   assert.equal(at, '40');
+  // the PDF is scrolled by the wheel, as master does it: moved by a script it would go on following the source
+  await page.locator('.rv-pdf .pdf-sheet').first().hover();
+  await until(async () => {
+    const off = await page.locator('.rv-pdf .pdf-sheet').nth(2).evaluate((e) => Math.round(e.getBoundingClientRect().top - e.closest('.pane-scroll')!.getBoundingClientRect().top - 60));
+    if (Math.abs(off) <= 2) return true;
+    await page.mouse.wheel(0, off);
+    await page.waitForTimeout(100);
+    return false;
+  }, 'the third page is wheeled to');
+  const where = () => page.locator('.rv-pdf .pdf-where').textContent().then(flat);
+  await until(async () => (await where()) === 'Page 3 of 4', 'the third page is read');
   for (const view of [SIDE, UP, SIDE, DESK]) {
     await page.setViewportSize(view);
     await until(async () => (await readAt(page, '.rv-src .src')) === at, `at ${view.width} px line ${at} is at the top`);
-    await until(page3, `at ${view.width} px the PDF is at its third page`);
+    await until(async () => (await where()) === 'Page 3 of 4', `at ${view.width} px the PDF is at its third page`);
+    await page.waitForTimeout(1000);                       // past what the source tells of its lines at its new width
+    assert.deepEqual([await readAt(page, '.rv-src .src'), await where()], [at, 'Page 3 of 4'], `at ${view.width} px both stay`);
   }
 }));
 

@@ -202,7 +202,8 @@ func TestWakeNeverHoldsASendAndItsFailureIsLogged(t *testing.T) {
 
 func TestWakeOnceMoreWhenNotPickedUp(t *testing.T) {
 	k := &wkWakes{}
-	e := fxOpen(t, Config{Wake: k.wake, PickupAfter: 80 * time.Millisecond})
+	pickup := slow(200 * time.Millisecond) // a wake is counted before the next one is due
+	e := fxOpen(t, Config{Wake: k.wake, PickupAfter: pickup})
 	f := fxOn(t, e, "demo", "w1")
 	wkTake(f, "term_1")
 	hdDoc(f, "openspec/a.md", "# a\n")
@@ -214,7 +215,7 @@ func TestWakeOnceMoreWhenNotPickedUp(t *testing.T) {
 	if got[0] != got[1] {
 		t.Errorf("the second wake is another: %+v", got)
 	}
-	time.Sleep(300 * time.Millisecond)
+	time.Sleep(2 * pickup)
 	if got := k.all(); len(got) != 2 {
 		t.Fatalf("%d wakes for one Send not read, want 2", len(got))
 	}
@@ -223,7 +224,7 @@ func TestWakeOnceMoreWhenNotPickedUp(t *testing.T) {
 	hdSend(f, "openspec/a.md", "nor this")
 	k.wait(t, "the later Send", 3)
 	k.wait(t, "the later Send's second wake", 4)
-	time.Sleep(300 * time.Millisecond)
+	time.Sleep(2 * pickup)
 	if got := k.all(); len(got) != 4 {
 		t.Fatalf("%d wakes for two Sends not read, want 4", len(got))
 	}
