@@ -9,23 +9,37 @@
 .writing-row{grid-column:1 / -1;display:flex;align-items:center;gap:10px;padding:4px var(--s-4);background:var(--surface-2);border-bottom:1px solid var(--line);color:var(--ink-2)}
 
 /* The page's own notices of what came to wait (71), above the toast */
-.need-notices{position:fixed;right:16px;bottom:64px;z-index:85;display:grid;gap:6px;max-width:min(420px,90vw)}
+.need-notices{position:fixed;right:16px;bottom:calc(var(--foot,0px) + 64px);z-index:85;display:grid;gap:6px;max-width:min(420px,90vw)}
 .need-notice{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:var(--r-md);background:var(--surface-pop);border:1px solid var(--pop-line);box-shadow:var(--shadow-pop);font-size:13px;color:var(--ink)}
 .need-notice .toast-act{color:var(--accent-text)}
 
-/* Drawers in a narrow window (78): under 1,100 px the side menu stands behind the menu button, under 900 px the
-   comments behind "Comments 3". The menu button and "Comments" stand only where their drawer is one. */
+/* The rail of an expanded window (ui/rail.tsx): the page's places, each an icon over its name, as high as a finger needs in
+   a window of any pointer; the menu's button stands on top of it, in the top bar's line and in the middle of its width */
+.rail{grid-row:2;grid-column:1;display:flex;flex-direction:column;gap:2px;padding:var(--s-1) var(--s-1) var(--s-3);overflow:hidden auto;scrollbar-width:none;background:var(--side-bg)}
+.rail-entry{flex:0 0 auto;display:grid;justify-items:center;align-content:center;gap:3px;min-height:52px;border-radius:var(--r-md);color:var(--ink-2);text-align:center}
+.rail-entry:hover{background:var(--side-hover)}
+.rail-entry[aria-current="true"]{background:color-mix(in srgb,var(--accent) 16%,var(--side-bg));box-shadow:inset 3px 0 0 var(--accent);color:var(--ink)}
+.rail-entry:focus-visible{outline-offset:-2px}
+.rail-sign{position:relative;display:grid}
+.rail-sign svg.ic{width:20px;height:20px}
+.rail-name{font-size:12px;line-height:14px}
+.rail-need{position:absolute;left:12px;top:-6px}
+.app[data-size="expanded"]>.topbar{padding-left:0}
+.app[data-size="expanded"]>.topbar .menu-btn{width:44px;height:44px;margin:0 calc((var(--rail-w) - 44px)/2);margin-right:calc((var(--rail-w) - 44px)/2 - var(--s-3) + var(--s-4))}
+
+/* Drawers (78): under `large` the side menu stands behind the menu's button; the comments stand behind "Comments 3" where
+   they have no room beside the file (review.tsx, `data-over`). The menu's button and
+   "Comments" stand only where their drawer is one. */
 .topbar .menu-btn,.titlerow .margin-btn{display:none}
-.scrim{display:none}
-@media (max-width:68.75em){
+.scrim{position:fixed;inset:var(--topbar-h) 0 0 0;z-index:74;background:rgba(0,0,0,.28)}
+@media (width < 75em){
   .topbar .menu-btn{display:inline-grid}
   .side{position:fixed;z-index:75;top:var(--topbar-h);bottom:0;left:0;width:min(max(320px,var(--side-w)),86vw);transform:translateX(-105%);visibility:hidden;box-shadow:var(--shadow-pop)}
   .side[data-open]{transform:none;visibility:visible}
   .side-edge{display:none}
-  .scrim{display:block;position:fixed;inset:var(--topbar-h) 0 0 0;z-index:74;background:rgba(0,0,0,.28)}
 }
-@media (max-width:56.25em){
-  .titlerow .margin-btn{display:inline-flex}
+.review[data-over] .titlerow .margin-btn{display:inline-flex}
+:where(.review[data-over]){
   .margin{position:fixed;z-index:75;top:var(--topbar-h);bottom:0;right:0;width:min(360px,92vw);transform:translateX(105%);visibility:hidden;border-left:1px solid var(--line);box-shadow:var(--shadow-pop)}
   .margin[data-open]{transform:none;visibility:visible}
 }

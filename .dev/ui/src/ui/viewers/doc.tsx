@@ -14,6 +14,7 @@ import { markChanges, propertyChanges, stepChange } from '../../diff.ts';
 import { renderDoc, type DocContext } from '../../markdown.ts';
 import { drawMath } from '../../math.ts';
 import { markPassage } from '../../passage.ts';
+import { keepTopBlock, topBlock } from '../../place.ts';
 import { disableAll, drawCalls, enlargeInPart } from '../../present.ts';
 import { sanitize } from '../../sanitize.ts';
 import { plural } from '../../text.ts';
@@ -120,6 +121,11 @@ export function DocView({ text, before, ctx, pictures, marks, onPlaced, onChange
     clearMarks(root);
     onPlaced(markAll(root, marks));
   }, [out.html, was, marksKey]);
+
+  useEffect(() => {                                    // the place read, kept when the pane takes another width
+    const root = body.current, scroller = root?.closest<HTMLElement>('.pane-scroll');
+    return root && scroller ? keepTopBlock(scroller, () => topBlock(scroller, root)) : undefined;
+  }, []);
 
   useEffect(() => (onChanges ? offerSteps({ step: (d) => (body.current ? stepChange(body.current, d) : 0) }) : undefined), []);
 

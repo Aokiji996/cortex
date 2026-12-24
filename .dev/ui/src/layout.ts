@@ -1,22 +1,68 @@
-// The window's widths the page lays out by (78, 80), and one watcher of the window's size and pixel
-// density for whoever measures what is drawn (a box that grows with its words). build.mjs does not
-// expand these: the stylesheets write the same widths in their media queries.
+// The window's five sizes (78, 80), and one watcher of the window's size and pixel density for whoever measures what is
+// drawn (a box that grows with its words). The window's WIDTH decides the layout, never the device's name. This is the
+// one place that says the sizes: build.mjs does not expand them, so a stylesheet writes the same limits in its media
+// queries (`width < 52.5em`, `width >= 75em`), and test/unit/sizes.test.ts holds every stylesheet and script to them.
 //
-// | Name | Width | The page |
+// | Size | Window | The page |
 // |---|---|---|
-// | `side-drawer` | under 1,100 px (68.75em) | the side menu is a drawer behind the menu button |
-// | `cards-drawer` | under 900 px (56.25em) | the comments of a review are a drawer behind "Comments 3" |
-// | `phone` | under 640 px (40em), or a window under 500 px high and under 960 px wide (a phone on its side) | one view at a time: the menu, the comments, what a file says and the text each fill the window (ui/phone.tsx, styles/phone.css) |
-// | `wide-window` | over 120em | text and controls grow by 0.3% of the width beyond, up to 137.5% (app.css) |
-export const media = {
-  'side-drawer': '(max-width:68.75em)',
-  'cards-drawer': '(max-width:56.25em)',
-  'phone': '(max-width:40em), (max-height:31.25em) and (max-width:60em)',
-  'wide-window': '(width > 120em)',
-} as const;
+// | `compact` | under 37.5em (600 px), or at most 31.25em high and 60em wide (a phone on its side) | one view at a time: the menu, the comments, what a file says and the text each fill the window (ui/phone.tsx, styles/phone.css) |
+// | `medium` | from 37.5em (600 px) | one column: the menu and the comments slide over it; a review's head is one line, its decision a bar at the foot |
+// | `expanded` | from 52.5em (840 px) | a rail of the page's places (ui/rail.tsx), and beside it at most two panes: a document and its comments, or a LaTeX source and its PDF |
+// | `large` | from 75em (1,200 px) | the side menu, the document, the comments; those of a LaTeX source shown with its PDF from 87.5em (`THREE_PANES`) |
+// | `extra` | from 100em (1,600 px) | the same, the menu's least width and the comments a little wider (layout.css) |
+//
+// Above 120em text and controls grow by 0.3% of the width beyond, up to 137.5% (app.css).
+export const SIZES = ['compact', 'medium', 'expanded', 'large', 'extra'] as const;
+export type Size = (typeof SIZES)[number];
 
-/** Whether a width of the table above holds now. */
-export const holds = (name: keyof typeof media): boolean => { try { return matchMedia(media[name]).matches; } catch { return false; } };
+export const media: Record<Size, string> = {
+  compact: '(width < 37.5em), (height <= 31.25em) and (width <= 60em)',
+  medium: '(37.5em <= width < 52.5em)',
+  expanded: '(52.5em <= width < 75em)',
+  large: '(75em <= width < 100em)',
+  extra: '(width >= 100em)',
+};
+
+/** The one width asked for beside the five: from 1,400 px a LaTeX source, its PDF and the comments stand beside each other.
+ *  Under it the comments stay behind their button while the two are shown, so the PDF has their room (ui/review.tsx). */
+export const THREE_PANES = '(width >= 87.5em)';
+
+/** A window narrower than `medium`, whatever its height: a phone on its side is not one. */
+export const NARROW = '(width < 37.5em)';
+
+/** Whether the window has a size of the table above now. */
+export const holds = (name: Size): boolean => { try { return matchMedia(media[name]).matches; } catch { return false; } };
+
+/** The window's size now; `compact` goes before the others, whose width a phone on its side may have. */
+export const sizeNow = (): Size => SIZES.find(holds) ?? 'large';
+
+/** Whether a size is smaller than another. */
+export const under = (size: Size, than: Size): boolean => SIZES.indexOf(size) < SIZES.indexOf(than);
+
+const heard = new Set<(now: Size) => void>();
+let queries: MediaQueryList[] = [], last: Size = 'large';
+const crossed = () => {
+  const now = sizeNow();
+  if (now === last) return;                              // a limit crossed is told by the size left and by the size come to
+  last = now;
+  for (const f of [...heard]) f(now);
+};
+
+/** Calls `f` with the window's size whenever it crosses a limit, in the frame of the crossing; answers how to stop. */
+export function onSize(f: (now: Size) => void): () => void {
+  if (!heard.size) {
+    last = sizeNow();
+    queries = SIZES.map((s) => window.matchMedia(media[s]));
+    for (const q of queries) q.addEventListener('change', crossed);
+  }
+  heard.add(f);
+  return () => {
+    heard.delete(f);
+    if (heard.size) return;
+    for (const q of queries) q.removeEventListener('change', crossed);
+    queries = [];
+  };
+}
 
 /** Whether the window's first pointer is a finger: a tablet or a phone (styles/touch.css). */
 export const byTouch = (): boolean => { try { return matchMedia('(pointer:coarse)').matches; } catch { return false; } };
@@ -87,8 +133,8 @@ export function fitWide(doc: Document = document): () => void {
   return watchViewport(fit);
 }
 
-/** The least and the most a page may be asked to be wide: what a phone is upright (`phone` above). */
-const ASKED_LEAST = 280, ASKED_MOST = 640;
+/** The least and the most a page may be asked to be wide: what a phone is upright (`compact` above). */
+const ASKED_LEAST = 280, ASKED_MOST = 599;
 
 /** The width the address asks the page to lay itself out by (`?phone=380`, before the `#`); 0 when it asks for none. */
 export function askedWidth(search: string = window.location.search): number {
@@ -114,7 +160,7 @@ export const density = (): number => (window.devicePixelRatio || 1) * (askedWidt
  *  every other rule of the page, those of a view loaded later too. Followed as the window changes: Orca gives a tab the
  *  phone's size while master looks at it there, and the desk's again afterwards. */
 export function fitPhone(doc: Document = document): () => void {
-  const m = window.matchMedia(media.phone), fit = () => { doc.documentElement.toggleAttribute('data-phone', m.matches); };
+  const m = window.matchMedia(media.compact), fit = () => { doc.documentElement.toggleAttribute('data-phone', m.matches); };
   fit();
   m.addEventListener('change', fit);
   return () => m.removeEventListener('change', fit);

@@ -247,7 +247,7 @@ test('it stands on the row of the worktree a question was asked from, and on tha
   await w.read(); await t.read();
 }));
 
-test('short of room in a head the crumb wraps: the project, the worktree, the folder and the file\'s name stay whole, the chip keeps its words, and what does not fit beside the crumb stands on a line under it, no button pushed out', () => withPage(h, [itemAt(P, PLAN), { width: 1600, height: 700 }] as const, async (o) => {
+test('short of room in a head the crumb wraps: the project, the worktree, the folder and the file\'s name stay whole, the chip keeps its words, and what does not fit beside the crumb stands on a line under it, no button pushed out; in a medium window the head is one line and the chip is its number', () => withPage(h, [itemAt(P, PLAN), { width: 1600, height: 700 }] as const, async (o) => {
   const page = o.page;
   await page.locator('.review[data-ready]').waitFor();
   const q = await ask(w, 'Which loss do we report first?');
@@ -277,14 +277,15 @@ test('short of room in a head the crumb wraps: the project, the worktree, the fo
   assert.deepEqual({ word: wide.word, number: wide.number, folder: wide.folder, project: wide.project, worktree: wide.worktree, name: wide.name, scrolls: wide.scrolls, lastButtonIn: wide.lastButtonIn, backBeside: wide.backBeside }, all, 'with room, all of it');
   assert.equal(wide.lines, 1, 'on one line');
   assert.equal(wide.backAt, wide.firstLine, 'Back in the middle of the crumb\'s line');
-  // the window narrows: at every width all of it is whole
+  // the window narrows: at every width all of it is whole; in one line the chip is the question mark and its number
   let got = wide;
   for (const width of [1400, 1250, 1150, 1000, 860, 700]) {
     await page.setViewportSize({ width, height: 700 });
     await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(null)))));
     got = await seen();
     assert.deepEqual({ word: got.word, number: got.number, folder: got.folder, project: got.project, worktree: got.worktree, name: got.name, scrolls: got.scrolls, lastButtonIn: got.lastButtonIn, backBeside: width > 820 ? got.backBeside : true },
-      all, `at ${width} px`);
+      { ...all, word: width >= 840 }, `at ${width} px`);
+    if (width < 840) assert.ok((await page.locator('.titlerow').boundingBox())!.height < 60, `at ${width} px the head is one line`);
     if (width > 820) assert.equal(got.backAt, got.firstLine, `at ${width} px Back stands on the crumb's first line`);
   }
   // a phone's window: the head is the file's name, and the file's own view says all of it, whole
@@ -297,7 +298,8 @@ test('short of room in a head the crumb wraps: the project, the worktree, the fo
   assert.deepEqual(own, { n: 5, wraps: true, whole: true });
   await page.setViewportSize({ width: 700, height: 700 });
   await page.locator('.titlerow .problem').waitFor();
-  assert.deepEqual(await form(page, HEAD), { is: 'words', n: 1, pills: 1 });
+  await until(async () => (await form(page, HEAD)).is === 'short', 'in one line the chip is its number');
+  assert.deepEqual(await form(page, HEAD), { is: 'short', n: 1, pills: 1 });
   assert.equal(got.title, said(1));
   assert.equal(await page.locator(HEAD).getAttribute('aria-label'), said(1), 'what it says is still told');
   await answerElsewhere(q.id);

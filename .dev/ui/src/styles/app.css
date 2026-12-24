@@ -266,7 +266,7 @@ kbd{display:inline-block;min-width:20px;padding:0 5px;font:inherit;font-size:12p
 .empty-box .glyph{width:48px;height:48px;border-radius:var(--r-lg);background:var(--surface);display:grid;place-items:center;color:var(--ink-3);margin-bottom:var(--s-2)}
 .empty-box .glyph svg.ic{width:22px;height:22px}
 
-.toast{position:fixed;left:50%;bottom:calc(0px + 16px);transform:translateX(-50%);z-index:90;max-width:min(560px,90vw);padding:10px 16px;border-radius:var(--r-md);
+.toast{position:fixed;left:50%;bottom:calc(var(--foot,0px) + 16px);transform:translateX(-50%);z-index:90;max-width:min(560px,90vw);padding:10px 16px;border-radius:var(--r-md);
   background:var(--ink);color:var(--bg);font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 
 
@@ -276,7 +276,8 @@ kbd{display:inline-block;min-width:20px;padding:0 5px;font:inherit;font-size:12p
 #root{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
 a{color:inherit;text-decoration:none}
 code{font-family:var(--font-mono);font-size:.92em}
-.topbar-right{display:flex;align-items:center;gap:var(--s-2);margin-left:auto;flex:none}
+/* What is pressed here stays within reach however long the count of what waits is: the count gives way (send.css). */
+.topbar-right{display:flex;align-items:center;gap:var(--s-2);margin-left:auto;flex:0 1 auto;min-width:0}
 .conn{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 4px;border-radius:var(--r-pill);color:var(--ink-3);font-size:12px}
 .conn .dot{background:var(--ink-4)}
 .conn[data-conn="live"] .dot{background:var(--ok)}
@@ -301,9 +302,9 @@ code{font-family:var(--font-mono);font-size:.92em}
 .refused.bar{margin:0;padding:8px var(--s-4);border-bottom:1px solid var(--line);background:var(--surface-pop)}
 /* a line that comes (the hub does not answer, the file changed, a refusal) lies over the page's foot and moves no text */
 .review{position:relative}
-:is(.main,.review)>:is(.line,.refused.bar){position:absolute;z-index:40;left:50%;bottom:16px;transform:translateX(-50%);width:max-content;max-width:min(44rem,calc(100% - 32px));
+:is(.main,.review)>:is(.line,.refused.bar){position:absolute;z-index:40;left:50%;bottom:calc(var(--foot,0px) + 16px);transform:translateX(-50%);width:max-content;max-width:min(44rem,calc(100% - 32px));
   border:1px solid var(--line-strong);border-radius:var(--r-md);box-shadow:var(--shadow-pop)}
-:is(.main,.review)>:is(.line,.refused.bar)~:is(.line,.refused.bar){bottom:64px}
+:is(.main,.review)>:is(.line,.refused.bar)~:is(.line,.refused.bar){bottom:calc(var(--foot,0px) + 64px)}
 .warn-text{color:var(--warn)}
 .path{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
 .cmd{display:block;padding:10px 12px;border-radius:var(--r-md);background:var(--input-bg);border:1px solid var(--input-line);color:var(--ink);font-family:var(--font-mono);font-size:var(--mono-size);line-height:1.5;overflow-x:auto;white-space:pre}
@@ -333,6 +334,27 @@ code{font-family:var(--font-mono);font-size:.92em}
 
 /* ---------- the review of one item ---------- */
 .review .titlerow{overflow-x:auto}
+/* a medium window's head (review-head.tsx, `CrumbLine`): one line. The name stands whole as long as it can, the place before
+   it is cut short first, then the name; both are whole in the title */
+.review .titlerow[data-line]{flex-wrap:nowrap;overflow:hidden;gap:var(--s-2);padding-right:var(--s-2)}
+.review .titlerow[data-line]>.crumb-line{display:flex;align-items:center;gap:0;flex:1 1 0;max-width:none;align-self:center;padding:0;text-indent:0;white-space:nowrap;overflow:hidden}
+.review .titlerow[data-line]>.btn:first-child{align-self:center}
+.titlerow[data-line] :focus-visible{outline-offset:-2px}
+.crumb-line>:is(.kind-icon,.crumb-sign){flex:none;margin:0 8px 0 0}
+.crumb-line>.crumb-sign{display:grid}
+.crumb-line .crumb-at{flex:0 1000000 auto;       /* so much sooner than the name that the name loses no part of a pixel, which would cut its end */
+  min-width:2.5em;overflow:hidden;text-overflow:ellipsis;line-height:var(--title-h)}
+.crumb-line :is(.crumb-link,.crumb-wt,.crumb-dir){display:inline;font-weight:400;color:var(--ink-3)}
+.crumb-line .crumb-link:hover{color:var(--ink)}
+.crumb-line .crumb-item{flex:0 1 auto;min-width:0;max-width:none;overflow:hidden;text-overflow:ellipsis}
+.crumb-line .crumb-name{display:inline}
+.crumb-line>.problem{display:block;flex-shrink:100000000;margin:0 0 0 6px}
+/* and its decision: a bar at the foot, always in sight, where thumbs reach it; what floats over the page's foot stands over it */
+:root:has(.rv-foot){--foot:calc(61px + env(safe-area-inset-bottom,0px))}
+.rv-foot{flex:none;padding:8px var(--s-4) calc(8px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line-strong);background:var(--bg)}
+.rv-foot .decide{display:flex;gap:var(--s-2)}
+.rv-foot .btn{flex:1 1 0;height:auto;min-height:44px;font-size:15px;font-weight:600}
+.rv-foot .btn[data-act="approve"]{flex-grow:1.5}
 .titlerow>.rv-meta{flex:0 8 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}   /* the kind, the agent and the time give way before the item's name */
 .line-stale{background:color-mix(in srgb,var(--warn) 14%,var(--bg));color:var(--ink)}
 .rv-body{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) var(--margin-w)}
@@ -342,9 +364,10 @@ code{font-family:var(--font-mono);font-size:.92em}
 .pane-scroll{position:relative;flex:1 1 auto;min-height:0;overflow:auto;scrollbar-gutter:stable}
 /* a pane keeps the room of its scroll bar, on both sides where a document is centred in it */
 :is(.pane-scroll,.scroll):has(.doc.md){scrollbar-gutter:stable both-edges}
-.rv-split{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+.rv-split{--beside:minmax(0,1fr) / minmax(0,1fr) minmax(0,1fr);--under:minmax(0,1fr) minmax(0,1fr) / minmax(0,1fr);
+  flex:1 1 auto;min-height:0;display:grid;grid-template:var(--panes,var(--beside))}
 .rv-pane{min-width:0;min-height:0;display:flex;flex-direction:column}
-.rv-pane+.rv-pane{border-left:1px solid var(--line)}
+.rv-pane+.rv-pane{border:0 solid var(--line);border-width:var(--between,0 0 0 1px)}
 .rv-pdf{background:var(--surface)}
 .rv-doc .doc:not(.md){padding-top:var(--s-4)}
 .review[data-ro] .rv-body{grid-template-columns:minmax(0,1fr)}
@@ -380,10 +403,16 @@ svg.ic.down{transform:rotate(90deg)}
 .cmt-acts{display:flex;gap:12px}
 .composer-foot{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 
-@media (max-width:899px){
-  .rv-split[data-layout="latex"]{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr)}
-  .rv-split[data-layout="latex"] .rv-pane+.rv-pane{border-left:0;border-top:1px solid var(--line)}
-}
+/* A LaTeX source and its PDF: in one column the PDF stands under the source. In a window without the room of three panes
+   (`data-tight`: THREE_PANES in src/layout.ts) it stands there too until its half of the pane they share draws it at about
+   60% of its own size (1056px: twice 0.6 x 816px, a letter page, with the pane's 24px and its scroll bar), and where the
+   pane is high enough for two strips that read (520px). How they stand holds 24px past each limit (`data-stood`, set by
+   review.tsx), so an edge dragged at one does not turn them to and fro. */
+:root:not([data-phone]) .rv-main:has(>.rv-split){container:panes / size}
+@media (width < 52.5em){ .rv-split{--panes:var(--under);--between:1px 0 0} }
+@container panes (width < 1032px) and (height >= 520px){ .rv-split[data-tight]{--panes:var(--under);--between:1px 0 0} }
+@container panes (1032px <= width < 1056px) and (height >= 520px){ .rv-split[data-tight]:not([data-stood="beside"]){--panes:var(--under);--between:1px 0 0} }
+@container panes (width < 1056px) and (496px <= height < 520px){ .rv-split[data-tight][data-stood="under"]{--panes:var(--under);--between:1px 0 0} }
 /* a LaTeX source's columns (src/columns.ts): one alone fills the pane, in a narrow window too; the source alone is read
    at the reading measure, centred, the PDF alone at a size that reads (pdf.tsx, `most`) */
 .rv-split[data-cols="source"],.rv-split[data-cols="pdf"]{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
@@ -398,24 +427,25 @@ svg.ic.down{transform:rotate(90deg)}
 .rv-standing b{font-weight:600}
 
 /* ==========================================================================
-   5. NARROW WINDOWS: the side menu and the comments are drawers (shell.css)
+   5. SMALLER WINDOWS (the sizes of src/layout.ts): under `large` the side menu is a drawer (shell.css), and an expanded
+   window has the rail of places in its room; the comments slide over where review.tsx says so (`data-over`)
    ========================================================================== */
-@media (max-width:68.75em){
+@media (width < 75em){
   .app{grid-template-columns:minmax(0,1fr)}
   .main{grid-column:1}
+  /* the name gives way whole before the count of what waits is cut: it wraps out of sight under the sign */
+  .brand{width:auto;flex:0 1000000 auto;flex-wrap:wrap;gap:0 8px;height:22px;min-width:22px;overflow:hidden}
 }
-@media (max-width:56.25em){
-  .rv-body{grid-template-columns:minmax(0,1fr)}
-}
-@media (max-width:820px){
-  .brand{width:auto}
+.app[data-size="expanded"]{grid-template-columns:var(--rail-w) minmax(0,1fr)}
+.app[data-size="expanded"]>.main{grid-column:2}
+.review[data-over] .rv-body{grid-template-columns:minmax(0,1fr)}
+/* the decision ends the head's line there whichever line it stands on */
+.app[data-size="expanded"] .titlerow>.decide{margin-left:auto}
+@media (width < 52.5em){
   .pv-tree{display:grid}
   .topbar{gap:var(--s-2)}
   .row{grid-template-columns:auto minmax(0,1fr)}
   .row-acts{grid-column:2}
   .row-go{display:none}
-  .review .titlerow>.crumb{flex:1 1 100%;order:-1;max-width:100%}
-  .review .rv-meta{display:none}
-  .diffbox .dfn,.diffbox kbd{display:none}
 }
 

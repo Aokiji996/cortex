@@ -21,11 +21,14 @@
   --side-most-share:0.28;    /* its largest width, as a share of the window... 0.2 to 0.35 */
   --side-most:480px;         /* ...and never more than this. 360px to 640px */
 
+  /* --- the rail of places in an expanded window (ui/rail.tsx), in the side menu's room --- */
+  --rail-w:72px;             /* its width: an icon with the longest name under it. 72px to 96px */
+
   /* --- a review's comments column (side.ts) --- */
   --margin-full:300px;       /* its width (320px from a window of 1,600 px, below). 260px to 400px */
   --margin-least:240px;      /* how narrow it may become, to leave the reading column its least width. 200px to 300px */
 }
-@media (min-width:1600px){ :root{ --side-least:264px; --margin-full:320px; } }
+@media (width >= 100em){ :root{ --side-least:264px; --margin-full:320px; } }
 
 /* Derived, not to tune: what stands beside the reading column in its pane (the sheet's margins, the document's
    padding, the scroll bars), which side.ts reads to know what gives way. A registered length, so it is read in px. */

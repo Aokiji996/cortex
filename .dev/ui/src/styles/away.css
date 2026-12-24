@@ -19,9 +19,9 @@
 .away-what{color:var(--ink)}
 .away-reason{overflow-wrap:anywhere}
 .away-foot{margin:0}
-@media (max-width:1100px){.away-lbl{display:none}.away[data-tone="off"] .away-state span::before{content:"Away "}}
-@media (max-width:900px){.away:not([data-tone="off"]) .away-state span{display:none}.away:not([data-tone="off"]) .away-state::after{content:"Away"}}
-@media (max-width:720px){.pop.away-pop{position:fixed;right:12px;left:12px;top:56px;width:auto}}
+@media (width < 75em){.away-lbl{display:none}.away[data-tone="off"] .away-state span::before{content:"Away "}}
+@media (width < 52.5em){.away:not([data-tone="off"]) .away-state span{display:none}.away:not([data-tone="off"]) .away-state::after{content:"Away"}}
+@media (width < 52.5em){.pop.away-pop{position:fixed;right:12px;left:12px;top:56px;width:auto}}
 /* the switch as the first row of the settings, in a phone's window (phone.css) */
 .away-row .away-row-state{display:block;text-align:start}
 .away-row[data-tone="warn"] .away-row-state{color:var(--err)}

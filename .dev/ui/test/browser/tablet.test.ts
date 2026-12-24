@@ -96,12 +96,13 @@ test('turned upright while a comment is written, the tablet brings the comment a
   assert.equal(await page.locator('.composer textarea').inputValue(), 'Half a thought');
 }));
 
-test('upright, a review\'s head begins with Back, the crumb and the comments on one line, and decides on the next', () => screen(itemAt('demo', DOC), UP, true, async (page) => {
+test('upright, a review\'s head is one line, Back, the crumb and the comments, and the decision stands at the foot', () => screen(itemAt('demo', DOC), UP, true, async (page) => {
   await page.locator('.review[data-ready]').waitFor();
   const at = async (sel: string) => { const b = (await page.locator(`.review .titlerow ${sel}`).first().boundingBox())!; return { left: b.x, mid: b.y + b.height / 2 }; };
-  const back = await at('>.btn:first-child'), crumb = await at('>.crumb'), comments = await at('>.margin-btn'), approve = await at('[data-act="approve"]');
+  const back = await at('>.btn:first-child'), crumb = await at('>.crumb'), comments = await at('>.margin-btn'), row = (await page.locator('.review .titlerow').boundingBox())!, approve = (await page.locator('.review .rv-foot [data-act="approve"]').boundingBox())!;
   assert.ok(back.left < crumb.left && crumb.left < comments.left, 'in that order');
-  assert.ok(Math.abs(back.mid - comments.mid) < 2 && approve.mid > back.mid + 30, `${back.mid}, ${comments.mid}, then ${approve.mid}`);
+  assert.ok(Math.abs(back.mid - crumb.mid) < 2 && Math.abs(back.mid - comments.mid) < 2 && row.height < 60, `${back.mid}, ${crumb.mid}, ${comments.mid} in a row of ${row.height}`);
+  assert.ok(approve.y > UP.height - 80 && approve.y + approve.height <= UP.height, `at the foot: ${approve.y}`);
 }));
 
 test('at the foot of the window the menu stands over the words, never on them', () => screen(itemAt('demo', DOC), { width: 1024, height: 560 }, true, async (page) => {
@@ -114,9 +115,10 @@ test('at the foot of the window the menu stands over the words, never on them', 
   assert.ok(box.y >= 0 && box.y + box.height < at.top, `the menu, ${box.y} to ${box.y + box.height}, is over ${at.top}`);
 }));
 
-test('a source beside its PDF wraps its lines, each number beside where its line begins', () => screen(itemAt('demo', TEX), SIDE, true, async (page) => {
+for (const [width, height] of [[1000, 560], [1440, 820]] as const) test(`at ${width}x${height} a source beside its PDF wraps its lines, each number beside where its line begins`, () => screen(itemAt('demo', TEX), { width, height }, true, async (page) => {
   const pre = page.locator('.rv-src pre.plain');
   await pre.waitFor();
+  assert.equal(await page.locator('.rv-split').getAttribute('data-stood'), 'beside');
   const seen = await pre.evaluate((e) => {
     const nums = [...e.closest('.src')!.querySelectorAll<HTMLElement>('.src-nums span')].map((n) => n.getBoundingClientRect()), box = e.getBoundingClientRect();
     return { wide: e.scrollWidth - e.clientWidth, left: e.scrollLeft, numbers: nums[nums.length - 1]!.bottom, text: box.bottom, tall: Math.max(...nums.map((n) => n.height)), short: Math.min(...nums.map((n) => n.height)) };

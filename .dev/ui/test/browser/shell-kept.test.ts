@@ -1,8 +1,8 @@
 // The shell's kept parts (P2: 67, 68, 71, 78, 79, 80): a newer page reloads the tab once at rest and
 // is said while a comment is written; a hub that comes back as another version says so; lists that
 // cannot be read while the stream stands are said and read again; "New question in demo / plan ·
-// Show · Dismiss"; the first Tab shows "Skip to content"; under 1,100 px the side menu is a drawer,
-// under 900 px the comments; above 120em the page grows, and the menus over selected words and a
+// Show · Dismiss"; the first Tab shows "Skip to content"; under 1,200 px the side menu is a drawer,
+// under 840 px the comments; above 120em the page grows, and the menus over selected words and a
 // drawn region stand where they do at 1,440 px (checked at 2,560 px), as do the settings under the
 // gear and the list of keys; a seventh tab that cannot connect says how many are open.
 import { after, before, test } from 'node:test';
@@ -127,13 +127,13 @@ test('the first Tab shows Skip to content, which takes the focus to the page\'s 
   assert.equal(await page.evaluate(() => location.hash), '#/inbox', 'the address stays');
 }));
 
-test('under 1,100 px the side menu is a drawer behind the menu button; under 900 px the comments are a drawer behind "Comments"', () => withPage(h, [at(PLAN), { width: 1000, height: 800 }] as const, async (o) => {
+test('under 1,200 px the side menu is a drawer behind the menu button, and the rail stands in its place; under 840 px the comments are a drawer behind "Comments"', () => withPage(h, [at(PLAN), { width: 1000, height: 800 }] as const, async (o) => {
   const page = o.page;
   await ready(page, PLAN);
   assert.equal(await page.locator('.side').isVisible(), false);
   assert.equal(await page.locator('.margin').isVisible(), true, 'at 1,000 px the comments stand beside');
   const main = (await page.locator('.main').boundingBox())!;
-  assert.ok(Math.abs(main.x) < 1 && Math.abs(main.width - 1000) < 1, `the main column fills the window at 1,000 px: ${JSON.stringify(main)}`);
+  assert.ok(Math.abs(main.x - 72) < 1 && Math.abs(main.width - 928) < 1, `the main column fills the window beside the rail at 1,000 px: ${JSON.stringify(main)}`);
   await page.locator('.menu-btn').click();
   await page.locator('.side .proj-item[data-project="demo"]').waitFor();
   await page.locator('.scrim').click({ position: { x: 900, y: 400 } });

@@ -13,12 +13,12 @@
 //   least measure (`--read-measure`), then the comments column (to 240 px), then the menu's growth, then the
 //   column below its least measure. The menu's width does not depend on the view shown: it leaves the room of the
 //   comments column in every view, so it does not change between a review and a list.
-import { holds, rootZoom, watchViewport } from './layout.ts';
+import { holds, rootZoom, sizeNow, under, watchViewport } from './layout.ts';
 
 /** The menu's largest width: this share of the window, at most `SIDE_MOST` px; the comments column's least width, when
  *  it gives way to the reading column. The page takes them from styles/layout.css (`--side-most-share`, `--side-most`,
  *  `--margin-least`); these stand where it says none. */
-export const SIDE_SHARE = 0.28, SIDE_MOST = 480, MARGIN_LEAST = 240;
+export const SIDE_SHARE = 0.28, SIDE_MOST = 480, MARGIN_LEAST = 240, RAIL = 72;
 
 export interface Room {
   /** The window's width, in the page's px (the screen's divided by the page's zoom). */
@@ -32,8 +32,10 @@ export interface Room {
   margin: number;
   /** The width the rows ask for, or the one set by hand. */
   want: number;
-  /** The menu is a drawer over the page (a narrow window): it takes no room from the column. */
+  /** The menu is a drawer over the page (a window under `large`): it takes no room from the column. */
   drawer: boolean;
+  /** The width of the rail that stands in the menu's place (an expanded window); none where it is left out. */
+  rail?: number;
   /** `want` was set by hand: it may take the room the column would keep, up to the largest width. */
   hand?: boolean;
   /** The largest width's share of the window and its most, and the comments column's least width (layout.css). */
@@ -43,11 +45,11 @@ export interface Room {
 }
 
 /** The widths of the side menu and of a review's comments column, and the menu's largest width now. */
-export function widths({ win, column, around, least, margin, want, drawer, hand = false, share = SIDE_SHARE, most: mostPx = SIDE_MOST, marginLeast = MARGIN_LEAST }: Room): { side: number; margin: number; most: number } {
+export function widths({ win, column, around, least, margin, want, drawer, rail = 0, hand = false, share = SIDE_SHARE, most: mostPx = SIDE_MOST, marginLeast = MARGIN_LEAST }: Room): { side: number; margin: number; most: number } {
   const largest = Math.max(least, Math.min(win * share, mostPx));
   const most = drawer || hand ? largest : Math.max(least, Math.min(largest, win - marginLeast - column - around));
   const side = Math.round(Math.min(Math.max(want, least), most));
-  const left = win - (drawer ? 0 : side) - column - around;
+  const left = win - (drawer ? rail : side) - column - around;
   return { side, margin: Math.round(Math.min(margin, Math.max(marginLeast, left))), most: Math.round(most) };
 }
 
@@ -150,7 +152,7 @@ export class SideWidth {
     this.frame ||= requestAnimationFrame(() => {
       this.frame = 0;
       // in a phone's window the menu fills it and its rows are larger: they are measured once the window is wide again
-      const later = this.again && holds('phone');
+      const later = this.again && holds('compact');
       if (this.again && !later && this.listed && this.side.isConnected) {
         const fit = fitOf(this.side);
         if (fit !== this.kept.fit) { this.kept = { ...this.kept, fit }; write(this.kept); }
@@ -165,8 +167,9 @@ export class SideWidth {
     const least = px('--side-least', 248), margin = px('--margin-full', 300);
     const share = px('--side-most-share', SIDE_SHARE), most = px('--side-most', SIDE_MOST), marginLeast = px('--margin-least', MARGIN_LEAST);
     const around = parseFloat(getComputedStyle(document.body).getPropertyValue('--column-around')) || 96;
+    const size = sizeNow();
     const w = widths({ win: window.innerWidth / rootZoom(), column: this.probe.offsetWidth, around, least, margin, share, most, marginLeast,
-      want: this.kept.hand ?? this.kept.fit ?? least, drawer: holds('side-drawer'), hand: this.kept.hand !== undefined });
+      want: this.kept.hand ?? this.kept.fit ?? least, drawer: under(size, 'large'), rail: size === 'expanded' ? px('--rail-w', RAIL) : 0, hand: this.kept.hand !== undefined });
     const changed = w.side !== this.now.side || w.margin !== this.now.margin || w.most !== this.now.most || least !== this.now.least;
     this.now = { side: w.side, margin: w.margin, least, most: w.most, largest: Math.round(Math.max(least, Math.min(window.innerWidth / rootZoom() * share, most))) };
     if (!changed) return;

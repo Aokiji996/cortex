@@ -26,7 +26,8 @@ import type { Store } from '../store.ts';
 import { clock, plural } from '../text.ts';
 import { Words } from '../ui/parts.tsx';
 import { problem } from './api.ts';
-import { ReadHead, ReadProblem, ReadStatus, readApi, useLoad, useNarrow, usePapersEvents } from './common.tsx';
+import { ReadHead, ReadProblem, ReadStatus, readApi, useLoad, usePapersEvents } from './common.tsx';
+import { useNarrow } from '../ui/size.ts';
 import { ConsoleCard, consoleCardKey } from './console-form.tsx';
 import { coordinatorWords } from './coordinator.ts';
 import { LIBRARY, libraryThere, obsidianLink, takerName } from './data.ts';
@@ -327,7 +328,7 @@ function ProjectConsole({ store, s, route, project }: ReadProps & { project: str
     go(next, routeId);
   };
   const [folded, fold] = useState<Record<number, boolean>>({});
-  const narrow = useNarrow(640), [filterOpen, showFilter] = useState(false);
+  const narrow = useNarrow(), [filterOpen, showFilter] = useState(false);
   const cardKey = consoleCardKey(project);
   const [card, setCard] = useState<string | undefined>(() => {
     try { return sessionStorage.getItem(cardKey) ?? undefined; } catch { return undefined; }

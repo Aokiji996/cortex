@@ -25,7 +25,6 @@ import { compositionKey } from '../keys.ts';
 import { entryOf, type Draft } from '../send.ts';
 import type { State, Store } from '../store.ts';
 import { ago, plural } from '../text.ts';
-import { holds } from '../layout.ts';
 import { docPathOf, fileName } from '../names.ts';
 import { readAnchor } from '../anchor.ts';
 import type { Anchor, Comment, Item, Passage, Source } from '../types.ts';
@@ -108,13 +107,15 @@ function kindOfDraft(d: Draft): 'comment' | 'explain' | 'approve' | 'reject' {
   return d.reject ? 'reject' : d.kind ?? 'comment';
 }
 
-export function Margin({ it, s, store, compose, setCompose, onWords, onShow, paper = null, list = null, here = '' }: {
+export function Margin({ it, s, store, over, compose, setCompose, onWords, onShow, paper = null, list = null, here = '' }: {
   /** Before the place a comment points at is shown: a LaTeX source shows the pane it lies in (in a phone's window, or
    *  where one column is shown alone). True when the layout changes first. */
   onShow?(a: Anchor): boolean | void;
   /** The paper whose comments are listed whole (src/paper.ts): those not sent (`list`), and those sent on its PDF.
    *  `here`: the source shown (from the worktree's top), when it is one of the paper's. */
   paper?: Item | null; list?: PaperDraft[] | null; here?: string;
+  /** The comments slide over the file (review.tsx): they are in sight only while their drawer is open. */
+  over: boolean;
   it: Item; s: State; store: Store; compose: Compose | null; setCompose(c: Compose | null): void; onWords(text: string): void;
 }) {
   const phone = usePhone(), open = s.drawer === 'margin';
@@ -134,9 +135,9 @@ export function Margin({ it, s, store, compose, setCompose, onWords, onShow, pap
     setCompose(null);
   };
   const cancel = () => { if (phone && compose && !compose.edit && compose.anchor) store.setDrawer(''); setCompose(null); };
-  /** Shows where a comment points; in a phone's window the text comes back over the comments first. */
+  /** Shows where a comment points; where the comments lie over the file, it comes back from under them first. */
   const show = (id: string, a: Anchor | null) => {
-    if (!phone) {
+    if (!over) {
       if (a && onShow?.(a)) requestAnimationFrame(() => requestAnimationFrame(() => showComment(id)));
       else showComment(id);
       return;
@@ -158,7 +159,7 @@ export function Margin({ it, s, store, compose, setCompose, onWords, onShow, pap
       {!phone && <h2 class="eyebrow">Comments</h2>}
       {!compose && <button type="button" class="btn btn-ghost btn-sm" onClick={() => setCompose({ anchor: null, quote: '' })}><Icon n="comment" />{whole}</button>}
     </div>
-    {compose && <Composer key={(compose.edit ?? JSON.stringify(compose.anchor)) + (compose.kind ?? '')} c={compose} kind={it.kind} shown={open || !holds('cards-drawer')} onDone={done} onCancel={cancel} onWords={onWords} />}
+    {compose && <Composer key={(compose.edit ?? JSON.stringify(compose.anchor)) + (compose.kind ?? '')} c={compose} kind={it.kind} shown={open || !over} onDone={done} onCancel={cancel} onWords={onWords} />}
     {rows.length > 0 && <section class="cmt-group" data-group="unsent">
       <h3 class="cap muted">{rows.length === 1 && rows[0]!.draft.reject ? 'A reject' : plural(rows.length, 'comment')} not sent: {rows.length === 1 ? 'it waits' : 'they wait'} for Send the feedback</h3>
       {changed && <p class="cap warn-text" role="note">The file changed since these were written: look again, then Send.</p>}

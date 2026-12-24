@@ -51,7 +51,9 @@ for (const [name, size] of [['a tablet upright', { width: 800, height: 1200 }], 
 }
 
 test('beside a long note a topic\'s name keeps its line, and its chevron stands off it', { skip }, async () => {
-  for (const width of [673, 800, 1280]) await screen('#/read/learn/learn/splatting', { width, height: 900 }, '.read-tree-row .tree-item[aria-current]', async (page) => {
+  for (const width of [673, 800, 1280]) await screen('#/read/learn/learn/splatting', { width, height: 900 }, '.learn-outline li', async (page) => {
+    if (width < 840) await page.locator('.read-tree-toggle').tap();      // one column: the tree is folded over what it opens
+    await page.locator('.read-tree-row .tree-item[aria-current]').waitFor();
     const [name, sign] = await page.locator('.read-tree-row:has(.tree-item[aria-current])').evaluate((r) => {
       const n = r.querySelector('.tree-item>span')!, at = document.createRange();
       at.selectNodeContents(n);

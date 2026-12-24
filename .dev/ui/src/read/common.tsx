@@ -4,7 +4,7 @@
 // stream or the papers service's says it changed. What only the Console and Candidates share stands in work-ui.tsx,
 // work-list.tsx and work-data.ts.
 import type { ComponentChildren } from 'preact';
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { ApiFailure } from '../api.ts';
 import { compositionKey } from '../keys.ts';
 import type { State, Store } from '../store.ts';
@@ -129,21 +129,6 @@ export function usePapersEvents(store: Store, on: boolean, fn: Hear): void {
       if (!g.fns.size) { g.stop(); followers.delete(store); }
     };
   }, [store, on]);
-}
-
-/** Whether the window is narrower than `width` pixels, followed as it changes. */
-export function useNarrow(width: number): boolean {
-  const at = `(width < ${width}px)`;
-  const [narrow, set] = useState(() => { try { return matchMedia(at).matches; } catch { return false; } });
-  useLayoutEffect(() => {
-    let q: MediaQueryList;
-    try { q = matchMedia(at); } catch { return; }
-    const change = () => set(q.matches);
-    change();
-    q.addEventListener('change', change);
-    return () => q.removeEventListener('change', change);
-  }, [at]);
-  return narrow;
 }
 
 // ---- the tree beside a list ----

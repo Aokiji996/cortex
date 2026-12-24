@@ -1,6 +1,6 @@
 // A project's page (master: "put these things at the right new column"): its lists stand in the main
 // column from the top, the worktrees first; a box on the right, 300 px, holds the repo and docs
-// paths (each on its own line) and the project's Priority. Under 1,100 px the page is one column
+// paths (each on its own line) and the project's Priority. Under 1,200 px the page is one column
 // with that box on top.
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';

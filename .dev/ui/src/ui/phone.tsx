@@ -1,4 +1,4 @@
-// A phone's window (`phone` in src/layout.ts): one view at a time. The menu, the comments of a review, what
+// A phone's window (`compact` in src/layout.ts): one view at a time. The menu, the comments of a review, what
 // the open file says and offers (`PhoneFile`) and the text each fill the window; the button at the
 // top left of each leads back to the text, at the place master left (the text stays drawn, out of
 // sight). How they lie is styles/phone.css.
@@ -11,21 +11,11 @@
 // single taps on controls or on the text (ui/phone-tap.tsx), and no part of it stands on a press
 // held, a drag, a hover or a key.
 import type { ComponentChildren } from 'preact';
-import { useEffect, useState } from 'preact/hooks';
-import { holds, media } from '../layout.ts';
 import { Icon, type IconName } from './icons.tsx';
+import { useSize } from './size.ts';
 
 /** Whether the window is a phone's now; followed as it changes (Orca gives a tab the phone's size while it is shown there). */
-export function usePhone(): boolean {
-  const [phone, set] = useState(() => holds('phone'));
-  useEffect(() => {
-    const m = window.matchMedia(media.phone), on = () => set(m.matches);
-    m.addEventListener('change', on);
-    on();
-    return () => m.removeEventListener('change', on);
-  }, []);
-  return phone;
-}
+export const usePhone = (): boolean => useSize() === 'compact';
 
 /** The head of a view that fills a phone's window: the button that leads back, its name, and a line under it. */
 export function PhoneHead({ title, sub, icon = 'back', label = 'Back', onBack, children }: { title: string; sub?: string; icon?: IconName; label?: string; onBack(): void; children?: ComponentChildren }) {

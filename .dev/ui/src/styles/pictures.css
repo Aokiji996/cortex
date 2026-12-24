@@ -45,7 +45,7 @@ figure.imgview{display:grid;gap:var(--s-2);justify-items:stretch;min-width:0;mar
 .pic-sides{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--s-3);align-items:start}
 .pic-side{margin:0;display:grid;gap:4px;min-width:0}
 .pic-side figcaption{color:var(--ink-3)}
-@media (max-width:899px){ .pic-sides{grid-template-columns:minmax(0,1fr)} }
+@media (width < 52.5em){ .pic-sides{grid-template-columns:minmax(0,1fr)} }
 .pic-tag{position:absolute;top:10px;z-index:3;pointer-events:none;background:var(--surface-pop);border:1px solid var(--pop-line);color:var(--ink)}
 .pic-tag[data-at="left"]{left:10px}
 .pic-tag[data-at="right"]{right:10px}
@@ -104,7 +104,7 @@ figure.imgview{display:grid;gap:var(--s-2);justify-items:stretch;min-width:0;mar
 .pg-name .nm{font-size:13px;color:var(--ink);overflow-wrap:anywhere}
 .pg-state{color:var(--ink-3)}
 .pg-item[data-mark="review"] .pg-state{color:var(--ink);font-weight:500}
-@media (max-width:560px){ .pgrid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))} }
+@media (width < 37.5em){ .pgrid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))} }
 
 /* a deletion that waits, a file the page does not draw */
 .line-gone{background:color-mix(in srgb,var(--err) 10%,var(--bg));color:var(--ink)}

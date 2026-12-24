@@ -1,4 +1,4 @@
-/* A phone's window (`phone` in src/layout.ts, marked on the root as `data-phone`): one view at a time, each as large as
+/* A phone's window (`compact` in src/layout.ts, marked on the root as `data-phone`): one view at a time, each as large as
    the window. The menu, the comments, what a file says and the text never stand beside or over one another: the one that
    is open covers the window, and its first button leads back to the text. Everything pressed is 44 px high at least; what
    the desk shows under the pointer is always shown; nothing asks for a drag, a hover or a key. Nothing moves by itself:
@@ -366,7 +366,7 @@ html[data-phone]{
   .stage{border-width:1px 0;border-radius:0}
   .stage:not([data-pan],[data-mark]){touch-action:pan-y}
   .stage:not([data-fill]){max-height:calc(100dvh - var(--bar) - var(--foot,0px) - 100px);min-height:200px}
-  .pic-sides{gap:0}
+  .pic-sides{grid-template-columns:minmax(0,1fr);gap:0}
   .pic-side figcaption{padding:8px 14px 2px;font-size:14.5px}
   .pic-sides .stage:not([data-fill]){max-height:60dvh}
   /* its tools on one line over the foot, scrolled sideways to where they are more than the window holds */
@@ -414,7 +414,14 @@ html[data-phone]{
     .read-graph-zoom{bottom:44px;grid-auto-flow:column}
   }
 }
-/* wide enough for a tree beside its page: one row of both */
-@media (min-width:640px){
-  html[data-phone] .read-layout{grid-template-rows:minmax(0,1fr)}
+/* on its side a phone has the width of a tree beside its page, and no height to put one over the other */
+@media (width >= 37.5em){
+  html[data-phone]{
+    .read-layout{grid-template-columns:clamp(9rem,19vw,15rem) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+    .learn-layout{grid-template-columns:clamp(11rem,22vw,18rem) minmax(0,1fr)}
+    .read-graph-layout[data-tree="off"]{grid-template-columns:minmax(0,1fr)}
+    .read-tree{padding:4px 0 8px;border-bottom:0}
+    .read-tree .read-tree-toggle{display:none}
+    .read-tree:not([data-open]) nav{display:block}
+  }
 }

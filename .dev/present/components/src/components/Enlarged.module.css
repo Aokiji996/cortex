@@ -75,7 +75,7 @@
 }
 
 /* A phone's window (phone.ts): Close comes first, where the page's own views have their way back. */
-@media (max-width: 40em), (max-height: 31.25em) and (max-width: 60em) {
+@media (width < 37.5em), (height <= 31.25em) and (width <= 60em) {
   .head {
     flex-wrap: wrap;
     gap: 0;
@@ -109,7 +109,7 @@
 }
 
 /* A phone on its side: the head stands in one row. */
-@media (max-height: 31.25em) and (max-width: 60em) {
+@media (height <= 31.25em) and (width <= 60em) {
   .head {
     flex-wrap: nowrap;
   }

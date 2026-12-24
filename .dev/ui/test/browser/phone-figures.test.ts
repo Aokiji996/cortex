@@ -74,7 +74,7 @@ async function swipe(page: Page, over: Locator, dx: number, dy: number, times = 
   await page.waitForTimeout(250);
 }
 
-test('the library asks for a phone\'s window as the page does', () => assert.equal(THEIRS.replace(/\s/g, ''), media.phone.replace(/\s/g, '')));
+test('the library asks for a phone\'s window as the page does', () => assert.equal(THEIRS.replace(/\s/g, ''), media.compact.replace(/\s/g, '')));
 
 test('a comparison of pictures: one at a time by its names, the zoom kept from one to the next, all of them by the last; a swipe scrolls the page past it', () => onPhone(h, at, async (o) => {
   const page = o.page, c = await drawn(page, 0), shown = c.locator('[aria-roledescription="zoomable picture"]:visible');

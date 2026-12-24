@@ -47,7 +47,7 @@ Open <http://127.0.0.1:46600> for the page. Start Claude Code in `~/cortex` insi
 | Runs in the background as | systemd user units | LaunchAgents | a program started at sign-in |
 | The VS Code extension | yes | yes | yes |
 | Papers in LaTeX | with `latexmk` | with `latexmk` | with `latexmk` |
-| Reading papers with Zotero (`cortex setup --read`) | yes | yes | not tried yet |
+| Reading papers with Zotero (`cortex setup --read`) | yes | with Apple silicon; the PDF library is not made for Intel Macs | not tried yet |
 
 On a machine without systemd, such as a container, keep `cortex run` running instead of the service.
 
@@ -145,7 +145,8 @@ read, nobody is let in.
 | What | The whole page, as you have it here: every project's docs, reading and approving, and sending to your agents. There is no password: whoever holds the unlocked device has it all, and so has any app on it |
 | How long | While the command runs, or with `always` whenever this computer does. A device you take out of the file loses the page within seconds; one you remove from Tailscale, or whose sign-in ran out, within a minute |
 
-A phone gets the phone's layout, a tablet the desk's with larger buttons.
+A phone gets the phone's layout. A tablet gets the layout of its window's width, with larger buttons: upright one
+column with Approve at the foot, on its side two panes beside a rail of the page's places.
 
 A lost phone or tablet: take it out of `direct.local.json`, or, away from this computer, out of your
 [Tailscale machines](https://login.tailscale.com/admin/machines).

@@ -40,7 +40,7 @@ import { followRegion, rememberRegion } from '../../pdfplaces.ts';
 import { usePdfPanelKey } from '../../keys-pdf.ts';
 import { size } from '../../text.ts';
 import type { PdfBase, Region } from '../../types.ts';
-import { density as densityNow, watchViewport } from '../../layout.ts';
+import { density as densityNow, holds, watchViewport } from '../../layout.ts';
 import { Icon } from '../icons.tsx';
 import { usePhone } from '../phone.tsx';
 import type { SourcePlace } from './source.tsx';
@@ -285,6 +285,9 @@ const bandStyle = (b: Box) => `left:${b.x * 100}%;top:${b.y * 100}%;width:${b.w 
 const RING_MS = 1400, HOLD_MS = 2000;
 /** A source's scroll settles this long before the PDF follows it. */
 const SETTLE_MS = 150;
+/** After both panes took another width the source is held to its line (src/place.ts) and tells its lines anew: that long
+ *  the PDF keeps the page it was read at. */
+const REWRAP_MS = 750;
 
 /** A page of the PDF as it is drawn among the comparison's: its tag, and what the version approved held there. */
 type Order = { page: number } | { gone: number };
@@ -478,12 +481,22 @@ export function PdfView({ bytes, hash, name, regions, onRegion, note, base, diff
     onRegion?.(r);
   };
 
+  /** The width the pages are fitted to now, and where master stood in them before it: another width is another size of the
+   *  pages, and the place is set again once they have it. */
+  const widthNow = useRef(0), widthSpot = useRef<Spot | null>(null);
+  /** Whether the PDF stands where master put it, not where it followed the source; and until when what the source says of
+   *  its lines in view is its own new width's, which does not move a PDF that master put there. */
+  const his = useRef(false), rewrapped = useRef(0);
   useLayoutEffect(() => {                                // the width the pages are fitted to
     const el = wrapEl.current;
     if (!el) return;
-    const seen = new ResizeObserver(() => setWidth(el.clientWidth));
+    const seen = new ResizeObserver(() => {
+      if (!el.clientWidth) return;                       // out of sight (the source alone): its size and its place wait
+      if (pagesEl.current && el.clientWidth !== widthNow.current) widthSpot.current ??= spotOf(pagesEl.current);
+      setWidth(widthNow.current = el.clientWidth);
+    });
     seen.observe(el);
-    setWidth(el.clientWidth);
+    if (el.clientWidth) setWidth(widthNow.current = el.clientWidth);
     return () => seen.disconnect();
   }, [doc]);
   const widest = doc ? Math.max(...doc.sizes.map(([w]) => w)) : 612;
@@ -495,11 +508,20 @@ export function PdfView({ bytes, hash, name, regions, onRegion, note, base, diff
     void textAcross(sheets.current, doc.sizes).then((x) => { if (live) setAcross(x); }, () => undefined);
     return () => { live = false; };
   }, [phone, doc]);
+  const phoneWas = useRef(phone);
+  if (phone !== phoneWas.current) { phoneWas.current = phone; if (pagesEl.current) widthSpot.current ??= spotOf(pagesEl.current); }      // it fits its pages otherwise
   const by = phone && across ? Math.min(1.5, 1 / Math.min(1, across[1] - across[0] + 0.05)) : 1;
   const fit = width > 0 ? Math.min(most ?? Infinity, Math.max(0.2, (width - (phone ? 0 : 24)) / widest * by)) : 1, scale = zoom === 'fit' ? fit : zoom;
   const scaleNow = useRef(scale);
   scaleNow.current = scale;
   useLayoutEffect(() => { sheets.current?.zoom(scale); }, [scale, doc]);
+  useLayoutEffect(() => {
+    const spot = widthSpot.current, root = pagesEl.current;
+    widthSpot.current = null;
+    if (!spot || !root?.closest('.pane-scroll')?.scrollTop) return;      // at its top it stays at its top
+    goTo(root, spot);
+    rewrapped.current = performance.now() + REWRAP_MS;
+  }, [width, scale]);
   useEffect(() => watchViewport(() => sheets.current?.zoom(scaleNow.current)), []);      // another density alone: the pages are drawn anew in it
   useLayoutEffect(() => {                                // fitted to the text, it begins at the text
     if (zoom === 'fit' && by > 1 && pagesEl.current) pagesEl.current.scrollLeft = (across![0] - 0.025) * widest * scale;
@@ -557,6 +579,7 @@ export function PdfView({ bytes, hash, name, regions, onRegion, note, base, diff
     cur.current = cur.current < 0 || cur.current >= all.length ? (dir > 0 ? 0 : all.length - 1) : (cur.current + dir + all.length) % all.length;
     const el = all[cur.current]!, box = scroller.getBoundingClientRect();
     scroller.scrollTop += el.getBoundingClientRect().top - box.top - scroller.clientHeight / 3;      // to the top third of the pane
+    his.current = true;
     for (const x of root!.querySelectorAll('.df-cur')) x.classList.remove('df-cur');
     el.classList.add('df-cur');
     window.setTimeout(() => el.classList.remove('df-cur'), RING_MS);
@@ -607,7 +630,7 @@ export function PdfView({ bytes, hash, name, regions, onRegion, note, base, diff
   useEffect(() => {                                      // master's own scroll of the PDF holds it where he put it
     const scroller = scrollerOf();
     if (!follow || !scroller) return;
-    const mine = () => { held.current = performance.now() + HOLD_MS; };
+    const put = () => { his.current = true; }, mine = () => { put(); held.current = performance.now() + HOLD_MS; };
     const bar = (e: PointerEvent) => { if (e.target === scroller) mine(); };
     const scrolled = () => {
       if (ours.current) { ours.current = false; return; }
@@ -616,10 +639,12 @@ export function PdfView({ bytes, hash, name, regions, onRegion, note, base, diff
     scroller.addEventListener('wheel', mine, { passive: true });
     scroller.addEventListener('pointerdown', bar);
     scroller.addEventListener('keydown', mine);
+    scroller.addEventListener('touchmove', put, { passive: true });
     scroller.addEventListener('scroll', scrolled, { passive: true });
     return () => {
       scroller.removeEventListener('wheel', mine); scroller.removeEventListener('pointerdown', bar);
       scroller.removeEventListener('keydown', mine); scroller.removeEventListener('scroll', scrolled);
+      scroller.removeEventListener('touchmove', put);
     };
   }, [!!follow, doc]);
   const place = follow?.place ?? null, source = follow?.source ?? '';
@@ -633,7 +658,9 @@ export function PdfView({ bytes, hash, name, regions, onRegion, note, base, diff
     if (!first || !scroller || !pg || performance.now() < held.current) return;      // not found: it stays at its top; master scrolled: he keeps his place
     setHere(first);
     const r = pg.getBoundingClientRect(), was = scroller.scrollTop;
-    scroller.scrollTop += r.top + first.top * r.height - scroller.getBoundingClientRect().top - Math.min(96, scroller.clientHeight / 6);
+    // under its source the pane is a low strip: the place stands clear of the bar over it
+    const bar = scroller.closest('.rv-split[data-tight]') ? (wrapEl.current?.querySelector('.pdf-bar')?.getBoundingClientRect().height ?? 0) + 12 : 0;
+    scroller.scrollTop += r.top + first.top * r.height - scroller.getBoundingClientRect().top - Math.max(bar, Math.min(96, scroller.clientHeight / 6));
     ours.current = scroller.scrollTop !== was;
   }, [whole, span, doc]);
   useEffect(() => {
@@ -645,13 +672,14 @@ export function PdfView({ bytes, hash, name, regions, onRegion, note, base, diff
       if (!found) return;
       setHere(found);
       const scroller = scrollerOf(), pg = pagesEl.current?.querySelector<HTMLElement>(`.pdf-sheet[data-at="${found.page}"] .pdf-pg`);
-      if (!scroller || !pg || performance.now() < held.current || !besideSource(scroller)) return;
+      if (!scroller || !pg || performance.now() < held.current || !withSource(scroller) || (his.current && place.by === 'scroll' && performance.now() < rewrapped.current)) return;
       const r = pg.getBoundingClientRect(), top = scroller.getBoundingClientRect().top, h = scroller.clientHeight;
       const y = r.top + found.top * r.height - top, y2 = r.top + found.bottom * r.height - top;
       if (y >= 0.15 * h && y2 <= 0.6 * h) return;        // small moves of the source do not shake it
       const was = scroller.scrollTop;
       scroller.scrollTop += y - h / 3;
       ours.current = scroller.scrollTop !== was;
+      his.current = false;
     };
     if (place.by !== 'scroll') { run(); return; }
     const t = window.setTimeout(run, SETTLE_MS);
@@ -789,9 +817,10 @@ export function PdfView({ bytes, hash, name, regions, onRegion, note, base, diff
   </div>;
 }
 
-/** Whether the PDF's pane stands beside the source (a wide window), not below it: only then does it follow. */
-function besideSource(scroller: HTMLElement): boolean {
+/** Whether the PDF follows the source: it stands beside it, or under it in a window larger than one column (review.tsx). */
+function withSource(scroller: HTMLElement): boolean {
   const pane = scroller.closest('.rv-pdf'), src = pane?.parentElement?.querySelector('.rv-src');
   if (!pane || !src) return false;
-  return pane.getBoundingClientRect().left >= src.getBoundingClientRect().right - 2;
+  const a = src.getBoundingClientRect(), b = pane.getBoundingClientRect();
+  return b.left >= a.right - 2 || (a.width > 0 && b.width > 0 && !holds('medium'));
 }

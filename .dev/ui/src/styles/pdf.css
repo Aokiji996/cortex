@@ -4,6 +4,18 @@
    pdf.css and pictures.css. */
 .pdf-wrap{display:grid;gap:var(--s-2);padding:0 var(--s-3) 48px;min-width:0}
 .pdf-bar{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;min-width:0;padding:6px 0;background:var(--bg);white-space:nowrap}
+/* the PDF beside its source in a window without the room of three panes: the bar keeps to one line in half the window's width. The PDF's name gives way, its size is
+   left out, and what opens it in a new tab or marks a region is its sign with the word that is needed */
+.rv-split[data-tight][data-stood="beside"] .pdf-bar{flex-wrap:nowrap;gap:4px;
+  .spacer,.pdf-size{display:none}
+  .pdf-name{flex:1 1 0}
+  .pdf-open{width:28px;padding:0;gap:0;font-size:0}
+  .pdf-mark .mark-words{font-size:0}
+  .pdf-mark .mark-words::after{content:"Region";font-size:13px}
+}
+@media (pointer:coarse){
+  .rv-split[data-tight][data-stood="beside"] .pdf-bar{.pdf-open{width:var(--tap)} .pdf-mark .mark-words::after{font-size:15px}}
+}
 .pdf-name{color:var(--ink);font-weight:500;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .pdf-where{font-variant-numeric:tabular-nums}
 .pdf-zoom{display:inline-flex;align-items:center;gap:2px}

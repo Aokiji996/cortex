@@ -112,8 +112,8 @@ func (w *W) keptPhone(ask Phone) (p Phone, was Phone, err error) {
 // check refuses numbers that are no phone's.
 func (p Phone) check() error {
 	switch {
-	case p.Width < 280 || p.Width > 640:
-		return fmt.Errorf("a phone's width is 280 to 640 px, not %d", p.Width)
+	case p.Width < 280 || p.Width > 599:
+		return fmt.Errorf("a phone's width is 280 to 599 px, not %d", p.Width)
 	case p.Height < 400 || p.Height > 1400:
 		return fmt.Errorf("a phone's height is 400 to 1400 px, not %d", p.Height)
 	case !(p.Sharp >= 1 && p.Sharp <= 3):

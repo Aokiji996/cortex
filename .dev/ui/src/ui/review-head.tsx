@@ -11,7 +11,7 @@ import { docPathOf, partsOf, shortName, treeKey, worktreeOf } from '../names.ts'
 import type { Open, State, Store } from '../store.ts';
 import { ago, isMd, joints, plural } from '../text.ts';
 import type { Item } from '../types.ts';
-import { Icon } from './icons.tsx';
+import { Icon, type IconName } from './icons.tsx';
 import { href, KindIcon, kindName, Name, StatePill, Words } from './parts.tsx';
 import { ProjectProblems } from './problems.tsx';
 
@@ -24,6 +24,22 @@ export function Crumb({ it, s }: { it: Item; s: Pick<State, 'inbox'> }) {
     {wt ? <a class="crumb-link crumb-wt" href={href({ view: 'worktree', project: it.project, worktree: wt })} title={`The worktree ${wt}`}><Name text={wt} /></a>
       : <span class="crumb-wt" data-merged="" title="A file of the merged docs: the main checkout's openspec folder, read only">merged</span>}<span>/</span>
     <ItemPath item={it.item} /><ProjectProblems project={it.project} s={s} /></div>;
+}
+
+/** The same on one line, in a medium window's head: the place cut short before the name is, the whole in the title. */
+export function CrumbLine({ it, s }: { it: Item; s: Pick<State, 'inbox'> }) {
+  const wt = worktreeOf(it.item), path = docPathOf(it.item) ?? partsOf(it.item).path, cut = path.lastIndexOf('/') + 1;
+  return <div class="crumb crumb-line" title={`${it.project} / ${wt || 'merged'} / ${path}`}><KindIcon kind={it.kind} />
+    <span class="crumb-at"><a class="crumb-link" href={href({ view: 'project', project: it.project })}>{it.project}</a> / {wt
+      ? <a class="crumb-link crumb-wt" href={href({ view: 'worktree', project: it.project, worktree: wt })}>{wt}</a>
+      : <span class="crumb-wt" data-merged="">merged</span>} / {cut > 0 && <span class="crumb-dir">{path.slice(0, cut)}</span>}</span>
+    <b class="crumb-item"><span class="crumb-name"><Words text={path.slice(cut)} /></span></b><ProjectProblems project={it.project} s={s} /></div>;
+}
+
+/** A file read only (a vault's note, a progress page) in the one line of a medium window's head: its place, then its name. */
+export function NameLine({ icon, at, name }: { icon: IconName; at: string; name: string }) {
+  return <div class="crumb crumb-line" title={at + name}><span class="crumb-sign"><Icon n={icon} /></span>
+    {at && <span class="crumb-at">{at}</span>}<b class="crumb-item"><span class="crumb-name"><Words text={name} /></span></b></div>;
 }
 
 /** The steps to the previous and next file of the tree the item lies in (its worktree's), as `[` and `]`, and where the
@@ -44,22 +60,26 @@ export function FileNav({ it, s, store }: { it: Item; s: State; store: Store }) 
 /** What the item is: its state; for a doc not in review, "Not in review", its kind and when it changed. The rest of what
  *  an item in review says stands on the line under the head (`FactsLine`). */
 export function ItemFacts({ it, ro }: { it: Item; ro: boolean }) {
-  if (ro) return <><span class="pill state" data-state="none">Not in review</span>
-    <span class="cap muted rv-meta">{kindName(it.kind)} · read only · changed {ago(it.at)}</span></>;
+  if (ro) return <><span class="pill state" data-state="none">Not in review</span><ReadOnlyMeta it={it} /></>;
   return <StatePill state={it.state} />;
 }
+
+/** The kind of a doc not in review and when it changed. */
+export const ReadOnlyMeta = ({ it }: { it: Item }) => <span class="cap muted rv-meta">{kindName(it.kind)} · read only · changed {ago(it.at)}</span>;
 
 /** The line under a review's head: its place in the docs tree ("‹ 3 / 12 ›"), its kind, who put it in review ("Marked by Codex", or "No agent marked it: the file
  *  changed") and when; then its facts (src/facts.ts): changed since master's decision, evidence, the check standing on it,
  *  approved without a check. `said`: the head already says the decision ("Approved without a check · not sent yet"), so
- *  that fact is not said twice. */
-export function FactsLine({ it, s, store, said, children }: { it: Item; s: State; store: Store; said: string; children?: ComponentChildren }) {
+ *  that fact is not said twice. `line`: a medium window's, whose head is one line: `lead` stands before the facts (what is
+ *  said of the decision, and the changes), and `more`, that the file changed and its kind are seen as far as the line has room. `covered`: a drawer lies over it, so no key reaches it. */
+export function FactsLine({ it, s, store, said, line = false, lead, more, covered, children }: { it: Item; s: State; store: Store; said: string; line?: boolean; lead?: ComponentChildren; more?: ComponentChildren; covered?: boolean; children?: ComponentChildren }) {
   const by = byWords(it);
   const facts = factsOf(it).filter((f) => f.mark !== 'gone' && !(f.mark === 'unchecked' && said));
-  return <div class="rv-facts">
-    <FileNav it={it} s={s} store={store} />
-    <span class="cap muted rv-meta" data-marked={unmarked(it) ? 'no' : undefined}>{kindName(it.kind)}{by ? ` · ${by}` : ''} · {ago(it.at)}</span>
-    {facts.map((f) => <span key={f.mark} class="pill fact" data-fact={f.mark} title={f.long ?? f.words}>{f.mark === 'nocheck' && <Icon n="alert" />}{f.words}</span>)}
+  const pill = (f: (typeof facts)[number]) => <span key={f.mark} class="pill fact" data-fact={f.mark} title={f.long ?? f.words}>{f.mark === 'nocheck' && <Icon n="alert" />}{f.words}</span>;
+  const meta = <span class="cap muted rv-meta" data-marked={unmarked(it) ? 'no' : undefined}>{kindName(it.kind)}{by ? ` · ${by}` : ''} · {ago(it.at)}</span>;
+  return <div class="rv-facts" data-line={line ? '' : undefined} inert={covered}>
+    <FileNav it={it} s={s} store={store} />{lead}
+    {line ? <>{facts.filter((f) => f.mark !== 'changed').map(pill)}<span class="rv-more">{more}{facts.filter((f) => f.mark === 'changed').map(pill)}{meta}</span></> : <>{meta}{facts.map(pill)}</>}
     {children && <><span class="spacer" />{children}</>}
   </div>;
 }
@@ -118,7 +138,7 @@ export function DiffBox({ it, o, s, store, changes, pdf, at, none }: { it: Item;
   return <div class="diffbox" data-state="changed">
     <button type="button" class="btn btn-secondary btn-sm dft" data-act="diff" aria-pressed={s.diff} title={s.diff ? `Hide what changed ${since}  (h)` : `Show what changed ${since}  (h)`}
       onClick={() => flipDiff(store)}><Icon n={s.diff ? 'eye' : 'eyeoff'} /><span>{s.diff ? 'Changes shown' : 'Changes hidden'}</span><kbd>h</kbd></button>
-    <span class="cap dfn">{said}</span>
+    <span class="cap dfn" title={inPdf ? `${plural(changes, 'change')} in the source · ${plural(inPdf, 'change')} in the PDF` : undefined}>{said}</span>
     <button type="button" class="icon-btn dfa" aria-label="Previous change" title="Previous change  (p)" onClick={() => stepDiff(store, -1)}><Icon n="chev" cls="up" /></button>
     <button type="button" class="icon-btn dfa" aria-label="Next change" title="Next change  (n)" onClick={() => stepDiff(store, 1)}><Icon n="chev" cls="down" /></button>
   </div>;

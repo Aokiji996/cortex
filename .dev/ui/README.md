@@ -33,7 +33,7 @@ reads again.
 | `text` | The text as it is, with line numbers, one column, its changes in place |
 | `image` | The picture on its stage, one column, compared with the version approved in Swipe, Blink or Side by side, the regions of its comments not sent yet on it (below, "Pictures") |
 | A file the tree names `type: other` | Read only, never read: "run3.pt is not a text, a PDF or a picture: the page does not draw it. It is 8 B." |
-| `latex` | Both columns, the source alone or the PDF alone, by the switch at the end of the line under the review's head, beside "LaTeX · …", where it costs the decision no room (**Both**, **Source**, **PDF**, a group of pressed buttons) or `l`, which goes round them; kept in this browser (`hub.latex.columns`) for every LaTeX source, both until master picks another (`src/columns.ts`). One alone takes the whole width: the source centred at the reading measure, the PDF fitted at most at 125% of its own size; commenting works in each. In a window under 900 px both stack, the source over the PDF, and one alone fills the pane. An address with lines (`#/p/<id>/i/<name>/L4-5`) opens the source at them, banded for a moment, the PDF following, and shows both columns when master keeps the PDF alone. In both columns: the source with line numbers and its changes in place, left; right, the PDF of the document it belongs to, named in the pane's head: a section beside the whole paper's PDF (`main.pdf`), opened at the section's place; a source that is a document itself, or has no document above it, beside the PDF of its own name. The PDF is compared with the one kept at the last approval and follows the place read in the source, with "This PDF was built before the last change of the source" when the hub says so (`X-Hub-Compiled-Stale`), or "No PDF beside it"; while the hub builds the document anew, or its build failed, the pane says that in their place (below, "PDFs and every file") |
+| `latex` | Both columns, the source alone or the PDF alone, by the switch at the end of the line under the review's head, beside "LaTeX · …", where it costs the decision no room (**Both**, **Source**, **PDF**, a group of pressed buttons) or `l`, which goes round them; kept in this browser (`hub.latex.columns`) for every LaTeX source, both until master picks another (`src/columns.ts`). One alone takes the whole width: the source centred at the reading measure, the PDF fitted at most at 125% of its own size; commenting works in each. In a window under 840 px both stack, the source over the PDF, and one alone fills the pane. Under 1,400 px the comments slide over the two, behind "Comments 3", and the PDF stands under the source until beside it it is drawn at about 60% (below, "The window's size"); with one alone the comments stand beside it from 840 px. An address with lines (`#/p/<id>/i/<name>/L4-5`) opens the source at them, banded for a moment, the PDF following, and shows both columns when master keeps the PDF alone. In both columns: the source with line numbers and its changes in place, left; right, the PDF of the document it belongs to, named in the pane's head: a section beside the whole paper's PDF (`main.pdf`), opened at the section's place; a source that is a document itself, or has no document above it, beside the PDF of its own name. The PDF is compared with the one kept at the last approval and follows the place read in the source, with "This PDF was built before the last change of the source" when the hub says so (`X-Hub-Compiled-Stale`), or "No PDF beside it"; while the hub builds the document anew, or its build failed, the pane says that in their place (below, "PDFs and every file") |
 | `pdf` | The pages, drawn as they come near the view; zoom; "Comment on a region"; what changed since the last approval marked on the pages, and listed behind **Every change**. A paper's PDF is open for comments at any time (below, "A paper's PDF") |
 | `outer` | The link (a new tab) or the command (with Copy); comments are on the whole thing |
 | `code` | Never opened here: "Code is reviewed in VS Code", with the link that opens VS Code on the worktree (below, "Code review") |
@@ -57,7 +57,8 @@ added, amber changed, red removed); a drawn doc is compared as drawn, against it
 `.txt`), the same, line by line from the hub's diff: a removed line struck between the lines
 with `−` for its number, a changed line's number on amber, an added one's on green; a line is
 never wrapped, and a step to a change (as the first look when it opens) scrolls the text sideways
-to a changed word past the pane's width. The head's
+to a changed word past the pane's width; a LaTeX source shown with its PDF in a window under 1,400 px
+opens at the beginning of its lines. The head's
 button ("Changes shown" / "Changes hidden") and the key `h` hide and show them, keeping the place
 on the page; the choice holds for every review and is kept in this browser. The head counts the
 changes ("4 changes since your approval", "2 of 4 changes" after a step); its ↑ ↓ go to the
@@ -185,7 +186,7 @@ An unfolded project shows, in this order: each worktree as a row that unfolds in
 own `openspec` folder (`GET /v1/projects/{id}/tree?worktree=<name>`), and last **docs** ·
 *merged*, the tree of the main checkout's `openspec` folder (`GET /v1/projects/{id}/tree`), which
 is read only: nothing in it is reviewed. A worktree's tree also stands on its page ("Its docs"), and the merged
-docs on a project's page in a window under 820 px ("Merged docs").
+docs on a project's page in a window under 840 px ("Merged docs").
 
 - **A worktree's row**: the fold chevron, the branch icon and the worktree's name (a link to its
   page), its holder's type (`cc`, `cx`, `ag`) or a warning mark when nobody holds it, a red square
@@ -381,7 +382,8 @@ until then the worktree counts it as unread (above, "Worktrees").
 
 The decision stands at the right end of a review's head as one group, Reject, Approve with a note
 ("With a note" in a narrow pane) and Approve, always on one line: short of room, the crumb wraps and
-the group moves whole to the line under it, never split.
+the group moves whole to the line under it, never split. In a `medium` window (below, "The window's
+size") the head is one line and the group is a bar at the foot of the review, the note's box over it.
 
 | Master | The page |
 |---|---|
@@ -542,7 +544,7 @@ line itself and keeps it until the hub took it.
 service, joined with the reads of the project (`openspec/papers/<citekey>.md` of its main
 checkout, by the `item_key` of a read's head): search over title, authors, venue, press, year and
 citekey; Status; Note; Flags; the Collections tree with counts; sort; the columns Name, Press, Year,
-Core components, AI score, Code, Note and Status; cards in a narrow window; every filter in the
+Core components, AI score, Code, Note and Status; cards where the page's column is under 940 px wide; every filter in the
 address. A paper's Note is where its note stands: No note; Asked for (this tab asked); Being written while a
 worktree `read-<citekey>` (or `read-<citekey>-cc|-cx|-ag`) is there; In review and Sent back from
 that worktree's item; Has note when the merged read's Contents is filled, Empty note when it is not.
@@ -763,13 +765,49 @@ alone.
 | A newer page | Every two minutes, on a return to the tab and on a reconnect, the page asks for its `index.html`. A newer build while the page is at rest (no box holding words or the focus, nothing on its way): the tab reloads itself, once for that build. Not at rest: "A newer page is live. Reload". The stream's `hello` names the hub's version: when it is another than the one the tab first heard, "The hub was updated: reload." with Reload |
 | New questions | "New question in depth / tune-loss · Show · Dismiss" on any page. Show opens the question. At most three, then "and 2 more". What waited at the first read and a question master is looking at make none; a notice leaves when its question is answered |
 | Settings | The gear: Notify, Theme (light, dark), Layout (the table's width tried live, above "The layout's numbers"), Keys |
-| Drawers | Under 1,100 px the side menu stands behind the menu button and the main column starts at the window's left edge. Under 900 px a review's comments stand behind "Comments 3" (those not sent yet) and the review takes the width to the right edge. A click on the shade, Esc or a change of place closes a drawer |
+| The rail | In an `expanded` window (840 to 1,199 px) the page's places stand at its left edge, 72 px wide, each an icon with its name under it: Inbox with how many things wait, Vault, Progress, Library, Math, Candidates, Console, Learn, Projects. The one shown is marked; a file, a worktree and a project mark Projects, a question the Inbox. The menu's button stands on top of it (`src/ui/rail.tsx`) |
+| Drawers | Under 1,200 px the side menu stands behind the menu button and slides over the page. A review's comments stand behind "Comments 3" (those not sent yet) under 840 px, and under 1,400 px where a LaTeX source and its PDF are both shown. A drawer that opens takes the focus and what lies under it is out of reach; a click on the shade or Esc closes it and gives the focus back to its button, a change of place closes it too, and so does a comment pressed in it, whose place is then shown |
 | Skip to content | The first Tab shows it; Enter takes the focus to the page's content |
 | A phone's window | One thing at a time, everything by taps (below, "On a phone") |
 | A wide window | Above 120em the page grows by 0.3% of the width beyond it, up to 137.5% (`fitWide` in `src/layout.ts`, the root's zoom). A menu placed at a point of the screen (over selected words, at the end of a drawn region) divides that point by the zoom (`rootZoom`), so it stands where it stands at 1,440 px |
 
 The main body of each view fills the width left by the side menu and any column beside it, with
 its own padding at the edges. A project's right column keeps its own width.
+
+**The window's size.** The window's width decides the layout, never the device's name; what master
+can do is the same at every size, only what is in sight changes. `src/layout.ts` is the one place
+that says the five sizes (`media`), as `.app[data-size]` and `useSize` (`src/ui/size.ts`) do for the
+rules and the views that ask:
+
+| Size | Window | The layout |
+|---|---|---|
+| `compact` | under 37.5em (600 px), or a phone on its side: at most 31.25em high and 60em wide | One view at a time (below, "On a phone") |
+| `medium` | from 37.5em | One column; the menu and the comments slide over it. A review's head is one line: Back, the file's name with its place, cut short with the whole in the title, its state, "Comments 3". The line under it holds the steps, what is said of the decision and the changes. Reject, With a note and Approve stand in a bar at the foot, clear of a device's own bar (`env(safe-area-inset-bottom)`). A tree of the Read views is folded behind its name |
+| `expanded` | from 52.5em (840 px) | The rail, and beside it at most two panes: a document and its comments, or a LaTeX source and its PDF |
+| `large` | from 75em (1,200 px) | The side menu, the document, the comments; a LaTeX source and its PDF have the comments beside them from 87.5em (1,400 px) |
+| `extra` | from 100em (1,600 px) | The same, the menu's least width and the comments a little wider |
+
+A stylesheet writes the same limits (`width < 52.5em`), which leave no gap and do not overlap; what
+follows a pane and not the window asks its container (`@container`) and has numbers of its own. The
+growth above 120em, a phone's height and the 1,400 px of the next paragraph (`THREE_PANES`) are the only
+others. `test/unit/sizes.test.ts` fails on any other width a stylesheet or a script asks the window for.
+
+**A LaTeX source and its PDF.** From 1,400 px the source, its PDF and the comments stand beside each
+other. Under it the comments wait behind their button while both are shown, and the PDF stands beside
+the source only where its half of the room is enough to draw it at about 60% of its own size: from 1,056 px
+for the two. That room is the pane's (`@container` in `styles/app.css`), not the window's, since the side
+menu takes more or less of it. With less room the PDF stands under the source, across the whole width; where
+the pane is lower than 520 px two strips would show less than nine lines each, so there the two stay side by
+side. How they stand holds 24 px past each limit, so the menu's edge dragged at one does not turn them to
+and fro (`data-stood`, `Panes` in `src/ui/review.tsx`). Beside the source in such a window the PDF's bar
+keeps to one line. The PDF follows the source either way, but not in a `medium` window.
+
+**A limit crossed** (a window dragged, a tablet turned) keeps what master does: the file; the block
+at the top of its pane, or the line of a source, which stays there as the words wrap anew
+(`src/place.ts`); a PDF's page; a comment being written, with its words, its caret and the focus,
+in a drawer that opens where the comments have lost their room. The same holds where a PDF goes from
+beside its source to under it, or back, in a window of one size. The menu over selected words
+closes with the selection, and a drawer that is none any more is closed.
 
 **The side menu's width** (`src/side.ts`). The menu is as wide as its longest row shows, each row
 on one line with its indent, its marks and its counters: from its least width (248 px, 264 px from
@@ -781,8 +819,8 @@ and an armed Approve all do not widen it. Only a name longer than the largest wi
 at its joints. **By hand**: the menu's edge is a separator (`.side-edge`, a line in the focus
 colour under the pointer); dragged, or moved with ← and → on it, it sets the width between the
 least and the largest width, even where that takes room the column would keep, kept in this browser (`hub-ui-side`) over a reload and whatever the rows ask, until
-a double-click on the edge (or Enter on it) gives the menu back to its rows. As a drawer (under 1,100 px) the menu
-is at least 320 px and at most 86% of the window.
+a double-click on the edge (or Enter on it) gives the menu back to its rows. As a drawer (under 1,200 px) the menu
+is at least 320 px and at most 86% of the window; the rail has one width and no edge to drag.
 
 **What gives way.** A review's comments column is 300 px (320 px from 1,600 px). The reading
 column is half the window wide; where the window has not the room for it, the comments column and
@@ -827,6 +865,7 @@ range it stays sound in; a change there needs a build:
 | `--side-most-share`, `--side-most` | 0.28, 480px | The side menu's largest width: a share of the window, at most so many px | 0.2 to 0.35; 360px to 640px |
 | `--margin-full` | 300px (320px from 1,600 px) | A review's comments column | 260px to 400px |
 | `--margin-least` | 240px | How narrow the comments column may get to leave the column its least width | 200px to 300px |
+| `--rail-w` | 72px | The rail of an `expanded` window | 72px to 96px |
 
 **Tried live** (the gear's Layout part, `src/ui/tune.tsx`, `src/tune.ts`): a slider for the table's
 width, 50% to 100% in steps of 5 (the arrow keys move it a step), and "A narrow table keeps to its
@@ -900,8 +939,8 @@ browser (`hub-ui-design`) is not read and changes nothing.
 ## On a phone
 
 One page serves every size: nothing asks for the browser's name, and the wide layout does not change.
-A window counts as a phone's upright up to 40em wide, or on its side up to 60em wide and 31.25em
-high (`media.phone` in `src/layout.ts`); the root then carries `data-phone` (`fitPhone`, which follows
+A window counts as a phone's upright under 37.5em wide, or on its side up to 60em wide and 31.25em
+high (`media.compact` in `src/layout.ts`); the root then carries `data-phone` (`fitPhone`, which follows
 the window: Orca gives a tab the phone's size while it is looked at there and the desk's again after),
 and `src/styles/phone.css` lays its rules over every other.
 
@@ -926,7 +965,7 @@ a pointer's hover, a drag or a key.
 
 How sharp Orca's picture is: while anything moves it has one pixel for each px of the tab, whatever the
 tab's density, so a tab of the phone's own size is coarse there. With **`?phone=<width>`** in the
-address (280 to 640, before the `#`) the page lays itself out by that width and fills a larger tab with
+address (280 to 599, before the `#`) the page lays itself out by that width and fills a larger tab with
 it, enlarged (`fitAsked` in `src/layout.ts`); PDFs and graphs are drawn for the pixels they are then
 seen with (`density`). `cortex phone` opens such a tab in the phone's shape (the workspace's README, "The
 page on your phone"). Only a phone, or a tab shown as one, follows it: a desk's window passes it over.
@@ -940,7 +979,8 @@ the hub's health (`X-Cortex-Sign-In`), and a note over the inbox names the day (
 
 ## On a tablet
 
-A tablet's window is larger than a phone's, so it has the desk's layout, worked by a finger:
+A tablet's window is larger than a phone's: upright it is `medium`, on its side `expanded` (above, "The
+window's size"), as a mouse's window of that width is, and it is worked by a finger:
 
 | Part | On a screen worked by fingers |
 |---|---|
@@ -948,12 +988,13 @@ A tablet's window is larger than a phone's, so it has the desk's layout, worked 
 | Words selected | The browser's handles send no press and no release, so the menu follows the selection itself once it rests, where the last press was a finger's (`byFinger` in `src/layout.ts`). It stands under the words, since over them the browser shows its own menu; at the window's foot it stands over both |
 | A region | Drawn by a finger as by a mouse |
 | A picture | Shown whole, a finger that starts on it scrolls the page; zoomed in, the finger moves the picture |
-| A comment being written | Stays in sight when the device is turned: where the comments become a drawer, it opens |
+| A comment being written | Stays in sight when the device is turned: where the comments become a drawer, it opens; where they are none any more, it stands beside the text |
 | A source | Its lines are wrapped, as in a phone's window (`byTouch`): the pane beside its PDF is narrower than they are |
 | A PDF's bar | On one line: its name gives way, and a new tab is its sign alone |
 | A figure of a progress page | Its tools stand in a row under it, 44 px each (`../present/README.md`, "On a phone") |
 
-`test/browser/tablet.test.ts` and `test/read/browser/tablet-read.test.ts` hold this. The browser's own boxes and
+`test/browser/tablet.test.ts` and `test/read/browser/tablet-read.test.ts` hold this, `test/browser/sizes.test.ts`
+and `test/read/browser/read-sizes.test.ts` the five sizes and what crosses their limits. The browser's own boxes and
 lists follow the page's theme, not the device's (`color-scheme`, `app.css`).
 
 ## Keys
@@ -1171,8 +1212,9 @@ written (`test/unit/markdown.test.ts`, `math.test.ts`, `turns.test.ts`,
 | `src/signin.ts` | The sign-ins to Tailscale that end soon, on a page that came over `cortex direct` |
 | `src/side.ts` | The side menu's width: by its rows, by hand, and what gives way to the reading column |
 | `src/phone-tap.ts`, `src/ui/phone.tsx`, `src/ui/phone-review.tsx`, `src/styles/phone.css` | A phone's window (above, "On a phone"): what a tap takes, the head of a view that fills the window, the foot of a review and the file's own view, and every rule of its look |
-| `src/styles/touch.css` | A tablet (above, "On a tablet"): the sizes of the desk's layout on a screen worked by fingers |
-| `src/layout.ts`, `src/paths.ts`, `src/tabs-guard.ts`, `src/parts.ts` | The widths of the drawers, what counts as a phone's window, and the growth of a wide one; short paths; the guard against too many tabs; a part loaded on first use that is gone after a new build |
+| `src/styles/touch.css` | A tablet (above, "On a tablet"): the sizes of what is pressed on a screen worked by fingers |
+| `src/ui/size.ts`, `src/ui/rail.tsx`, `src/place.ts` | The window's size as a view follows it; the rail of an `expanded` window; the block or the line at the top of a pane, kept while the pane's width changes |
+| `src/layout.ts`, `src/paths.ts`, `src/tabs-guard.ts`, `src/parts.ts` | The window's five sizes, a phone's window among them, and the growth of a wide one; short paths; the guard against too many tabs; a part loaded on first use that is gone after a new build |
 | `src/markdown.ts`, `src/sanitize.ts`, `src/text.ts` | A doc's text as safe markup; the allow-list; words cut short, sizes, and the direction controls |
 | `src/math.ts`, `src/math-guard.ts`, `src/diagram.ts`, `src/diagram-map.ts`, `src/diagram-svg.ts`, `src/pele.ts` | Formulas by KaTeX within their bounds; mermaid diagrams by pele (loaded on first use), their SVG's allow-list, and where the parts of a drawing stand in its source (a comment on a part, its mark, what changed). pele is the git submodule `.dev/vendor/pele`, built by `.dev/vendor/pele.sh`; `package.json` names it as `file:../vendor/pele` |
 | `src/present.ts`, `src/progress.ts` | A progress page's component calls drawn by the component library's part (loaded on first use; `.dev/present/part.sh` builds it and the page's build copies it into `chunks/`), the files they name, the source switch among a figure's tools, Disable all; the merged progress pages by project and date |
@@ -1180,7 +1222,7 @@ written (`test/unit/markdown.test.ts`, `math.test.ts`, `turns.test.ts`,
 | `src/pictures.ts`, `src/zoom.ts`, `src/flat-worker.ts` | Which files are pictures, a folder's pictures, whether a picture's bytes are whole and why not in words, one flat colour; the stage's zoom, pan and fit |
 | `src/pdfdiff.ts`, `src/texplace.ts`, `src/pdfplaces.ts` | A PDF compared with the version approved; where lines of a LaTeX source stand in its PDF and a section's span; a PDF comment's region found again by its words |
 | `src/anchor.ts`, `src/passage.ts` | Anchors: region math, a picture's region, their words, the LaTeX line finder; a selection as a passage and the marks in a drawn text |
-| `src/ui/` | The views: `app` (the shell, the side menu, the settings), `away`, `keys` (the page's one keydown listener and the list of keys), `tree` (a project's branch of the side menu: its worktrees, its merged docs, a tree with its marks, the code review's row, Approve all, the legend), `inbox`, `notice` (a "things done" with I know), `projects` (the list with Forget, one project's page with its worktrees and races), `worktree` (a worktree's page), `vault`, `progress` (the merged progress pages and one of them, read only), `priority`, `question`, `review`, `review-head`, `review-decide`, `selmenu`, `comments`, `send`, `writing` (Your words on …), `notices` (New question in …), `mathtext`, `stage`, `lightbox`, `grid`, `problems`, `parts`, `icons` |
+| `src/ui/` | The views: `app` (the shell, the side menu, the settings), `rail` and `size` (above), `away`, `keys` (the page's one keydown listener and the list of keys), `tree` (a project's branch of the side menu: its worktrees, its merged docs, a tree with its marks, the code review's row, Approve all, the legend), `inbox`, `notice` (a "things done" with I know), `projects` (the list with Forget, one project's page with its worktrees and races), `worktree` (a worktree's page), `vault`, `progress` (the merged progress pages and one of them, read only), `priority`, `question`, `review`, `review-head`, `review-decide`, `selmenu`, `comments`, `send`, `writing` (Your words on …), `notices` (New question in …), `mathtext`, `stage`, `lightbox`, `grid`, `problems`, `parts`, `icons` |
 | `src/ui/viewers/` | `index` (which viewer draws a file), `doc` (markdown drawn), `source` (a text with line numbers), `pdf`, `pdfcompare`, `outer`, `picture`, `other` (a file the page does not draw) |
 | `src/styles/` | `layout.css` (the layout's numbers to tune, in one block), `app.css` (the look, its colours, the frame, the review; it imports the rest), `tree.css`, `worktrees.css` (a project's page, the worktrees' cards and races, a worktree's page, the vault), `inbox.css`, `away.css`, `shell.css`, `send.css`, `comments.css`, `guards.css`, `doc.css`, `pdf.css`, `facts.css`, `pictures.css`, `problems.css` |
 | `src/read/` | The Read views (above, "The Read views"): `entries` (the five entries, the frame, the side menu's part, the inbox's section, the keys' list), `api` (the requests to the papers service and the coordinator's line), `coordinator` and `asked` (who the coordinator is in words; what this tab asked for), `library`, `math`, `learn*`, `graph*` (the graph of the Library and the study graph of Math and Learn, with the wiki: their data, their layout, their drawing), `console*`, `candidate*`, `work-*` (the Console's and Candidates' lists), `rows`, `needs`, `follow*` (the inbox's rows), `views.css` (their look, put into the page when a view loads) |

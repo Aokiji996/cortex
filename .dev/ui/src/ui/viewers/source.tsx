@@ -14,6 +14,7 @@ import { NO_BASE, offerSteps, OUT_OF_DATE } from '../../changes.ts';
 import { currentHunk, setHunks, stepChange } from '../../diff.ts';
 import { plainLines, sourceLines, type Row, type SrcLine } from '../../difftext.ts';
 import { anchorOf, lineAt } from '../../passage.ts';
+import { keepTopBlock } from '../../place.ts';
 import { Head, markAll, type TextMark } from './doc.tsx';
 import { byTouch } from '../../layout.ts';
 import { usePhone } from '../phone.tsx';
@@ -89,13 +90,15 @@ function fill(pre: HTMLElement, lines: SrcLine[], text: string): void {
   pre.replaceChildren(...out);
 }
 
-export function SourceView({ path, text, rows, marks, onPlaced, onChanges, onPlace, steps = true, goto }: {
+export function SourceView({ path, text, rows, marks, onPlaced, onChanges, onPlace, steps = true, goto, fromStart = false }: {
   path: string; text: string;
   /** Lines of the file as it is now to open it at: brought to the top third of the pane and banded for a moment, as
    *  where a comment on the paper's PDF was found. */
   goto?: [number, number] | undefined;
   /** n and p step through its changes (false beside a LaTeX source whose PDF alone changed: they step through the PDF's). */
   steps?: boolean;
+  /** It opens at the beginning of its lines, not at a changed word past the pane's width: a step goes to that. */
+  fromStart?: boolean;
   /** The hub's diff since the approval, as rows; null: nothing to compare (never approved, or read only). */
   rows: Row[] | null;
   marks: TextMark[];
@@ -167,6 +170,7 @@ export function SourceView({ path, text, rows, marks, onPlaced, onChanges, onPla
     setHunks(root, runs);
     onChanges?.(!rows ? NO_BASE : !fit ? OUT_OF_DATE : runs.length);
     if (across.current || !runs.length) return;
+    if (fromStart) { across.current = true; return; }
     const frame = requestAnimationFrame(() => {        // once, when it opens: a change on the lines in view is shown
       const r = root.closest<HTMLElement>('.pane-scroll')?.getBoundingClientRect();
       if (!r || !root.isConnected) return;
@@ -214,6 +218,11 @@ export function SourceView({ path, text, rows, marks, onPlaced, onChanges, onPla
     tell('scroll', null);
     return () => { scroller.removeEventListener('scroll', scrolled); root.removeEventListener('mouseup', up); cancelAnimationFrame(frame); };
   }, [lines]);
+
+  useEffect(() => {                                    // the line at the top, kept when the pane takes another width
+    const box = nums.current, scroller = box?.closest<HTMLElement>('.pane-scroll');
+    return box && scroller ? keepTopBlock(scroller, () => box.querySelectorAll<HTMLElement>('span:not([data-del])')[(viewOf()?.[0] ?? 1) - 1] ?? null) : undefined;
+  }, []);
 
   const [band, setBand] = useState<{ top: number; height: number } | null>(null);
   const gone = goto ? goto.join('-') : '';

@@ -91,7 +91,7 @@ export function Stage(p: Props) {
       const l = live.current;
       if (!e.ctrlKey && !e.metaKey) {
         // in a phone's window the finger that scrolls moves the picture while it is larger than its box, to its edge
-        if (!holds('phone') || !pannable(l.view, l.pic, l.size)) return;
+        if (!holds('compact') || !pannable(l.view, l.pic, l.size)) return;
         const to = panBy(l.view, -e.deltaX, -e.deltaY, l.pic, l.size);
         if (Math.abs(to.cx - l.view.cx) + Math.abs(to.cy - l.view.cy) < 1e-4) return;
         e.preventDefault();

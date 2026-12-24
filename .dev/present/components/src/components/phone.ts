@@ -8,8 +8,8 @@
  */
 import { useSyncExternalStore } from 'react';
 
-/** The media query: the hub's own (`media.phone`, .dev/ui/src/layout.ts). */
-export const PHONE = '(max-width: 40em), (max-height: 31.25em) and (max-width: 60em)';
+/** The media query: the hub's own (`media.compact`, .dev/ui/src/layout.ts). */
+export const PHONE = '(width < 37.5em), (height <= 31.25em) and (width <= 60em)';
 
 const list = () => (typeof window === 'undefined' || !window.matchMedia ? null : window.matchMedia(PHONE));
 

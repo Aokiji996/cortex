@@ -261,7 +261,7 @@ test('on its side the strip and the buttons share one line, and the text keeps m
   }, ON_ITS_SIDE);
 });
 
-test('under 900 px the comments are a drawer still, and Comment opens it on the box', async () => {
+test('under 840 px the comments are a drawer still, and Comment opens it on the box', async () => {
   const item = await file('drawer.md', TEXT);
   await withPage(h, [itemAt(P, item), { width: 800, height: 800 }] as const, async (o) => {
     const page = o.page;

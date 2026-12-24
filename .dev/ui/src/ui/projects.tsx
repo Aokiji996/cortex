@@ -7,7 +7,7 @@
 // side by side under that change's name, each with the change's files and their marks, so master
 // can compare them; then the others), its questions, its items by state and its merged docs in the
 // main column; its folders and master's priority of it in a column on the right, 300 px and sticky;
-// under 1,100 px one column, that box on top.
+// under 1,200 px one column, that box on top.
 import { shortPath } from '../paths.ts';
 import { useState } from 'preact/hooks';
 import { allRows, inboxRows, projectRows, vscodeLink, waitingByProject } from '../inbox.ts';

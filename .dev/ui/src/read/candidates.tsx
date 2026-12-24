@@ -25,7 +25,8 @@ import { CandidateImport } from './candidate-import.tsx';
 import { useCandidateChanges, useCandidateDetails, useCandidateHeads } from './candidate-resources.ts';
 import { CandidateRun, CandidateTicks } from './candidate-rows.tsx';
 import { CandidateSelection, revealCandidate } from './candidate-sticky.tsx';
-import { ReadHead, ReadProblem, ReadStatus, readApi, useLoad, useNarrow, usePapersEvents } from './common.tsx';
+import { ReadHead, ReadProblem, ReadStatus, readApi, useLoad, usePapersEvents } from './common.tsx';
+import { useNarrow } from '../ui/size.ts';
 import { LIBRARY, libraryThere } from './data.ts';
 import type { ReadProps } from './entries.tsx';
 import { focusHandoff } from './focus.ts';
@@ -77,7 +78,7 @@ function ProjectCandidates({ store, s, route, project }: ReadProps & { project: 
   const { version, reload } = useCandidateChanges(store, s.conn, project);
   const heads = useCandidateHeads(store, s.conn, project, version.heads);
   const registry = useLoad<JobKind[]>(s.conn, 'kinds', () => api.jobKinds());
-  const narrow = useNarrow(640);
+  const narrow = useNarrow();
   const query = useMemo(() => new URLSearchParams(route.query ?? ''), [route.query]);
   const place = candidatesHref(query);
   const filters = candidateFilters(query);

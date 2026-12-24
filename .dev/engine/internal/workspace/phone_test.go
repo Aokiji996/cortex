@@ -224,7 +224,7 @@ func TestPhoneRefuses(t *testing.T) {
 	w, _ := open(t)
 	withHub(t)
 	o := &anOrca{area: extent{1237, 959, 1}}
-	for _, p := range []Phone{{Width: 100}, {Width: 900}, {Height: 100}, {Sharp: 9}, {Sharp: .5}, {Width: -380}} {
+	for _, p := range []Phone{{Width: 100}, {Width: 279}, {Width: 600}, {Width: 900}, {Height: 100}, {Sharp: 9}, {Sharp: .5}, {Width: -380}} {
 		if err := w.phone(p, o.desk()); err == nil {
 			t.Fatalf("%+v was taken", p)
 		}
@@ -244,6 +244,16 @@ func TestPhoneRefuses(t *testing.T) {
 	t.Setenv("CORTEX_PORT", "1")
 	if err := w.phone(Phone{}, o.desk()); err == nil || !strings.Contains(err.Error(), "hub does not answer") {
 		t.Fatalf("no hub: %v", err)
+	}
+}
+
+// TestPhoneWidths: a phone's window is the page's compact size, which ends at 600 px (.dev/ui/src/layout.ts, ASKED_MOST).
+func TestPhoneWidths(t *testing.T) {
+	for width, ok := range map[int]bool{279: false, 280: true, 599: true, 600: false} {
+		err := (Phone{Width: width, Height: 664, Sharp: 2}).check()
+		if (err == nil) != ok {
+			t.Errorf("%d px: %v", width, err)
+		}
 	}
 }
 

@@ -170,7 +170,7 @@ span.root {
 
 /* A phone's window (phone.ts), and any screen worked by fingers: the tools in a row of their own under the drawing, each
    as wide as a finger. */
-@media (max-width: 40em), (max-height: 31.25em) and (max-width: 60em), (pointer: coarse) {
+@media (width < 37.5em), (height <= 31.25em) and (width <= 60em), (pointer: coarse) {
   .root:not(:fullscreen) > .tools {
     position: static;
     flex-wrap: wrap;
@@ -194,7 +194,7 @@ span.root {
   }
 }
 
-@media (max-width: 40em), (max-height: 31.25em) and (max-width: 60em) {
+@media (width < 37.5em), (height <= 31.25em) and (width <= 60em) {
   /* What can be enlarged over the page has that, which works in every browser; the whole screen is the desk's. */
   .root[data-component='image'] [data-pp-tool='full'],
   .root[data-component='svg'] [data-pp-tool='full'],

@@ -5,7 +5,7 @@
 // crumb, before the head's other pills, in a review, a file read only, a worktree's page, a folder's
 // pictures and the project's page. With no question open nothing is drawn. Short of room in a row
 // it is the same pill with the question mark and its number; in a head the crumb wraps and it
-// keeps its words; its title says it in a sentence.
+// keeps its words, but in a medium window's, which is one line; its title says it in a sentence.
 //
 // The link's box always asks for the room of the words (styles/problems.css) and the row may shrink
 // it; the pill drawn in it is the words while the box has their room, else the short form.

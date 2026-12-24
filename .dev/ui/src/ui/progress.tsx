@@ -11,6 +11,8 @@ import type { State, Store } from '../store.ts';
 import { TEXT_LIMIT } from '../store.ts';
 import type { Tree } from '../types.ts';
 import { Icon } from './icons.tsx';
+import { NameLine } from './review-head.tsx';
+import { useSize } from './size.ts';
 import { Empty, href, Name } from './parts.tsx';
 import { DocView } from './viewers/doc.tsx';
 
@@ -63,7 +65,7 @@ export function ProgressView({ project, page, s, store }: { project?: string; pa
 type Read = { status: 'loading' } | { status: 'failed'; why: string } | { status: 'ready'; text: string };
 
 function ProgressPageView({ project, page, groups, tree, store }: { project: string; page: string; groups: ProgressGroup[]; tree: Tree | null; store: Store }) {
-  const path = pagePath(project, page), item = docName('', path);
+  const path = pagePath(project, page), item = docName('', path), line = useSize() === 'medium';
   const listed = tree?.files.find((f) => f.path === path);
   const [read, setRead] = useState<Read>({ status: 'loading' });
   useEffect(() => {
@@ -95,9 +97,9 @@ function ProgressPageView({ project, page, groups, tree, store }: { project: str
     ? <a class="btn btn-ghost btn-sm" data-act={act} href={href({ view: 'progress', project: p.project, page: p.name })} title={p.name}>{label}</a>
     : <span class="btn btn-ghost btn-sm" aria-disabled="true" data-act={act}>{label}</span>;
   return <section class="view review progress-page" data-progress={path} data-kind="markdown" data-ro="" data-ready={read.status === 'ready' ? '' : undefined}>
-    <div class="titlerow"><a class="btn btn-ghost btn-sm" href={href({ view: 'progress' })}><Icon n="back" />Progress</a>
-      <div class="crumb"><Icon n="list" /><b class="crumb-item" title={path}><Name text={project} /> · <Name text={page} /></b></div>
-      <span class="spacer" />{step(newer, 'Newer', 'newer')}{step(older, 'Older', 'older')}
+    <div class="titlerow" data-line={line ? '' : undefined}><a class="btn btn-ghost btn-sm" href={href({ view: 'progress' })}><Icon n="back" />Progress</a>
+      {line ? <NameLine icon="list" at={`${project} · `} name={page} /> : <div class="crumb"><Icon n="list" /><b class="crumb-item" title={path}><Name text={project} /> · <Name text={page} /></b></div>}
+      {!line && <span class="spacer" />}{step(newer, 'Newer', 'newer')}{step(older, 'Older', 'older')}
       <span class="pill state" data-state="none">Read only</span></div>
     <div class="rv-body"><div class="rv-main"><div class="rv-pane rv-doc"><div class="pane-scroll">
       {read.status === 'loading' ? <p class="cap muted rv-loading" role="status">Reading {page}…</p>

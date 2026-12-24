@@ -22,6 +22,8 @@ import { taskAt } from '../tasks.ts';
 import { buildTree, emptyTree, foldKey, kindOfPath, nameOf, typeOf, type TreeNode } from '../tree.ts';
 import type { TreeFile } from '../types.ts';
 import { Icon } from './icons.tsx';
+import { NameLine } from './review-head.tsx';
+import { useSize } from './size.ts';
 import { Empty, href, Name } from './parts.tsx';
 import { DocView } from './viewers/doc.tsx';
 import { OtherView } from './viewers/other.tsx';
@@ -84,6 +86,7 @@ type Read = { status: 'loading' } | { status: 'failed'; why: string } | { status
 
 function VaultFile({ path, s, store }: { path: string; s: State; store: Store }) {
   lastFile = path;
+  const line = useSize() === 'medium';
   const listed = s.vault.tree?.files.find((f) => f.path === path);
   const kind = isPicture(path) || listed?.type === 'image' ? 'image' : kindOfPath(path) ?? (listed?.type === 'text' ? 'text' : 'other');
   const [read, setRead] = useState<Read>({ status: 'loading' }), [n, again] = useState(0), [busy, setBusy] = useState(false);
@@ -135,7 +138,8 @@ function VaultFile({ path, s, store }: { path: string; s: State; store: Store })
         <DocView text={text} before={null} ctx={ctx} pictures={store.api.vaultUrl('')} marks={[]} onPlaced={() => undefined} /></div>
     : <SourceView path={path} text={text} rows={null} marks={[]} onPlaced={() => undefined} />;
   return <section class="view review vault-file" data-vault={path} data-kind={kind} data-ro="" data-ready={read.status === 'ready' ? '' : undefined}>
-    <div class="titlerow">{back}<div class="crumb"><Icon n="book" /><b class="crumb-item" title={path}><Name text={path} /></b></div>
+    <div class="titlerow" data-line={line ? '' : undefined}>{back}{line ? <NameLine icon="book" at={path.slice(0, path.lastIndexOf('/') + 1)} name={nameOf(path)} />
+      : <div class="crumb"><Icon n="book" /><b class="crumb-item" title={path}><Name text={path} /></b></div>}
       <span class="pill state" data-state="none">Read only</span></div>
     <div class="rv-body"><div class="rv-main"><div class={`rv-pane ${kind === 'pdf' ? 'rv-pdf' : kind === 'image' ? 'rv-picture' : 'rv-doc'}`}><div class="pane-scroll">{body}</div></div></div></div>
   </section>;

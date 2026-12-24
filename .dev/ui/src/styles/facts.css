@@ -17,6 +17,18 @@
 svg.ic.left{transform:rotate(180deg)}
 /* the line under a review's head: its kind, who marked it, when, and its facts */
 .rv-facts{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:4px var(--s-2);padding:4px var(--s-4);border-bottom:1px solid transparent}
+/* in a medium window the changes stand in this line, their switch as its sign alone beside their count; what is said last
+   (that it changed, its kind, who marked it) is seen whole or, where the line has not the room, not at all */
+.rv-facts[data-line]{
+  .diffbox[data-state="changed"]{flex:1000 1 11rem;min-width:0;max-width:max-content}      /* its words are cut before it takes a line of its own */
+  .diffbox[data-state="changed"] .dft{padding-inline:8px}
+  .diffbox[data-state="changed"] .dft>:is(span,kbd){display:none}
+  .diffbox .dfn{overflow:hidden;text-overflow:ellipsis}
+  .spacer{display:none}
+  .rv-cols{margin-left:auto}
+}
+.rv-more{flex:1 1 0;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--s-2);height:22px;overflow:hidden}
+.rv-more::before{content:"";width:0;height:22px;margin-right:calc(-1*var(--s-2))}
 /* a LaTeX source's columns (src/columns.ts) at the end of this line, no taller than its pills */
 .rv-facts .rv-cols{padding:1px}
 .rv-facts .rv-cols .btn-sm{height:20px;padding:0 8px;font-size:12px}
